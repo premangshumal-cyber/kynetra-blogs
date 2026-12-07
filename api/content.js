@@ -17,10 +17,10 @@ export default async function handler(req,res){res.setHeader('Cache-Control','no
  if(b.action==='sanitize')return res.json({html:safeHtml(b.html)});
  const {state,etag}=await read();if(b.action==='list')return res.json(state);
  if(b.version!==state.version)return res.status(409).json({error:'Content changed. Reload.'});
- if(b.action==='saveArticle'){const a=article(b.article||{});a.id=a.id||randomUUID();if(state.articles.some(x=>x.slug===a.slug&&x.id!==a.id))return res.status(409).json({error:'URL slug already exists'});state.articles=[...state.articles.filter(x=>x.id!==a.id),a]}
+ if(b.action==='saveArticle'){let a;try{a=article(b.article||{})}catch(e){return res.status(400).json({error:e.message})}a.id=a.id||randomUUID();if(state.articles.some(x=>x.slug===a.slug&&x.id!==a.id))return res.status(409).json({error:'URL slug already exists'});state.articles=[...state.articles.filter(x=>x.id!==a.id),a]}
  else if(b.action==='deleteArticle')state.articles=state.articles.filter(x=>x.id!==b.id);
- else if(b.action==='saveAd'){const a=ad(b.ad||{});a.id=a.id||randomUUID();state.ads=[...state.ads.filter(x=>x.id!==a.id),a]}
+ else if(b.action==='saveAd'){let a;try{a=ad(b.ad||{})}catch{return res.status(400).json({error:'Enter a valid HTTPS advertisement link and choose a supported banner image.'})}a.id=a.id||randomUUID();state.ads=[...state.ads.filter(x=>x.id!==a.id),a]}
  else if(b.action==='deleteAd')state.ads=state.ads.filter(x=>x.id!==b.id);
  else return res.status(400).json({error:'Unknown action'});
  state.version++;await save(state,etag);return res.json(state);
- }catch(e){if(e instanceof BlobPreconditionFailedError)return res.status(409).json({error:'Concurrent update. Reload.'});console.error('Content request failed',e.name);return res.status(400).json({error:e.message==='Initial storage limit reached'?e.message:'Request failed. Check storage configuration or file size.'})}}
+ }catch(e){if(e instanceof BlobPreconditionFailedError)return res.status(409).json({error:'Concurrent update. Reload.'});if(e.message==='Initial storage limit reached')return res.status(413).json({error:'Total content exceeds the current 3 MB storage limit. Reduce image sizes or export your content.'});console.error('Content request failed',e.name, String(e.code||''), String(e.status||''));return res.status(500).json({error:'The server could not complete the request. Your editor content has not been cleared. Export the unsaved article and retry.'})}}
