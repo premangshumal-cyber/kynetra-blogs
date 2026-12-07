@@ -52,7 +52,7 @@ export function contentHandler({db=database(),read=readLegacy,save=saveLegacy}={
    }
    let legacy;
    if(!db){
-    legacy=await read();
+    legacy=await read(!['list','backup','getArticle'].includes(b.action));
     if(b.action==='list')return res.json({...legacy.state,storage:'blob'});
     if(b.action==='backup')return res.json(makeBackup(legacy.state));
     if(b.action==='getArticle'){const a=legacy.state.articles.find(a=>a.id===b.id);if(!a)throw problem(404,'Article unavailable');return res.json(a)}
