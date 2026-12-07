@@ -4,10 +4,10 @@ const request=async(endpoint,body)=>{
  const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d;
 };
 export function management({guard,status,button,download,enter}){
- let theme,report=[],users=[];
+ let page,theme,report=[],users=[];
  const call=(action,extra={})=>request('management',{action,...extra});
- const design=()=>({accent:$('brand-colour').value,paper:$('paper-colour').value,width:+$('story-width').value,articleSize:+$('story-size').value,font:$('story-font').value,showContents:$('contents-enabled').checked,analytics:$('counts-enabled').checked,sections:[...document.querySelectorAll('[name="home-section"]:checked')].map(x=>x.value)});
- function fill(d){$('brand-colour').value=d.accent;$('paper-colour').value=d.paper;$('story-width').value=d.width;$('story-size').value=d.articleSize;$('story-font').value=d.font;$('contents-enabled').checked=d.showContents;$('counts-enabled').checked=d.analytics;for(const c of document.querySelectorAll('[name="home-section"]'))c.checked=d.sections.includes(c.value);preview()}
+ const design=()=>({accent:$('brand-colour').value,paper:$('paper-colour').value,width:+$('story-width').value,articleSize:+$('story-size').value,font:$('story-font').value,showContents:$('contents-enabled').checked,analytics:$('counts-enabled').checked,comments:$('comments-enabled').checked,sections:[...document.querySelectorAll('[name="home-section"]:checked')].map(x=>x.value)});
+ function fill(d){$('brand-colour').value=d.accent;$('paper-colour').value=d.paper;$('story-width').value=d.width;$('story-size').value=d.articleSize;$('story-font').value=d.font;$('contents-enabled').checked=d.showContents;$('counts-enabled').checked=d.analytics;$('comments-enabled').checked=!!d.comments;for(const c of document.querySelectorAll('[name="home-section"]'))c.checked=d.sections.includes(c.value);preview()}
  function preview(){const d=design(),sample=$('theme-sample');Object.assign(sample.style,{backgroundColor:d.paper,color:d.accent,fontSize:d.articleSize+'px',maxWidth:d.width+'px',fontFamily:d.font==='serif'?'Georgia,serif':'system-ui'})}
  $('design-form').oninput=preview;
  async function loadTheme(){theme=await call('design');fill(theme.draft)}
@@ -27,6 +27,11 @@ export function management({guard,status,button,download,enter}){
  $('load-users').onclick=guard(async()=>showUsers(await request('accounts',{action:'list'})));
  $('add-user').onsubmit=guard(async e=>{e.preventDefault();const list=await request('accounts',{action:'create',username:$('new-username').value,password:$('new-password').value,role:$('new-role').value});$('new-password').value='';await showUsers(list);status('Account created')});
  $('password-login').onsubmit=guard(async e=>{e.preventDefault();await request('accounts',{action:'login',username:$('username').value,password:$('password').value});$('password').value='';await enter(true);status('Signed in')});
+ async function loadPage(){page=await call('page',{slug:$('page-key').value});$('page-title').value=page.draft.title;$('page-body').value=page.draft.body}
+ $('page-key').onchange=guard(loadPage);$('load-page').onclick=guard(loadPage);
+ for(const [id,publish]of [['save-page',false],['publish-page',true]])$(id).onclick=guard(async()=>{if(!page)throw Error('Load the page first.');page=await call('savePage',{slug:$('page-key').value,revision:page.revision,title:$('page-title').value,body:$('page-body').value,publish});status(publish?'Page published':'Page draft saved')});
+ const queue=rows=>{const group=$('moderation');group.replaceChildren(...rows.map(c=>{const div=document.createElement('div'),p=document.createElement('p');p.textContent=c.display_name+' · '+c.slug+' — '+c.message;div.append(p,...['approved','rejected'].map(s=>button(s==='approved'?'Approve':'Reject',async()=>queue(await call('moderate',{id:c.id,status:s})))));return div}));if(!rows.length)group.textContent='No comments awaiting review.'};
+ $('load-comments').onclick=guard(async()=>queue(await call('comments')));
  return {loadTheme};
 }
 

@@ -13,7 +13,7 @@ import {convertDocx} from '../lib/docx.js';
 import {verifyBackup} from '../lib/backup.js';
 if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='ops/verify-v03-acceptance')throw Error('Isolated verification branch required.');
 const entry=new URL(process.env.KYNETRA_SMOKE_SITE);
-if(!/^kynetra-blogs-[a-z0-9]+-premangshu\.vercel\.app$/.test(entry.hostname))throw Error('Unexpected staging host.');
+if(entry.protocol!=='https:'||!/^kynetra-blogs-[a-z0-9]+-premangshu\.vercel\.app$/.test(entry.hostname))throw Error('Unexpected staging host.');
 const origin=entry.origin;
 const jar=new Map();
 async function request(path,body,admin=false){
@@ -31,14 +31,17 @@ async function request(path,body,admin=false){
  }
  throw Error('Preview redirected repeatedly.');
 }
-async function json(path,body){const r=await request(path,body,true);if(!r.ok)throw Error('Preview '+path+' returned HTTP '+r.status);return r.json()}
+async function json(path,body){const r=await request(path,body,true);if(!r.ok)throw Error('Preview '+(body?.action||path)+' returned HTTP '+r.status);return r.json()}
 const api=(action,extra={})=>json('/api/content',{action,...extra});
 const temp=await mkdtemp(join(tmpdir(),'kynetra-hosted-'));
 const assets=[],id=randomUUID(),campaign=randomUUID(),slug='acceptance-'+id;
-let completed=false;
+let completed=false,isolated=false;
 try{
  const front=await request('/');assert.equal(front.status,200);
- const initial=await api('list');if(initial.articles.length||initial.ads.length)throw Error('Acceptance preview must be empty.');
+ const stamp=await request('/api/content?previewCheck=1');
+ assert.equal(stamp.status,200);assert.equal((await stamp.json()).branch,'ops/stage-v03-acceptance');
+ const initial=await api('list');assert.equal(initial.storage,'postgres');if(initial.articles.length||initial.ads.length)throw Error('Acceptance preview must be empty.');
+ isolated=true;
  const unauth=await request('/api/content',{action:'list'});assert.equal(unauth.status,401);
  console.log('Hosted acceptance passed sign-in boundary');
  execFileSync('python3',['scripts/fixtures.py',temp,'200'],{stdio:'ignore'});
@@ -50,6 +53,7 @@ try{
    if(auth.pathname!==expected)throw Error('Unexpected storage namespace.');
    await put(auth.pathname,blob,{access:'private',token:auth.token,contentType:blob.type,multipart:blob.size>8*1024*1024});
    assets.push(auth.pathname);
+   assert.equal((await json('/api/media',{id:assetId,size:blob.size})).exists,true);
   }
   return '/api/media?id='+assetId;
  });
@@ -72,13 +76,17 @@ try{
  state=await api('saveArticle',{version:state.version,article:{...record,status:'published'}});
  assert.equal(verifyBackup(await api('backup')).articles.find(a=>a.id===id).html,record.html);
  completed=true;console.log('Hosted acceptance passed draft, publication, article, image, campaign, withdrawal, republication and backup checks');
+}catch(error){
+ console.error('Hosted workflow failed:',error.message);throw error;
 }finally{
  try{
-  let state=await api('list');
+  let state=isolated?await api('list'):{ads:[],articles:[]};
   if(state.ads.some(a=>a.id===campaign))state=await api('deleteAd',{id:campaign,version:state.version});
   if(state.articles.some(a=>a.id===id)){state=await api('deleteArticle',{id,version:state.version});state=await api('purgeArticle',{id,version:state.version})}
-  if(assets.length)await del(assets);
+
   if(completed){assert.equal((await request('/article/'+slug)).status,404);console.log('Hosted acceptance removed isolated records and '+assets.length+' fixture objects')}
- }finally{await rm(temp,{recursive:true,force:true})}
+ }finally{
+  try{if(assets.length)await del(assets.flatMap(path=>[path,path.replace('/media/','/verified/')+'.json']))}finally{await rm(temp,{recursive:true,force:true})}
+ }
 }
 

@@ -1,4 +1,5 @@
-import {get,head,BlobNotFoundError} from '@vercel/blob';
+import {verifyStream} from '../lib/media-integrity.js';
+import {get,head,put,BlobNotFoundError} from '@vercel/blob';
 import {generateClientTokenFromReadWriteToken} from '@vercel/blob/client';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
@@ -19,6 +20,15 @@ export async function readable(id,db){
  const {state}=await readLegacy();
  return state.articles.some(a=>content.visible(a)&&assetsIn(a).includes(id))||state.ads.some(a=>a.image===path&&content.activeAd(a,Date.now()));
 }
+async function verified(pathname,id){
+ const marker=namespace()+'verified/'+id+'.json';
+ const cached=await get(marker,{access:'private',useCache:false});
+ if(cached?.statusCode===200){await cached.stream.cancel();return true}
+ const obj=await get(pathname,{access:'private',useCache:false});if(obj?.statusCode!==200)return false;
+ const size=await verifyStream(Readable.fromWeb(obj.stream),id,(content.documentId(id)?200:64)*1024*1024);
+ await put(marker,JSON.stringify({size,digest:id.split('.')[0]}),{access:'private',addRandomSuffix:false,allowOverwrite:true,contentType:'application/json'});
+ return true;
+}
 export default async function(req,res){
  res.setHeader('Cache-Control','private, no-store');
  const id=req.method==='POST'?req.body?.id:req.query?.id;
@@ -33,7 +43,7 @@ export default async function(req,res){
    const db=database();
    try{const existing=await head(pathname);
     if(user.role==='author'&&!(await db.query('SELECT 1 FROM asset_grants WHERE asset_id=$1 AND user_id=$2',[id,user.id])).rows.length)return res.status(403).json({error:'Image is assigned to another workspace.'});
-    if(existing.size!==size)return res.status(409).json({error:'Asset size mismatch'});return res.json({exists:true})}catch(e){if(!(e instanceof BlobNotFoundError))throw e}
+    if(existing.size!==size)return res.status(409).json({error:'Asset size mismatch'});if(!await verified(pathname,id))return res.status(409).json({error:'Asset verification pending'});return res.json({exists:true})}catch(e){if(!(e instanceof BlobNotFoundError))throw e}
    if(user.role==='author')await db.query('INSERT INTO asset_grants VALUES($1,$2) ON CONFLICT DO NOTHING',[id,user.id]);
    const token=await generateClientTokenFromReadWriteToken({pathname,allowedContentTypes:[type],maximumSizeInBytes:size,addRandomSuffix:false,allowOverwrite:false,validUntil:Date.now()+15*60000});
    return res.json({pathname,token});
@@ -45,6 +55,7 @@ export default async function(req,res){
    const own=user?.role==='author'&&db&&(await db.query("SELECT 1 FROM asset_grants WHERE asset_id=$1 AND user_id=$2 LIMIT 1",[id,user.id])).rows.length;
    if(!own&&(id.endsWith('.docx')||!await readable(id,db)))return res.status(404).end();
   }
+  if(!await verified(pathname,id))return res.status(404).end();
   const file=await get(pathname,{access:'private'});
   if(file?.statusCode!==200)return res.status(404).end();
   if(id.endsWith('.docx'))res.setHeader('Content-Disposition','attachment; filename="source.docx"');

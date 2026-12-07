@@ -16,4 +16,7 @@ for(const f of ['studio-client.js','import-worker.js','studio.html','style.css',
 const sw=await readFile('studio-sw.js','utf8');rev.update(sw);
 await writeFile('public/studio-sw.js',sw.replace('__BUILD__',rev.digest('hex').slice(0,16)));
 console.log('Kynetra Studio, import worker and reader assets built.');
-if(process.env.VERCEL_GIT_COMMIT_REF==='ops/verify-v03-acceptance') await import('./check-blob-writes.mjs');
+// This module runs only on the dedicated backup-verification preview.
+await import('./backup-preview.mjs');
+
+if(process.env.VERCEL_ENV==='preview' && process.env.VERCEL_GIT_COMMIT_REF==='ops/verify-v03-acceptance')await import('./hosted-acceptance.mjs');

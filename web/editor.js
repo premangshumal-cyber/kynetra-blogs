@@ -30,6 +30,7 @@ export function editor(host,onEdit,pasteFiles){
  const apply=command=>{const ok=command(view.state,view.dispatch,view);view.focus();return ok};
  const tables={addRowAfter,deleteRow,addColumnAfter,deleteColumn,mergeCells,splitCell,toggleHeaderRow,deleteTable};
  function command(name,value){
+  if(name==='imageAttrs'){const image=view.state.selection.node;if(image?.type!==model.nodes.image)return false;view.dispatch(view.state.tr.setNodeMarkup(view.state.selection.from,null,{...image.attrs,...value}));return true}
   if(name==='equation'){if(!value)return false;view.dispatch(view.state.tr.replaceSelectionWith(model.nodes.equation.create({tex:String(value).slice(0,2000)})));return true}
   if(name==='replace'){
    if(!value?.find)return false;
