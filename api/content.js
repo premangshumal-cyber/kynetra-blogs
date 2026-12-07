@@ -1,7 +1,8 @@
 import {get,put,BlobPreconditionFailedError} from '@vercel/blob';
 import {randomUUID,timingSafeEqual,createHash} from 'node:crypto';
 import mammoth from 'mammoth';
-import {blank,article,ad,publicState,safeHtml} from '../lib/content.js';
+import content from '../lib/content.bundle.cjs';
+const {blank,article,ad,publicState,safeHtml}=content;
 const key='kynetra-v2/state.json';
 const hash=v=>createHash('sha256').update(v).digest();
 const auth=req=>{const secret=process.env.KYNETRA_ADMIN_TOKEN||'',given=String(req.headers.authorization||'').replace(/^Bearer /,'');return secret.length>=32&&given.length>=32&&timingSafeEqual(hash(secret),hash(given))};

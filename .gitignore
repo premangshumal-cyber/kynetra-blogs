@@ -1,6 +1,7 @@
 node_modules/
 dist/
 public/
+lib/content.bundle.cjs
 .env
 .env.*
 !.env.example
