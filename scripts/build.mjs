@@ -1,0 +1,1 @@
+import {mkdir,copyFile} from 'node:fs/promises';await mkdir('public',{recursive:true});for(const f of ['index.html','style.css','site.js','studio.html','studio-ui.css','studio-client.js'])await copyFile(f,'public/'+f);console.log('Static files assembled');
