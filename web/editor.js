@@ -1,3 +1,4 @@
+import {mathHTML} from '../lib/math.js';
 import {Schema,DOMParser as PMParser,DOMSerializer} from 'prosemirror-model';
 import {EditorState} from 'prosemirror-state';
 import {EditorView} from 'prosemirror-view';
@@ -18,16 +19,23 @@ for(const name of ['paragraph','heading','image']){
 nodes=nodes.addToEnd('anchor',{inline:true,group:'inline',content:'text*',attrs:{id:{}},parseDOM:[{tag:'a[id]:not([href])',getAttrs:e=>({id:e.id})}],toDOM:n=>['a',{id:n.attrs.id},0]});
 nodes=nodes.addToEnd('figure',{group:'block',content:'block+',parseDOM:[{tag:'figure'}],toDOM:()=>['figure',0]});
 nodes=nodes.addToEnd('caption',{group:'block',content:'inline*',parseDOM:[{tag:'figcaption'}],toDOM:()=>['figcaption',0]});
+nodes=nodes.addToEnd('equation',{inline:true,group:'inline',atom:true,attrs:{tex:{}},parseDOM:[{tag:'span[data-equation]',getAttrs:e=>({tex:e.dataset.equation.slice(0,2000)})}],toDOM:n=>['span',{'data-equation':n.attrs.tex},n.attrs.tex]});
 let marks=schema.spec.marks;
 for(const [name,tag]of [['underline','u'],['strike','s'],['superscript','sup'],['subscript','sub']])marks=marks.addToEnd(name,{parseDOM:[{tag}],toDOM:()=>[tag,0]});
 marks=marks.addToEnd('appearance',{attrs:{style:{}},parseDOM:[{tag:'span[style]',getAttrs:d=>({style:d.getAttribute('style')})}],toDOM:m=>['span',{style:m.attrs.style},0]});
 const model=new Schema({nodes,marks});
 export function editor(host,onEdit,pasteFiles){
  const init=doc=>EditorState.create({schema:model,doc,plugins:[history(),keymap({'Mod-z':undo,'Mod-y':redo,'Mod-Shift-z':redo,'Mod-b':toggleMark(model.marks.strong),'Mod-i':toggleMark(model.marks.em)}),keymap(baseKeymap),columnResizing(),tableEditing()]});
- const view=new EditorView(host,{state:init(),attributes:{class:'article',role:'textbox','aria-label':'Article body','aria-multiline':'true'},dispatchTransaction(tr){view.updateState(view.state.apply(tr));if(tr.docChanged)onEdit()},handlePaste:(_,event)=>{if(event.clipboardData.files.length){pasteFiles([...event.clipboardData.files]);return true}return false},handleDrop:(_,event)=>{if(event.dataTransfer.files.length){pasteFiles([...event.dataTransfer.files]);return true}return false}});
+ const view=new EditorView(host,{nodeViews:{equation(node){const dom=document.createElement('span');dom.contentEditable='false';dom.innerHTML=mathHTML(node.attrs.tex);return {dom}}},state:init(),attributes:{class:'article',role:'textbox','aria-label':'Article body','aria-multiline':'true'},dispatchTransaction(tr){view.updateState(view.state.apply(tr));if(tr.docChanged)onEdit()},handlePaste:(_,event)=>{if(event.clipboardData.files.length){pasteFiles([...event.clipboardData.files]);return true}return false},handleDrop:(_,event)=>{if(event.dataTransfer.files.length){pasteFiles([...event.dataTransfer.files]);return true}return false}});
  const apply=command=>{const ok=command(view.state,view.dispatch,view);view.focus();return ok};
  const tables={addRowAfter,deleteRow,addColumnAfter,deleteColumn,mergeCells,splitCell,toggleHeaderRow,deleteTable};
  function command(name,value){
+  if(name==='equation'){if(!value)return false;view.dispatch(view.state.tr.replaceSelectionWith(model.nodes.equation.create({tex:String(value).slice(0,2000)})));return true}
+  if(name==='replace'){
+   if(!value?.find)return false;
+   const matches=[];view.state.doc.descendants((node,pos)=>{if(!node.isText)return;let start=0,index;while((index=node.text.indexOf(value.find,start))!==-1){matches.push(pos+index);start=index+value.find.length}});
+   if(!matches.length)return false;const tr=view.state.tr;for(const pos of matches.reverse())tr.insertText(value.replace,pos,pos+value.find.length);view.dispatch(tr);return true;
+  }
   if(name in tables)return apply(tables[name]);
   if(name==='undo'||name==='redo')return apply(name==='undo'?undo:redo);
   if(model.marks[name])return apply(toggleMark(model.marks[name],value));

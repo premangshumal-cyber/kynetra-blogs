@@ -13,3 +13,10 @@ if(byId('bookmark')){
  const progress=()=>{const remaining=document.documentElement.scrollHeight-innerHeight;byId('reading').value=remaining>0?Math.min(100,100*scrollY/remaining):100};addEventListener('scroll',progress,{passive:true});progress();
  for(const img of byId('body').querySelectorAll('img')){img.loading='lazy';img.tabIndex=0;img.setAttribute('role','button');const show=()=>{const dialog=document.createElement('dialog'),large=img.cloneNode(),close=document.createElement('button');close.textContent='Close image';close.onclick=()=>dialog.close();large.removeAttribute('role');dialog.append(close,large);document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal()};img.onclick=show;img.onkeydown=e=>{if(e.key==='Enter')show()}}
 }
+
+if(document.querySelector('meta[name="kynetra-counts"]')&&navigator.doNotTrack!=='1'&&!navigator.globalPrivacyControl){
+ const send=(event,id)=>fetch('/api/management',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'count',event,id})}).catch(()=>{});
+ const story=document.querySelector('[data-story]');if(story)send('view',story.dataset.story);
+ const visible=new IntersectionObserver(items=>{for(const item of items)if(item.intersectionRatio>=0.5){send('impression',item.target.dataset.campaign);visible.unobserve(item.target)}},{threshold:0.5});
+ for(const slot of document.querySelectorAll('[data-campaign]')){visible.observe(slot);slot.querySelector('a')?.addEventListener('click',()=>send('click',slot.dataset.campaign))}
+}

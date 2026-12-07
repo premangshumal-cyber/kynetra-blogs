@@ -7,6 +7,8 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {randomBytes,createHash} from 'node:crypto';
 import {contentHandler} from '../api/content.js';
+import {accountsHandler} from '../api/accounts.js';
+import {managementHandler} from '../api/management.js';
 import {readerHandler} from '../api/reader.js';
 import {authorised} from '../lib/session.js';
 import {readable} from '../api/media.js';
@@ -23,10 +25,12 @@ export async function testServer(){
    res.status=n=>{res.statusCode=n;return res};res.json=d=>{res.setHeader('content-type','application/json');res.end(JSON.stringify(d))};res.send=d=>res.end(d);
    const localObject=url.pathname.startsWith('/__test_object/');
    if(req.method==='POST'){const chunks=[];for await(const c of req)chunks.push(c);req.body=JSON.parse(Buffer.concat(chunks).toString()||'{}')}
+   if(url.pathname==='/api/accounts')return await accountsHandler(db)(req,res);
+   if(url.pathname==='/api/management')return await managementHandler(db)(req,res);
    if(url.pathname==='/api/content')return await api(req,res);
    if(url.pathname==='/api/media' || localObject){
     const id=req.query.id||req.body?.id||url.pathname.split('/').at(-1);
-    if(!content.assetId(id))return res.status(400).end();
+    if(!content.assetId(id)&&!content.documentId(id))return res.status(400).end();
     const target=join(directory,id);
     if(req.method==='GET'&&!localObject){
      if(!authorised(req)&&!await readable(id,db))return res.status(404).end();

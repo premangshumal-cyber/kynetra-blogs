@@ -1,3 +1,4 @@
+import {readDesign} from '../lib/preferences.js';
 import {reader} from '../lib/reader.js';
 import {readLegacy} from '../lib/storage.js';
 import {database} from '../lib/database.js';
@@ -18,7 +19,7 @@ export function readerHandler({db=database(),read=readLegacy}={}){
    }else{
     const {state}=await read();articles=state.articles.filter(a=>content.visible(a));ads=state.ads.filter(a=>content.activeAd(a,Date.now()));article=articles.find(a=>a.slug===slug);
    }
-   const result=reader({route,query:String(req.query.q||'').slice(0,300),articles,article,redirect,ads});
+   const result=reader({route,query:String(req.query.q||'').slice(0,300),articles,article,redirect,ads,appearance:db?(await readDesign(db.query)).live:{}});
    res.setHeader('Cache-Control','private, no-store');
    if(result.location){res.setHeader('Location',result.location);return res.status(result.status).end()}
    res.setHeader('Content-Type',result.type+'; charset=utf-8');return res.status(result.status).send(req.method==='HEAD'?'':result.body);

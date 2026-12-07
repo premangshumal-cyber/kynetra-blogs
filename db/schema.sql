@@ -18,3 +18,16 @@ CREATE TABLE IF NOT EXISTS article_media (article_id text REFERENCES articles ON
 CREATE INDEX IF NOT EXISTS media_by_asset ON article_media(asset_id);
 CREATE TABLE IF NOT EXISTS activity (revision bigint PRIMARY KEY, action text NOT NULL, record_id text NOT NULL, recorded_at timestamptz NOT NULL DEFAULT now());
 
+CREATE TABLE IF NOT EXISTS studio_users (
+ id text PRIMARY KEY, username text NOT NULL UNIQUE, role text NOT NULL CHECK(role IN ('administrator','editor','author')), enabled boolean NOT NULL DEFAULT true, salt text NOT NULL, password_hash text NOT NULL
+);
+CREATE TABLE IF NOT EXISTS studio_sessions (
+ digest text PRIMARY KEY, user_id text NOT NULL REFERENCES studio_users, expires_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sessions_by_expiry ON studio_sessions(expires_at);
+CREATE TABLE IF NOT EXISTS login_attempts (bucket text PRIMARY KEY,began timestamptz NOT NULL,count int NOT NULL);
+CREATE TABLE IF NOT EXISTS asset_grants(asset_id text NOT NULL,user_id text NOT NULL REFERENCES studio_users,PRIMARY KEY(asset_id,user_id));
+CREATE TABLE IF NOT EXISTS appearance(singleton integer PRIMARY KEY CHECK(singleton=1), version bigint NOT NULL DEFAULT 0,draft jsonb NOT NULL DEFAULT '{}',live jsonb NOT NULL DEFAULT '{}');
+INSERT INTO appearance(singleton) VALUES(1) ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS appearance_history(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,saved_at timestamptz DEFAULT now(),document jsonb NOT NULL);
+CREATE TABLE IF NOT EXISTS daily_counts(day date NOT NULL,kind text NOT NULL,target text NOT NULL,count bigint NOT NULL,PRIMARY KEY(day,kind,target));

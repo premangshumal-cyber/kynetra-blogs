@@ -1,9 +1,10 @@
 import {randomUUID} from 'node:crypto';
 import {BlobPreconditionFailedError} from '@vercel/blob';
 import content from '../lib/content.bundle.cjs';
-import {authorised,validBearer,sessionCookie,cookieName} from '../lib/session.js';
+import {validBearer,sessionCookie,cookieName} from '../lib/session.js';
+import {identity,projectState,revoke} from '../lib/accounts.js';
 import {makeBackup} from '../lib/backup.js';
-import {mutate,snapshot,publicWhere,problem} from '../lib/repository.js';
+import {mutate,snapshot,publicWhere,problem,assetsIn} from '../lib/repository.js';
 import {database} from '../lib/database.js';
 import {readLegacy,saveLegacy} from '../lib/storage.js';
 
@@ -21,12 +22,15 @@ export function contentHandler({db=database(),read=readLegacy,save=saveLegacy}={
    let b;
    try{b=typeof req.body==='string'?JSON.parse(req.body):req.body}catch{throw problem(400,'Invalid JSON')}
    if(!b || typeof b.action!=='string')throw problem(400,'Action required');
-   if(!authorised(req))throw problem(401,'Sign in to Kynetra Studio.');
+   const user=await identity(req,db);
+   if(!user)throw problem(401,'Sign in to Kynetra Studio.');
    if(b.action==='login'){
     if(!validBearer(req))throw problem(401,'Administrator credential required');
     res.setHeader('Set-Cookie',sessionCookie());return res.json({ok:true});
    }
-   if(b.action==='logout'){res.setHeader('Set-Cookie',cookieName+'=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0');return res.json({ok:true})}
+   if(b.action==='logout'){res.setHeader('Set-Cookie',[cookieName+'=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0',await revoke(req,db)]);return res.json({ok:true})}
+   if(user.role!=='administrator' && !['list','getArticle','sanitize','import','saveArticle','revisions','deleteArticle','restoreRevision'].includes(b.action))throw problem(403,'Administrator access required');
+   if(user.role==='author' && !['list','getArticle','sanitize','import','saveArticle'].includes(b.action))throw problem(403,'Editor access required');
    if(b.action==='sanitize')return res.json({html:content.safeHtml(b.html)});
    if(b.action==='import'){
     // Compatibility for installed clients using the old small-file endpoint.
@@ -36,9 +40,9 @@ export function contentHandler({db=database(),read=readLegacy,save=saveLegacy}={
     return res.json({...converted,html:content.safeHtml(converted.html)});
    }
    if(db){
-    if(b.action==='list')return res.json({...await db.transaction(q=>snapshot(q,b.summaries===true)),storage:'postgres'});
+    if(b.action==='list')return res.json(projectState({...await db.transaction(q=>snapshot(q,b.summaries===true)),storage:'postgres'},user));
     if(b.action==='backup')return res.json(makeBackup(await db.transaction(q=>snapshot(q))));
-    if(b.action==='getArticle'){const r=await db.query('SELECT document FROM articles WHERE id=$1',[b.id]);if(!r.rows.length)throw problem(404,'Article unavailable');return res.json(r.rows[0].document)}
+    if(b.action==='getArticle'){const r=await db.query('SELECT document FROM articles WHERE id=$1',[b.id]);if(!r.rows.length || (user.role==='author'&&r.rows[0].document.ownerId!==user.id))throw problem(404,'Article unavailable');return res.json(r.rows[0].document)}
     if(b.action==='revisions')return res.json((await db.query("SELECT revision,saved_at,document->>'title' AS title FROM article_revisions WHERE article_id=$1 ORDER BY revision DESC LIMIT 100",[b.id])).rows);
    }
    let legacy;
@@ -57,9 +61,13 @@ export function contentHandler({db=database(),read=readLegacy,save=saveLegacy}={
      if(!rows.length)throw problem(404,'Revision unavailable');
      return {...rows[0].document,status:'draft',updatedAt:new Date().toISOString()};
     }
-    try{return action==='saveAd'?{...content.ad(b.ad),id}:{...content.article(b.article,old),id}}catch(e){throw problem(400,e.message)}
+    if(user.role==='author' && ((old&&old.ownerId!==user.id)||b.article?.status!=='draft'||old?.status==='published'||old?.status==='scheduled'))throw problem(403,'Authors can save their own unpublished drafts.');
+    if(user.role==='author')for(const asset of assetsIn(b.article)){
+     const {rows}=await q('SELECT 1 FROM asset_grants WHERE asset_id=$1 AND user_id=$2',[asset,user.id]);if(!rows.length)throw problem(403,'Upload images through your own media library.');
+    }
+    try{return action==='saveAd'?{...content.ad(b.ad),id}:{...content.article(b.article,old),id,ownerId:old?.ownerId||user.id}}catch(e){throw problem(400,e.message)}
    };
-   if(db){const saved=await mutate(db,b.version,action,id,build);return res.json({...saved,storage:'postgres',savedId:id})}
+   if(db){const saved=await mutate(db,b.version,action,id,build);return res.json(projectState({...saved,storage:'postgres',savedId:id},user))}
    const {state,etag}=legacy;
    if(action==='saveArticle'||action==='saveAd'){
     const key=action==='saveAd'?'ads':'articles';

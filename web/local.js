@@ -1,9 +1,9 @@
 let connection;
 function open(){
  if(!connection)connection=new Promise((resolve,reject)=>{
-  const request=indexedDB.open('kynetra-studio',1);
-  request.onupgradeneeded=()=>{for(const name of ['drafts','media','jobs'])request.result.createObjectStore(name)};
-  request.onerror=()=>reject(request.error);request.onsuccess=()=>resolve(request.result);
+  const request=indexedDB.open('kynetra-studio',2);
+  request.onupgradeneeded=()=>{for(const name of ['drafts','media','jobs','transfers'])if(!request.result.objectStoreNames.contains(name))request.result.createObjectStore(name)};
+  request.onerror=()=>reject(request.error);request.onsuccess=()=>{request.result.onversionchange=()=>{request.result.close();connection=null};resolve(request.result)};
  });
  return connection;
 }

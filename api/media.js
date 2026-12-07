@@ -2,12 +2,12 @@ import {get,head,BlobNotFoundError} from '@vercel/blob';
 import {generateClientTokenFromReadWriteToken} from '@vercel/blob/client';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
-import {authorised} from '../lib/session.js';
+import {identity} from '../lib/accounts.js';
 import {namespace,readLegacy} from '../lib/storage.js';
 import {database} from '../lib/database.js';
 import {publicWhere,assetsIn} from '../lib/repository.js';
 import content from '../lib/content.bundle.cjs';
-const types={jpg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp'};
+const types={docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pdf:'application/pdf',jpg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp'};
 export async function readable(id,db){
  const path='/api/media?id='+id;
  if(db){
@@ -22,22 +22,32 @@ export async function readable(id,db){
 export default async function(req,res){
  res.setHeader('Cache-Control','private, no-store');
  const id=req.method==='POST'?req.body?.id:req.query?.id;
- if(!content.assetId(id))return res.status(400).json({error:'Invalid asset identifier'});
+ if(!content.assetId(id)&&!content.documentId(id))return res.status(400).json({error:'Invalid asset identifier'});
  const pathname=namespace()+'media/'+id;
  const type=types[id.split('.').pop()];
  try{
   if(req.method==='POST'){
-   if(!authorised(req))return res.status(401).end();
+   const user=await identity(req,database());if(!user)return res.status(401).end();
    const size=Number(req.body.size);
-   if(!Number.isSafeInteger(size)||size<1||size>64*1024*1024)return res.status(413).json({error:'Individual image exceeds 64 MiB'});
-   try{const existing=await head(pathname);if(existing.size!==size)return res.status(409).json({error:'Asset size mismatch'});return res.json({exists:true})}catch(e){if(!(e instanceof BlobNotFoundError))throw e}
+   if(!Number.isSafeInteger(size)||size<1||size>(content.documentId(id)?200:64)*1024*1024)return res.status(413).json({error:'Asset exceeds its file-size limit'});
+   const db=database();
+   try{const existing=await head(pathname);
+    if(user.role==='author'&&!(await db.query('SELECT 1 FROM asset_grants WHERE asset_id=$1 AND user_id=$2',[id,user.id])).rows.length)return res.status(403).json({error:'Image is assigned to another workspace.'});
+    if(existing.size!==size)return res.status(409).json({error:'Asset size mismatch'});return res.json({exists:true})}catch(e){if(!(e instanceof BlobNotFoundError))throw e}
+   if(user.role==='author')await db.query('INSERT INTO asset_grants VALUES($1,$2) ON CONFLICT DO NOTHING',[id,user.id]);
    const token=await generateClientTokenFromReadWriteToken({pathname,allowedContentTypes:[type],maximumSizeInBytes:size,addRandomSuffix:false,allowOverwrite:false,validUntil:Date.now()+15*60000});
    return res.json({pathname,token});
   }
   if(req.method!=='GET')return res.status(405).end();
-  if(!authorised(req)&&!await readable(id,database()))return res.status(404).end();
+  const db=database(),user=await identity(req,db);
+  if(id.endsWith('.docx')&&!user)return res.status(404).end();
+  if(!user || user.role==='author'){
+   const own=user?.role==='author'&&db&&(await db.query("SELECT 1 FROM asset_grants WHERE asset_id=$1 AND user_id=$2 LIMIT 1",[id,user.id])).rows.length;
+   if(!own&&(id.endsWith('.docx')||!await readable(id,db)))return res.status(404).end();
+  }
   const file=await get(pathname,{access:'private'});
   if(file?.statusCode!==200)return res.status(404).end();
+  if(id.endsWith('.docx'))res.setHeader('Content-Disposition','attachment; filename="source.docx"');
   res.setHeader('Content-Type',type);res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Content-Security-Policy',"default-src 'none'; sandbox");
   return await pipeline(Readable.fromWeb(file.stream),res);
