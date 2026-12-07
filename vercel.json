@@ -1,6 +1,25 @@
 {
   "cleanUrls": true,
   "buildCommand": "npm run build",
+  "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/reader"
+    },
+    {
+      "source": "/article/:slug",
+      "destination": "/api/reader?route=article/:slug"
+    },
+    {
+      "source": "/:kind(category|tag|author)/:name",
+      "destination": "/api/reader?route=:kind/:name"
+    },
+    {
+      "source": "/:section(articles|categories|search|about|accessibility|feed.xml|sitemap.xml)",
+      "destination": "/api/reader?route=:section"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -19,7 +38,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://blob.vercel-storage.com https://*.blob.vercel-storage.com https://vercel.com/api/blob; worker-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
         }
       ]
     }

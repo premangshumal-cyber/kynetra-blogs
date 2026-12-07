@@ -1,1 +1,18 @@
-import {mkdir,copyFile} from 'node:fs/promises';import {build} from 'esbuild';await mkdir('public',{recursive:true});for(const f of ['index.html','style.css','site.js','studio.html','studio-ui.css','studio-client.js'])await copyFile(f,'public/'+f);await build({entryPoints:['lib/content.js'],bundle:true,platform:'node',format:'cjs',target:'node22',outfile:'lib/content.bundle.cjs'});console.log('Static files and sanitizer bundle assembled');
+import {mkdir,copyFile,readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {build} from 'esbuild';
+await mkdir('public/fonts',{recursive:true});
+for(const file of ['site.js','style.css','studio.html','studio-ui.css','brand.svg','robots.txt'])await copyFile(file,'public/'+file);
+await copyFile('public-404.html','public/404.html');
+for(const [pkg,weight,out]of [['spectral',600,'spectral'],['work-sans',400,'work']]){
+ await copyFile('node_modules/@fontsource/'+pkg+'/files/'+pkg+'-latin-'+weight+'-normal.woff2','public/fonts/'+out+'.woff2');
+ await copyFile('node_modules/@fontsource/'+pkg+'/LICENSE','public/fonts/'+out+'-LICENSE.txt');
+}
+await build({entryPoints:['lib/content.js'],bundle:true,platform:'node',format:'cjs',target:'node22',outfile:'lib/content.bundle.cjs'});
+await build({entryPoints:{'studio-client':'studio-client.js','import-worker':'web/import-worker.js'},outdir:'public',bundle:true,format:'esm',platform:'browser',target:'es2022',minify:true,legalComments:'eof'});
+await writeFile('public/editor.css',(await readFile('node_modules/prosemirror-view/style/prosemirror.css','utf8'))+'\n'+await readFile('node_modules/prosemirror-tables/style/tables.css','utf8'));
+const rev=createHash('sha256');
+for(const f of ['studio-client.js','import-worker.js','studio.html','style.css','studio-ui.css','editor.css','brand.svg','fonts/spectral.woff2','fonts/work.woff2'])rev.update(await readFile('public/'+f));
+const sw=await readFile('studio-sw.js','utf8');rev.update(sw);
+await writeFile('public/studio-sw.js',sw.replace('__BUILD__',rev.digest('hex').slice(0,16)));
+console.log('Kynetra Studio, import worker and reader assets built.');
