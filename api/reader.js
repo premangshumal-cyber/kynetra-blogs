@@ -1,3 +1,4 @@
+import {policyPage,validPage} from '../lib/editorial.js';
 import {readDesign} from '../lib/preferences.js';
 import {reader} from '../lib/reader.js';
 import {readLegacy} from '../lib/storage.js';
@@ -14,12 +15,17 @@ export function readerHandler({db=database(),read=readLegacy}={}){
    if(db){
     articles=(await db.query("SELECT document - 'html' AS doc FROM articles WHERE "+publicWhere)).rows.map(r=>r.doc);
     ads=(await db.query('SELECT document FROM campaigns')).rows.map(r=>r.document).filter(a=>content.activeAd(a,Date.now()));
+    if(route==='/'&&articles.length===1){articles[0]={...articles[0],html:(await db.query("SELECT document->>'html' AS html FROM articles WHERE id=$1 AND "+publicWhere,[articles[0].id])).rows[0]?.html||''}}
     if(slug){article=(await db.query('SELECT document FROM articles WHERE slug=$1 AND '+publicWhere,[slug])).rows[0]?.document;
      if(!article)redirect=(await db.query('SELECT a.slug FROM article_redirects r JOIN articles a ON a.id=r.article_id WHERE r.slug=$1 AND '+publicWhere,[slug])).rows[0]}
    }else{
     const {state}=await read();articles=state.articles.filter(a=>content.visible(a));ads=state.ads.filter(a=>content.activeAd(a,Date.now()));article=articles.find(a=>a.slug===slug);
    }
-   const result=reader({route,query:String(req.query.q||'').slice(0,300),articles,article,redirect,ads,appearance:db?(await readDesign(db.query)).live:{}});
+   const appearance=db?(await readDesign(db.query)).live:{};
+   const policy=db&&validPage(route.slice(1))?await policyPage(db.query,route.slice(1)):null;
+   const comments=db&&article&&appearance.comments?(await db.query("SELECT display_name,message FROM reader_comments WHERE article_id=$1 AND status='approved' ORDER BY created_at LIMIT 100",[article.id])).rows:[];
+   const popular=db&&route==='/'&&appearance.analytics?(await db.query("SELECT target,sum(count) AS total FROM daily_counts WHERE kind='view' AND day>CURRENT_DATE-30 GROUP BY target ORDER BY total DESC LIMIT 5")).rows.map(r=>articles.find(a=>a.id===r.target)).filter(Boolean):[];
+   const result=reader({route,query:String(req.query.q||'').slice(0,300),articles,article,redirect,ads,appearance,policy,comments,popular});
    res.setHeader('Cache-Control','private, no-store');
    if(result.location){res.setHeader('Location',result.location);return res.status(result.status).end()}
    res.setHeader('Content-Type',result.type+'; charset=utf-8');return res.status(result.status).send(req.method==='HEAD'?'':result.body);

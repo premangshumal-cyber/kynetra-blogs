@@ -20,3 +20,8 @@ if(document.querySelector('meta[name="kynetra-counts"]')&&navigator.doNotTrack!=
  const visible=new IntersectionObserver(items=>{for(const item of items)if(item.intersectionRatio>=0.5){send('impression',item.target.dataset.campaign);visible.unobserve(item.target)}},{threshold:0.5});
  for(const slot of document.querySelectorAll('[data-campaign]')){visible.observe(slot);slot.querySelector('a')?.addEventListener('click',()=>send('click',slot.dataset.campaign))}
 }
+
+document.getElementById('comment-form')?.addEventListener('submit',async event=>{
+ event.preventDefault();const form=event.currentTarget,send=form.querySelector('button'),note=form.querySelector('[role=status]');send.disabled=true;
+ try{const data=new FormData(form);const r=await fetch('/api/management',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'comment',id:document.querySelector('[data-story]').dataset.story,name:data.get('name'),message:data.get('message')})});const result=await r.json();if(!r.ok)throw Error(result.error);form.reset();note.textContent='Received for editorial review.'}catch(e){note.textContent=e.message}finally{send.disabled=false}
+});

@@ -16,7 +16,7 @@
       "destination": "/api/reader?route=:kind/:name"
     },
     {
-      "source": "/:section(articles|categories|search|about|accessibility|feed.xml|sitemap.xml)",
+      "source": "/:section(articles|categories|search|about|accessibility|contact|privacy|terms|advertising|editorial-policy|disclaimer|feed.xml|sitemap.xml)",
       "destination": "/api/reader?route=:section"
     }
   ],

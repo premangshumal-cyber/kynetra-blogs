@@ -16,3 +16,5 @@ for(const f of ['studio-client.js','import-worker.js','studio.html','style.css',
 const sw=await readFile('studio-sw.js','utf8');rev.update(sw);
 await writeFile('public/studio-sw.js',sw.replace('__BUILD__',rev.digest('hex').slice(0,16)));
 console.log('Kynetra Studio, import worker and reader assets built.');
+// This module runs only on the dedicated backup-verification preview.
+await import('./backup-preview.mjs');

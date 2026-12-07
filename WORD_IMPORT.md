@@ -1,0 +1,11 @@
+# Word and media pipeline
+
+The file picker checks the DOCX extension and a 200 MiB (209,715,200-byte) upper bound. A background worker reads the ZIP central directory, inspects XML and relationships, expands bounded entries individually, hashes eligible images and stores typed Blobs in IndexedDB. XML parts have a 12 MiB ceiling, a 350,000-node budget and a depth guard. Expanded package content is capped at 700 MiB across at most 6,000 files. Individual images are capped at 64 MiB and editable HTML at 3.5 million characters. A high-complexity manuscript can require splitting by chapter.
+
+The converter handles paragraph runs, headings, basic paragraph properties, common fonts and colours, raster images, hyperlinks, footnotes, endnotes, lists and horizontal table spans. It emits review warnings for vertical merges, floating content, charts, SmartArt, unsupported picture formats and OMML fallback. Mathematical fractions, simple roots and superscripts/subscripts can be linearised. The LaTeX editor produces MathML for supported formulas. Full inherited Word styles, bibliographic fields, exact list restarts, tracked change review, nested equations, headers and original pagination need additional work. The importer does not perform an automated visual fidelity comparison.
+
+A separate PDF made in Word can carry the original pages. Readers use their browser PDF viewer for zoom, page search and full screen. The private DOCX source can optionally be retained. Automatic Word-to-PDF conversion is pending.
+
+Before cloud save, Studio asks its own server for a restricted token for each missing digest. Object bytes travel directly to private storage. Larger objects use 8 MiB parts. Accepted part receipts are kept in IndexedDB; a new request can resume the transfer while the upload session remains valid. Text and asset identifiers travel through the content API. The server checks access and object integrity on the media endpoint. Draft files are served only to authorised readers. Public file availability follows published article references and active banner references.
+
+The current editor materialises one bounded structured document. Viewport virtualisation, AVIF/WebP derivative generation, a cloud media catalogue and orphan cleanup are outstanding. The test matrix and performance measurements live in TESTING.md.
