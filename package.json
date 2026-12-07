@@ -1,0 +1,15 @@
+{
+  "name": "kynetra-blogs",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "build": "node --check api/content.js && node --check site.js && node --check studio-client.js"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.3.0",
+    "mammoth": "^1.11.0",
+    "sanitize-html": "^2.17.0"
+  }
+}

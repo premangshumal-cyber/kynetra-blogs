@@ -1,7 +1,2 @@
-# Kynetra
-
-Independent digital publishing platform for kynetra.in and Kynetra Studio for Windows.
-
-Phase 1: responsive public site and local editorial prototype. Phase 2: authenticated API, durable database, media storage, Word import fidelity and advertising campaigns. Phase 3: Windows packaging, security testing and domain launch.
-
-Do not change production DNS or email records until deployment is verified. Local prototype data is not public content.
+# Kynetra v0.2
+Public site: https://kynetra-blogs.vercel.app. Studio: /studio. Single-admin MVP using private Vercel Blob. In Vercel Settings > Environment Variables create KYNETRA_ADMIN_TOKEN as a sensitive production variable with a randomly generated password of at least 32 characters, then redeploy. Blob connection creates BLOB_READ_WRITE_TOKEN. Never commit secrets. GET exposes published articles and active ads only. Windows: cd studio; npm install; npm run build. CI builds installer artifact. Desktop wrapper loads the online editor and requires internet. Vercel protection may block access; do not embed bypass secrets. DOCX conversion preserves supported headings, images, tables and styling, not exact page layout. Review import warnings. Aggregate 3 MB limit (inline raster images); migrate to separate media and database before serious publishing. Direct banners only, no AdSense. Backup export only; delete permanent. No advanced analytics, article scheduling, theme designer, author roles, server-rendered SEO yet. Tests: npm install && npm test. No production claim until live storage/auth and Windows install tested. DNS unchanged.

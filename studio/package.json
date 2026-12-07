@@ -1,11 +1,11 @@
 {
   "name": "kynetra-studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "build": "electron-builder --win nsis"
+    "build": "electron-builder --win nsis --publish never"
   },
   "devDependencies": {
     "electron": "^39.0.0",
@@ -15,13 +15,11 @@
     "appId": "in.kynetra.studio",
     "productName": "Kynetra Studio",
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "artifactName": "Kynetra-Studio-Setup.${ext}"
     },
     "files": [
-      "main.cjs",
-      "index.html",
-      "studio.js",
-      "studio.css"
+      "main.cjs"
     ]
   }
 }
