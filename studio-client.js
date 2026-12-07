@@ -5,7 +5,7 @@ import {getLocal,setLocal,localKeys,removeLocal} from './web/local.js';
 import {originalFile,transfer} from './web/uploads.js';
 let transferController=null;
 const $=id=>document.getElementById(id);
-const fields=['title','slug','category','author','summary','seoTitle','seoDescription'];
+const fields=['title','slug','category','author','summary','coverAlt','seoTitle','seoDescription'];
 const views=['dashboard','library','local','media','ads','backup','settings','editor','designer','analytics','users'];
 const placements=['header','navigation','feed','before','title','inline','after','sidebar','footer','mobile','category','search'];
 const status=text=>$('status').textContent=text;
@@ -36,7 +36,7 @@ function drawTabs(){const group=$('tabs');group.replaceChildren();for(const [key
 function fill(a){
  current={...a,key:a.key||a.id||crypto.randomUUID(),base:a.base??a.updatedAt??null};
  fields.forEach(k=>$(k).value=a[k]||'');$('tags').value=(a.tags||[]).join(', ');$('featured').checked=!!a.featured;$('scheduledAt').value=localTime(a.scheduledAt);
- ed.set(a.html||'');dirty=false;tabs.set(current.key,current);drawTabs();$('word-count').textContent=(ed.text().trim().match(/\S+/gu)||[]).length+' words';$('import-report').textContent=(a.importWarnings||[]).join(' ');$('revision-list').replaceChildren();togglePreview(false);show('editor');
+ ed.set(a.html||'');dirty=false;tabs.set(current.key,current);drawTabs();$('word-count').textContent=(ed.text().trim().match(/\S+/gu)||[]).length+' words';$('import-report').textContent=(a.importWarnings||[]).join(' ');$('revision-list').replaceChildren();$('purge').hidden=a.status!=='trash'||state.role==='author';togglePreview(false);show('editor');
 }
 async function loadDraft(key){await persist();const a=await getLocal('drafts',key)||tabs.get(key);if(a)fill(a)}
 async function openArticle(a){await persist();const local=await getLocal('drafts',a.id);if(local){fill(local);status('Opened local edits.');return}fill(a.html!==undefined?a:await api('getArticle',{id:a.id}))}
@@ -122,6 +122,7 @@ async function importWord(file,jobId=crypto.randomUUID()){
 }
 $('word').onchange=guard(async e=>{const f=e.target.files[0];e.target.value='';await importWord(f)});
 $('pause-upload').onclick=()=>{transferController?.abort(Error('Transfer paused. Save again to resume from acknowledged parts.'))};
+$('cover-file').onchange=guard(async e=>{current.cover=await registerAsset(e.target.files[0]);changed();await persist();status('Cover image selected.')});
 $('pdf-file').onchange=guard(async e=>{current.originalPdf=await originalFile(e.target.files[0],'pdf');changed();await persist();status('Original-layout PDF attached. Save the article to transfer it.')});
 async function save(target){
  if(busy||worker)throw Error('Wait for the current operation to finish.');
@@ -132,13 +133,14 @@ async function save(target){
   const latest=await api('list',{summaries:true});
   if(doc.id&&latest.articles.find(x=>x.id===doc.id)?.updatedAt!==doc.base)throw Error('The cloud article changed. Your edits are safe in Local drafts. Duplicate this version to keep both.');
   transferController=new AbortController();$('pause-upload').hidden=false;
-  await uploadMedia([doc.html,doc.originalPdf,doc.sourceDocx].join(' '));const saved=await api('saveArticle',{article:{...doc,status:target},version:latest.version});
+  await uploadMedia([doc.html,doc.cover,doc.originalPdf,doc.sourceDocx].join(' '));const saved=await api('saveArticle',{article:{...doc,status:target},version:latest.version});
   state=saved;const result=await api('getArticle',{id:saved.savedId});await removeLocal('drafts',doc.key);tabs.delete(doc.key);fill(result);render();status(target==='published'?'Article published.':'Article saved · '+target);
  }finally{transferController=null;$('pause-upload').hidden=true;busy=false;$('workspace').inert=false}
 }
 for(const [id,mode]of [['draft','draft'],['publish','published'],['schedule','scheduled'],['archive','archived']])$(id).onclick=guard(()=>save(mode));
 $('duplicate').onclick=guard(async()=>{const a=capture();await persist();fill({...a,id:'',key:crypto.randomUUID(),base:null,updatedAt:null,slug:'',title:a.title+' (copy)',status:'draft'});changed();await persist()});
 $('delete').onclick=guard(async()=>{if(current.id&&confirm('Move this article to Trash?')){state=await api('deleteArticle',{id:current.id,version:state.version});await removeLocal('drafts',current.key);tabs.delete(current.key);current=null;dirty=false;drawTabs();render();show('library')}});
+$('purge').onclick=guard(async()=>{if(current?.status==='trash'&&confirm('Permanently delete this article and its saved database revisions?')){state=await api('purgeArticle',{id:current.id,version:state.version});await removeLocal('drafts',current.key);tabs.delete(current.key);current=null;dirty=false;drawTabs();render();show('library')}});
 $('versions').onclick=guard(async()=>{if(state.storage!=='postgres')throw Error('Revision history requires PostgreSQL.');const list=await api('revisions',{id:current.id});$('revision-list').replaceChildren(...list.map(r=>row(r.title,r.saved_at,async()=>{if(confirm('Restore this revision as a draft?')){state=await api('restoreRevision',{id:current.id,revision:r.revision,version:state.version});fill(await api('getArticle',{id:current.id}));render()}})));if(!list.length)$('revision-list').textContent='No earlier revisions.'});
 function togglePreview(value){preview=value;$('editor').hidden=value;$('preview-body').hidden=!value;if(value){$('preview-body').innerHTML=ed.html();for(const span of $('preview-body').querySelectorAll('[data-equation]'))span.innerHTML=mathHTML(span.dataset.equation)}$('preview').textContent=value?'Resume editing':'Preview'}
 $('preview').onclick=()=>togglePreview(!preview);
@@ -147,7 +149,7 @@ $('export').onclick=()=>download('kynetra-article.html',ed.html(),'text/html');
 const format=(name,value)=>()=>{if(!ed.command(name,value))status('Place the cursor in a suitable paragraph or table cell.')};
 const ribbons={
  Home:[['Font',()=>{const font=prompt('Font family');if(font&&/^[a-zA-Z ]{1,45}$/.test(font))ed.command('appearance',{style:'font-family:'+font})}],['Size',()=>{const n=Number(prompt('Size in points'));if(n>=6&&n<=96)ed.command('appearance',{style:'font-size:'+n+'pt'})}],['Colour',()=>{const colour=prompt('Text colour (#RRGGBB)');if(/^#[a-f0-9]{6}$/i.test(colour))ed.command('appearance',{style:'color:'+colour})}],['Highlight',()=>ed.command('appearance',{style:'background-color:#fff099'})],['Bold',format('strong')],['Italic',format('em')],['Underline',format('underline')],['Strike',format('strike')],['Paragraph',format('heading',0)],...[1,2,3,4,5,6].map(n=>['H'+n,format('heading',n)]),['Bullets',format('list','bullet_list')],['Numbering',format('list','ordered_list')],['Clear',format('clear')],['Undo',format('undo')],['Redo',format('redo')]],
- Insert:[['Image',()=>$('image').click()],['Table',format('table')],['Link',()=>{const href=prompt('Link address');if(href&&/^(https?:\/\/|mailto:)/i.test(href))ed.command('link',{href})}],['Quote',format('quote')],['Code block',format('codeBlock')]],
+ Insert:[['Image',()=>$('image').click()],['Image description',()=>{const alt=prompt('Describe the selected image');if(alt!==null&&!ed.command('imageAttrs',{alt}))status('Select an image first.')}],['Image width',()=>{const width=Number(prompt('Image width in pixels'));if(width>=30&&width<=4000)ed.command('imageAttrs',{width:String(width),height:null})}],['Table',format('table')],['Link',()=>{const href=prompt('Link address');if(href&&/^(https?:\/\/|mailto:)/i.test(href))ed.command('link',{href})}],['Quote',format('quote')],['Code block',format('codeBlock')]],
  Layout:[...['left','center','right','justify'].map(k=>[k,format('align',k)]),...Object.entries({addRowAfter:'Add row',deleteRow:'Delete row',addColumnAfter:'Add column',deleteColumn:'Delete column',mergeCells:'Merge cells',splitCell:'Split cell',toggleHeaderRow:'Header row',deleteTable:'Delete table'}).map(([k,v])=>[v,format(k)])],
  References:[['Equation',()=>{const tex=prompt('Enter LaTeX');if(tex)ed.command('equation',tex)}],['Superscript',format('superscript')],['Subscript',format('subscript')]],
  Review:[['Find and replace',()=>{const find=prompt('Find text');if(!find)return;const replace=prompt('Replace all matches with');if(replace!==null&&!ed.command('replace',{find,replace}))status('No matching text.')}],['Read-only preview',()=>togglePreview(!preview)],['Revision history',()=>$('versions').click()]],

@@ -21,8 +21,9 @@ export async function transfer(id,blob,signal,onProgress){
  if(['127.0.0.1','localhost'].includes(location.hostname)&&ticket.localUpload==='/__test_object/'+id){
   const stored=await fetch(ticket.localUpload,{method:'PUT',body:blob,signal});if(!stored.ok)throw Error('Local asset transfer failed');return;
  }
+ const confirm=async()=>{const ack=await fetch('/api/media',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,size:blob.size}),signal});if(!ack.ok||!(await ack.json()).exists)throw Error('Uploaded asset could not be verified. Save again to retry.')};
  const common={access:'private',token:ticket.token,contentType:blob.type,abortSignal:signal};
- if(blob.size<=partSize){await put(ticket.pathname,blob,{...common,onUploadProgress:p=>onProgress(p.loaded)});return}
+ if(blob.size<=partSize){await put(ticket.pathname,blob,{...common,onUploadProgress:p=>onProgress(p.loaded)});await confirm();return}
  let state=await getLocal('transfers',id);
  if(!state||state.pathname!==ticket.pathname||state.started<Date.now()-23*3600000){
   const session=await createMultipartUpload(ticket.pathname,common);
@@ -34,6 +35,6 @@ export async function transfer(id,blob,signal,onProgress){
   const result=await uploadPart(ticket.pathname,part,{...upload,partNumber:i+1,onUploadProgress:p=>onProgress(i*partSize+p.loaded)});
   state.parts.push(result);await setLocal('transfers',id,state);onProgress(Math.min(blob.size,(i+1)*partSize));
  }
- await completeMultipartUpload(ticket.pathname,state.parts,upload);await removeLocal('transfers',id);
+ await completeMultipartUpload(ticket.pathname,state.parts,upload);await confirm();await removeLocal('transfers',id);
 }
 

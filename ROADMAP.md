@@ -9,3 +9,7 @@ Baseline audited 7 December 2026. GitHub main and the active Vercel production b
 5. Verify preview, authenticated end-to-end workflows, browser matrix, data restoration and a Windows install before production promotion and release.
 
 The feature tracker records evidence and remaining acceptance work. Production migrations and release tags are separate from preview development.
+
+## Release evidence
+
+The initial private backup was verified in Vercel. The browser workflow and Windows automation passed on the publishing-workspace branch. An isolated hosted acceptance branch is reserved for provider tests. Consult TESTING.md, FEATURE_TRACKER.md and release notes before enabling PostgreSQL or monetisation.

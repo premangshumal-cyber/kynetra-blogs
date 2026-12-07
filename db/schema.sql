@@ -31,3 +31,6 @@ CREATE TABLE IF NOT EXISTS appearance(singleton integer PRIMARY KEY CHECK(single
 INSERT INTO appearance(singleton) VALUES(1) ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS appearance_history(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,saved_at timestamptz DEFAULT now(),document jsonb NOT NULL);
 CREATE TABLE IF NOT EXISTS daily_counts(day date NOT NULL,kind text NOT NULL,target text NOT NULL,count bigint NOT NULL,PRIMARY KEY(day,kind,target));
+CREATE TABLE IF NOT EXISTS editorial_pages(slug text PRIMARY KEY, revision bigint NOT NULL DEFAULT 0, draft jsonb NOT NULL,live jsonb);
+CREATE TABLE IF NOT EXISTS reader_comments(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,article_id text NOT NULL REFERENCES articles ON DELETE CASCADE,display_name text NOT NULL,message text NOT NULL,status text NOT NULL DEFAULT 'pending',created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS comments_article_status ON reader_comments(article_id,status,created_at);

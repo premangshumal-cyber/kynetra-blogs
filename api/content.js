@@ -12,6 +12,11 @@ export function contentHandler({db=database(),read=readLegacy,save=saveLegacy}={
  return async(req,res)=>{
   res.setHeader('Cache-Control','private, no-store');
   try{
+   if(req.method==='GET'&&req.query?.previewCheck==='1'){
+    const branch=process.env.VERCEL_GIT_COMMIT_REF;
+    if(process.env.VERCEL_ENV!=='preview'||branch!=='ops/stage-v03-acceptance')return res.status(404).end();
+    return res.json({branch});
+   }
    if(req.method==='GET'){
     if(!db)return res.json(content.publicState((await read()).state));
     const articles=(await db.query('SELECT document FROM articles WHERE '+publicWhere)).rows.map(r=>r.document);
@@ -47,7 +52,7 @@ export function contentHandler({db=database(),read=readLegacy,save=saveLegacy}={
    }
    let legacy;
    if(!db){
-    legacy=await read();
+    legacy=await read(!['list','backup','getArticle'].includes(b.action));
     if(b.action==='list')return res.json({...legacy.state,storage:'blob'});
     if(b.action==='backup')return res.json(makeBackup(legacy.state));
     if(b.action==='getArticle'){const a=legacy.state.articles.find(a=>a.id===b.id);if(!a)throw problem(404,'Article unavailable');return res.json(a)}
