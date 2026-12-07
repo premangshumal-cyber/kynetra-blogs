@@ -22,10 +22,11 @@ async function request(path,body,admin=false){
  for(const [k,v] of entry.searchParams)url.searchParams.set(k,v);
  for(let hop=0;hop<4;hop++){
   const headers={origin,cookie:[...jar].map(([k,v])=>k+'='+v).join('; ')};
+  if(process.env.VERCEL_OIDC_TOKEN)headers['x-vercel-trusted-oidc-idp-token']=process.env.VERCEL_OIDC_TOKEN;
   if(admin)headers.authorization='Bearer '+process.env.KYNETRA_SMOKE_ADMIN;
   if(body)headers['content-type']='application/json';
   const r=await fetch(url,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,redirect:'manual',signal:AbortSignal.timeout(60000)});
-  for(const value of r.headers.getSetCookie()){const pair=value.split(';')[0],sep=pair.indexOf('=');if(sep>0&&pair.startsWith('_vercel'))jar.set(pair.slice(0,sep),pair.slice(sep+1))}
+  for(const value of r.headers.getSetCookie()){const pair=value.split(';')[0],sep=pair.indexOf('=');if(sep>0&&/^_{1,2}vercel/.test(pair))jar.set(pair.slice(0,sep),pair.slice(sep+1))}
   if(![301,302,303,307,308].includes(r.status))return r;
   const next=new URL(r.headers.get('location'),url);if(next.origin!==origin)throw Error('Protected preview access refused.');url=next;
  }
@@ -46,17 +47,28 @@ try{
  console.log('Hosted acceptance passed sign-in boundary');
  execFileSync('python3',['scripts/fixtures.py',temp,'200'],{stdio:'ignore'});
  const file=await openAsBlob(join(temp,'field-200.docx'));
- const doc=await convertDocx(file,async(assetId,blob)=>{
+ const pending=new Set();
+ let transferError;
+ async function uploadAsset(assetId,blob){
   const auth=await json('/api/media',{id:assetId,size:blob.size});
-  if(!auth.exists){
-   const expected='kynetra-preview/'+Buffer.from('ops/stage-v03-acceptance').toString('base64url')+'/media/'+assetId;
-   if(auth.pathname!==expected)throw Error('Unexpected storage namespace.');
-   await put(auth.pathname,blob,{access:'private',token:auth.token,contentType:blob.type,multipart:blob.size>8*1024*1024});
-   assets.push(auth.pathname);
-   assert.equal((await json('/api/media',{id:assetId,size:blob.size})).exists,true);
-  }
-  return '/api/media?id='+assetId;
- });
+  if(auth.exists)return;
+  const expected='kynetra-preview/'+Buffer.from('ops/stage-v03-acceptance').toString('base64url')+'/media/'+assetId;
+  if(auth.pathname!==expected)throw Error('Unexpected storage namespace.');
+  await put(auth.pathname,blob,{access:'private',token:auth.token,contentType:blob.type,multipart:blob.size>8*1024*1024});
+  assets.push(auth.pathname);
+  assert.equal((await json('/api/media',{id:assetId,size:blob.size})).exists,true);
+ }
+ let doc;
+ try{
+  doc=await convertDocx(file,async(assetId,blob)=>{
+   if(pending.size>=4)await Promise.race(pending);
+   if(transferError)throw transferError;
+   const task=uploadAsset(assetId,blob).catch(error=>{transferError??=error}).finally(()=>pending.delete(task));
+   pending.add(task);
+   return '/api/media?id='+assetId;
+  });
+ }finally{await Promise.all(pending)}
+ if(transferError)throw transferError;
  assert.equal(doc.images,100);
  console.log('Hosted acceptance extracted and transferred 100 image references from 209715200 bytes');
  let state=await api('saveArticle',{version:initial.version,article:{id,slug,title:'Kynetra staging acceptance',category:'QA',html:doc.html+'<p>Edited after conversion</p>',status:'draft'}});
