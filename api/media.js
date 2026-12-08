@@ -1,3 +1,4 @@
+import {visible} from '../lib/opportunities.js';
 import {verifyStream} from '../lib/media-integrity.js';
 import {get,head,put,BlobNotFoundError} from '@vercel/blob';
 import {generateClientTokenFromReadWriteToken} from '@vercel/blob/client';
@@ -12,6 +13,7 @@ const types={docx:'application/vnd.openxmlformats-officedocument.wordprocessingm
 export async function readable(id,db){
  const path='/api/media?id='+id;
  if(db){
+  if(id.endsWith('.pdf')&&(await db.query('SELECT 1 FROM opportunities o WHERE o.pdf=$1 AND '+visible+' LIMIT 1',[id])).rows.length)return true;
   const refs=await db.query('SELECT 1 FROM articles JOIN article_media ON articles.id=article_media.article_id WHERE asset_id=$1 AND '+publicWhere+' LIMIT 1',[id]);
   if(refs.rows.length)return true;
   const ads=await db.query("SELECT document FROM campaigns WHERE document->>'image'=$1",[path]);
@@ -42,7 +44,7 @@ export default withDatabase(async(req,res,db)=>{
    if(!Number.isSafeInteger(size)||size<1||size>(content.documentId(id)?200:64)*1024*1024)return res.status(413).json({error:'Asset exceeds its file-size limit'});
    try{const existing=await head(pathname);
     if(user.role==='author'&&!(await db.query('SELECT 1 FROM asset_grants WHERE asset_id=$1 AND user_id=$2',[id,user.id])).rows.length)return res.status(403).json({error:'Image is assigned to another workspace.'});
-    if(existing.size!==size)return res.status(409).json({error:'Asset size mismatch'});if(!await verified(pathname,id))return res.status(409).json({error:'Asset verification pending'});return res.json({exists:true})}catch(e){if(!(e instanceof BlobNotFoundError))throw e}
+    if(existing.size!==size)return res.status(409).json({error:'Asset size mismatch'});if(!await verified(pathname,id))return res.status(409).json({error:'Asset verification pending'});if(db&&id.endsWith('.pdf'))await db.query('INSERT INTO verified_documents(id) VALUES($1) ON CONFLICT DO NOTHING',[id]);return res.json({exists:true})}catch(e){if(!(e instanceof BlobNotFoundError))throw e}
    if(user.role==='author')await db.query('INSERT INTO asset_grants VALUES($1,$2) ON CONFLICT DO NOTHING',[id,user.id]);
    const token=await generateClientTokenFromReadWriteToken({pathname,allowedContentTypes:[type],maximumSizeInBytes:size,addRandomSuffix:false,allowOverwrite:false,validUntil:Date.now()+15*60000});
    return res.json({pathname,token});

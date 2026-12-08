@@ -1,0 +1,45 @@
+import {withDatabase} from '../lib/active-storage.js';
+import {identity} from '../lib/accounts.js';
+import {listNotices,getNotice,saveNotice,termList,changeTerm} from '../lib/opportunities.js';
+import {captureBackup,backupList,recoverBackup} from '../lib/web-recovery.js';
+import {problem} from '../lib/repository.js';
+
+export function opportunityHandler(db){return async(req,res)=>{
+ res.setHeader('Cache-Control','private, no-store');
+ if(req.method!=='POST')return res.status(405).end();
+ if(!db)return res.status(503).json({error:'Publishing database unavailable.'});
+ try{
+  const user=await identity(req,db);
+  if(!user)throw problem(401,'Sign in to Kynetra Studio.');
+  const b=req.body||{};
+  switch(b.action){
+   case 'list':return res.json(await listNotices(db.query,b,user));
+   case 'terms':return res.json(await termList(db.query));
+   case 'get':return res.json(await getNotice(db.query,b.id,user));
+   case 'save':return res.json(await db.transaction(q=>saveNotice(q,b.notice,user)));
+   case 'bulk':{
+    if(!Array.isArray(b.items)||!b.items.length||b.items.length>100)throw problem(400,'Provide 1–100 notification records.');
+    const saved=await db.transaction(async q=>{const out=[];for(const notice of b.items)out.push(await saveNotice(q,notice,user));return out});
+    return res.json({saved});
+   }
+   case 'term':
+    if(user.role==='author')throw problem(403,'Editor access required.');
+    return res.json(await db.transaction(q=>changeTerm(q,b)));
+  }
+  if(user.role!=='administrator')throw problem(403,'Administrator access required.');
+  if(b.action==='monitor'){
+   const start=Date.now();
+   const stats=(await db.query("SELECT now() AS checked_at,current_database() AS database,(SELECT count(*) FROM opportunities) AS notifications,(SELECT count(*) FROM articles) AS articles,(SELECT count(*) FROM opportunities WHERE state='published' AND publish_at>now()) AS scheduled")).rows[0];
+   return res.json({...stats,query_ms:Date.now()-start});
+  }
+  if(b.action==='backups')return res.json(await backupList());
+  if(b.action==='backup')return res.json(await captureBackup(db));
+  if(b.action==='restore'&&b.confirm===b.name)return res.json(await recoverBackup(db,b.name));
+  throw problem(400,'Unknown operation.');
+ }catch(e){
+  const conflict=['23505','23503'].includes(e.code);
+  const status=e.httpStatus|| (conflict?409:500);
+  return res.status(status).json({error:status===500?'Operation failed. Reload and try again.':conflict?'The record already exists or is still in use.':e.message});
+ }
+}}
+export default withDatabase((req,res,db)=>opportunityHandler(db)(req,res));

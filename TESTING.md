@@ -1,5 +1,7 @@
 # Acceptance and performance report
 
+Active development covers Kynetra Academic & Careers, browser-based Kynetra Studio and Kynetra Core. Earlier release records below describe their original scope.
+
 Tests use generated research manuscripts with real referenced PNG payloads, Unicode Bengali and Hindi text, Word paragraphs, bold text, colour, a table and an OMML fraction. Each DOCX is exactly its stated binary file size. Media bytes dominate the largest packages. The 200 MiB fixture contains 100 individual images and hundreds of text paragraphs.
 
 ## Reproduction

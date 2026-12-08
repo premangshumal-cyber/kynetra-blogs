@@ -1,3 +1,4 @@
+import {opportunityHandler} from '../api/opportunities.js';
 // Loopback-only integration harness. PostgreSQL executes locally in PGlite.
 // The private filesystem adapter exercises object transfer without spending provider quota.
 import http from 'node:http';
@@ -18,13 +19,14 @@ export async function testServer(){
  await pg.exec(await readFile(new URL('../db/schema.sql',import.meta.url),'utf8'));
  const db={query:pg.query.bind(pg),transaction:fn=>pg.transaction(tx=>fn(tx.query.bind(tx)))};
  const api=contentHandler({db}),reader=readerHandler({db}),secret=randomBytes(32).toString('hex');process.env.KYNETRA_ADMIN_TOKEN=secret;
- const mt={html:'text/html',js:'text/javascript',css:'text/css',svg:'image/svg+xml',woff2:'font/woff2',txt:'text/plain',png:'image/png',gif:'image/gif',webp:'image/webp',jpg:'image/jpeg'};
+ const mt={html:'text/html',js:'text/javascript',css:'text/css',svg:'image/svg+xml',woff2:'font/woff2',txt:'text/plain',pdf:'application/pdf',png:'image/png',gif:'image/gif',webp:'image/webp',jpg:'image/jpeg'};
  const server=http.createServer(async(req,res)=>{
   try{
    const url=new URL(req.url,'http://localhost');req.query=Object.fromEntries(url.searchParams);
    res.status=n=>{res.statusCode=n;return res};res.json=d=>{res.setHeader('content-type','application/json');res.end(JSON.stringify(d))};res.send=d=>res.end(d);
    const localObject=url.pathname.startsWith('/__test_object/');
    if(req.method==='POST'){const chunks=[];for await(const c of req)chunks.push(c);req.body=JSON.parse(Buffer.concat(chunks).toString()||'{}')}
+   if(url.pathname==='/api/opportunities')return await opportunityHandler(db)(req,res);
    if(url.pathname==='/api/accounts')return await accountsHandler(db)(req,res);
    if(url.pathname==='/api/management')return await managementHandler(db)(req,res);
    if(url.pathname==='/api/content')return await api(req,res);
@@ -38,7 +40,7 @@ export async function testServer(){
     }
     if(!authorised(req))return res.status(401).end();
     if(req.method==='POST'&&!localObject){const exists=await stat(target).then(()=>true,()=>false);return res.json(exists?{exists:true}:{localUpload:'/__test_object/'+id})}
-    if(req.method==='PUT'&&localObject){const chunks=[];for await(const c of req)chunks.push(c);const bytes=Buffer.concat(chunks);if(createHash('sha256').update(bytes).digest('hex')!==id.split('.')[0])return res.status(400).end();await writeFile(target,bytes);return res.end()}
+    if(req.method==='PUT'&&localObject){const chunks=[];for await(const c of req)chunks.push(c);const bytes=Buffer.concat(chunks);if(createHash('sha256').update(bytes).digest('hex')!==id.split('.')[0])return res.status(400).end();await writeFile(target,bytes);if(id.endsWith('.pdf'))await db.query('INSERT INTO verified_documents VALUES($1) ON CONFLICT DO NOTHING',[id]);return res.end()}
     return res.status(405).end();
    }
    const path=url.pathname==='/studio'?'/studio.html':url.pathname;

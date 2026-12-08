@@ -1,3 +1,5 @@
+import {portal} from '../lib/portal.js';
+import {visible} from '../lib/opportunities.js';
 import {withDatabase} from '../lib/active-storage.js';
 import {policyPage,validPage} from '../lib/editorial.js';
 import {readDesign} from '../lib/preferences.js';
@@ -12,8 +14,16 @@ export function readerHandler({db=database(),read=readLegacy}={}){
   try{
    if(req.query.article){res.setHeader('Location','/article/'+encodeURIComponent(req.query.article));return res.status(308).end()}
    const route='/'+String(req.query.route||'').replace(/^\/+/,''),slug=route.startsWith('/article/')?decodeURIComponent(route.slice(9)):null;
-   let articles,ads,article,redirect;
+   if(db&&(route==='/'||route==='/notifications'||route==='/archive'||route.startsWith('/notification/'))){
+    const result=await portal(db,route,req.query);
+    res.setHeader('Cache-Control','public, max-age=0, must-revalidate');
+    res.setHeader('Vercel-CDN-Cache-Control',result.ttl?'public, s-maxage='+result.ttl:'no-store');
+    res.setHeader('Content-Type','text/html; charset=utf-8');
+    return res.status(200).send(req.method==='HEAD'?'':result.body);
+   }
+   let articles,ads,article,redirect,noticePaths=[];
    if(db){
+    if(route==='/sitemap.xml')noticePaths=(await db.query('SELECT o.id FROM opportunities o WHERE '+visible+' ORDER BY o.id LIMIT 48000')).rows.map(n=>'/notification/'+n.id);
     articles=(await db.query("SELECT document - 'html' AS doc FROM articles WHERE "+publicWhere)).rows.map(r=>r.doc);
     ads=(await db.query('SELECT document FROM campaigns')).rows.map(r=>r.document).filter(a=>content.activeAd(a,Date.now()));
     if(route==='/'&&articles.length===1){articles[0]={...articles[0],html:(await db.query("SELECT document->>'html' AS html FROM articles WHERE id=$1 AND "+publicWhere,[articles[0].id])).rows[0]?.html||''}}
@@ -26,11 +36,11 @@ export function readerHandler({db=database(),read=readLegacy}={}){
    const policy=db&&validPage(route.slice(1))?await policyPage(db.query,route.slice(1)):null;
    const comments=db&&article&&appearance.comments?(await db.query("SELECT display_name,message FROM reader_comments WHERE article_id=$1 AND status='approved' ORDER BY created_at LIMIT 100",[article.id])).rows:[];
    const popular=db&&route==='/'&&appearance.analytics?(await db.query("SELECT target,sum(count) AS total FROM daily_counts WHERE kind='view' AND day>CURRENT_DATE-30 GROUP BY target ORDER BY total DESC LIMIT 5")).rows.map(r=>articles.find(a=>a.id===r.target)).filter(Boolean):[];
-   const result=reader({route,query:String(req.query.q||'').slice(0,300),articles,article,redirect,ads,appearance,policy,comments,popular});
+   const result=reader({route,query:String(req.query.q||'').slice(0,300),articles,article,redirect,ads,appearance,policy,comments,popular,noticePaths});
    res.setHeader('Cache-Control','private, no-store');
    if(result.location){res.setHeader('Location',result.location);return res.status(result.status).end()}
    res.setHeader('Content-Type',result.type+'; charset=utf-8');return res.status(result.status).send(req.method==='HEAD'?'':result.body);
-  }catch(e){return res.status(503).send('Kynetra is temporarily unavailable. Please try again shortly.')}
+  }catch(e){res.setHeader('Cache-Control','no-store');if(e.httpStatus)return res.status(e.httpStatus).send(e.message);return res.status(503).send('Kynetra is temporarily unavailable. Please try again shortly.')}
  };
 }
 export default withDatabase((req,res,db)=>readerHandler({db})(req,res));
