@@ -54,3 +54,5 @@ export function editor(host,onEdit,pasteFiles){
  }
  return {view,command,set(html){const dom=document.createElement('div');dom.innerHTML=html||'';view.updateState(init(PMParser.fromSchema(model).parse(dom)))},html(){const div=document.createElement('div');div.append(DOMSerializer.fromSchema(model).serializeFragment(view.state.doc.content));return div.innerHTML},text:()=>view.state.doc.textContent,insertImage(src,alt){view.dispatch(view.state.tr.replaceSelectionWith(model.nodes.image.create({src,alt})))},enable(value){view.setProps({editable:()=>value})}};
 }
+
+export {mathHTML};

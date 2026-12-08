@@ -16,6 +16,7 @@ if(byId('bookmark')){
 
 if(document.querySelector('meta[name="kynetra-counts"]')&&navigator.doNotTrack!=='1'&&!navigator.globalPrivacyControl){
  const send=(event,id)=>fetch('/api/management',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'count',event,id})}).catch(()=>{});
+ const notice=document.querySelector('[data-notification]');if(notice)send('notification',notice.dataset.notification);
  const story=document.querySelector('[data-story]');if(story)send('view',story.dataset.story);
  const visible=new IntersectionObserver(items=>{for(const item of items)if(item.intersectionRatio>=0.5){send('impression',item.target.dataset.campaign);visible.unobserve(item.target)}},{threshold:0.5});
  for(const slot of document.querySelectorAll('[data-campaign]')){visible.observe(slot);slot.querySelector('a')?.addEventListener('click',()=>send('click',slot.dataset.campaign))}

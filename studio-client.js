@@ -1,12 +1,11 @@
-import {mathHTML} from './lib/math.js';
+import {notices} from './web/notices.js';
 import {management} from './web/management.js';
-import {editor} from './web/editor.js';
 import {getLocal,setLocal,localKeys,removeLocal} from './web/local.js';
 import {originalFile,transfer} from './web/uploads.js';
 let transferController=null;
 const $=id=>document.getElementById(id);
 const fields=['title','slug','category','author','summary','coverAlt','seoTitle','seoDescription'];
-const views=['dashboard','library','local','media','ads','backup','settings','editor','designer','analytics','users'];
+const views=['notifications','dashboard','library','local','media','ads','backup','settings','editor','designer','analytics','users'];
 const placements=['header','navigation','feed','before','title','inline','after','sidebar','footer','mobile','category','search'];
 const status=text=>$('status').textContent=text;
 const guard=fn=>async(...args)=>{try{return await fn(...args)}catch(e){status(e.message||'Unable to complete this operation.')}};
@@ -15,7 +14,13 @@ const row=(title,detail,fn)=>{const b=button(title,fn);b.className='record';cons
 const localTime=iso=>iso?new Date(Date.parse(iso)-new Date(iso).getTimezoneOffset()*60000).toISOString().slice(0,16):'';
 let state={version:0,articles:[],ads:[]},connected=false,current=null,ad=null,worker=null,dirty=false,timer,tab='Home',busy=false,preview=false;
 const tabs=new Map();
-const ed=editor($('editor'),changed,guard(async files=>{for(const f of files)await insertImage(f)}));
+const noticeDesk=notices({guard,status,role:()=>state.role});
+let ed,mathHTML,opening;
+async function loadEditor(){
+ if(ed)return;
+ const module=await import('/article-editor.js');
+ ed??=module.editor($('editor'),changed,guard(async files=>{for(const f of files)await insertImage(f)}));mathHTML=module.mathHTML;
+}
 async function api(action,extra={},token){
  const r=await fetch('/api/content',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({action,...extra})});
  let data;try{data=await r.json()}catch{throw Error('Server response unavailable (HTTP '+r.status+'). Your edit remains on this device.')}
@@ -33,14 +38,15 @@ function changed(){if(!current)return;dirty=true;clearTimeout(timer);timer=setTi
 for(const k of [...fields,'tags','featured','scheduledAt'])$(k).addEventListener('input',changed);
 addEventListener('pagehide',()=>{void persist()});
 function drawTabs(){const group=$('tabs');group.replaceChildren();for(const [key,a]of tabs){const b=button(a.title||'Untitled',()=>loadDraft(key));b.setAttribute('aria-current',String(key===current?.key));group.append(b)}}
-function fill(a){
+async function fill(a){
+ await loadEditor();
  current={...a,key:a.key||a.id||crypto.randomUUID(),base:a.base??a.updatedAt??null};
  fields.forEach(k=>$(k).value=a[k]||'');$('tags').value=(a.tags||[]).join(', ');$('featured').checked=!!a.featured;$('scheduledAt').value=localTime(a.scheduledAt);
  ed.set(a.html||'');dirty=false;tabs.set(current.key,current);drawTabs();$('word-count').textContent=(ed.text().trim().match(/\S+/gu)||[]).length+' words';$('import-report').textContent=(a.importWarnings||[]).join(' ');$('revision-list').replaceChildren();$('purge').hidden=a.status!=='trash'||state.role==='author';togglePreview(false);show('editor');
 }
-async function loadDraft(key){await persist();const a=await getLocal('drafts',key)||tabs.get(key);if(a)fill(a)}
-async function openArticle(a){await persist();const local=await getLocal('drafts',a.id);if(local){fill(local);status('Opened local edits.');return}fill(a.html!==undefined?a:await api('getArticle',{id:a.id}))}
-async function fresh(){await persist();fill({title:'',status:'draft'});status('New local article')}
+async function loadDraft(key){await persist();const a=await getLocal('drafts',key)||tabs.get(key);if(a)await fill(a)}
+async function openArticle(a){await persist();const local=await getLocal('drafts',a.id);if(local){await fill(local);status('Opened local edits.');return}await fill(a.html!==undefined?a:await api('getArticle',{id:a.id}))}
+async function fresh(){await persist();await fill({title:'',status:'draft'});status('New local article')}
 async function listLocal(){
  const group=$('local-list');group.replaceChildren();
  for(const key of await localKeys('drafts')){const a=await getLocal('drafts',key);group.append(row(a.title||'Untitled','On this device',()=>loadDraft(key)))}
@@ -48,6 +54,7 @@ async function listLocal(){
  if(!group.children.length)group.textContent='No local drafts.';
 }
 function render(){
+ document.querySelector('[data-page="notifications"]').hidden=!connected||state.storage!=='postgres';
  for(const name of ['designer','analytics','users'])document.querySelector('[data-page="'+name+'"]').hidden=state.storage!=='postgres'||state.role!=='administrator';
  for(const name of ['ads','backup'])document.querySelector('[data-page="'+name+'"]').hidden=!connected||(state.role&&state.role!=='administrator');
  $('versions').hidden=state.storage!=='postgres'||state.role==='author';
@@ -68,6 +75,7 @@ function show(view){
  if(!views.includes(view))return;
  document.querySelectorAll('[data-view]').forEach(s=>s.hidden=s.dataset.view!==view);
  document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-current',b.dataset.page===view?'page':'false'));
+ if(view==='notifications'&&connected)guard(noticeDesk.open)();
  if(view==='designer'&&connected)guard(modules.loadTheme)();
  if(view==='local')guard(listLocal)();if(view==='media')guard(mediaLibrary)();
 }
@@ -80,7 +88,7 @@ $('sign-in').onsubmit=guard(async e=>{e.preventDefault();await api('login',{},$(
 $('offline').onclick=guard(()=>enter(false));
 $('logout').onclick=guard(async()=>{await persist();if(connected)await api('logout');connected=false;location.reload()});
 $('reload').onclick=guard(async()=>{state=await api('list',{summaries:true});connected=true;render();network();status('Library refreshed')});
-$('new').onclick=guard(fresh);$('filter').oninput=render;$('state').onchange=render;
+$('new').onclick=guard(()=>opening=fresh());$('filter').oninput=render;$('state').onchange=render;
 async function registerAsset(file){
  const header=new Uint8Array(await file.slice(0,12).arrayBuffer()),sig=String.fromCharCode(...header);
  const ext=header[0]===137&&header[1]===80&&header[2]===78&&header[3]===71?'png':header[0]===255&&header[1]===216&&header[2]===255?'jpg':/^GIF8[79]a/.test(sig)?'gif':sig.startsWith('RIFF')&&sig.endsWith('WEBP')?'webp':'';
@@ -103,6 +111,8 @@ async function uploadMedia(html){
  }
 }
 async function importWord(file,jobId=crypto.randomUUID()){
+ await opening;
+ if(!current)await fresh();
  if(!file||!file.name.toLowerCase().endsWith('.docx')||file.size>200*1024*1024)throw Error('Choose a DOCX up to 200 MiB.');
  if(worker)throw Error('Finish or cancel the current import first.');
  if(ed.text().trim()&&!confirm('Replace this article body with the imported document?'))return;
@@ -134,14 +144,14 @@ async function save(target){
   if(doc.id&&latest.articles.find(x=>x.id===doc.id)?.updatedAt!==doc.base)throw Error('The cloud article changed. Your edits are safe in Local drafts. Duplicate this version to keep both.');
   transferController=new AbortController();$('pause-upload').hidden=false;
   await uploadMedia([doc.html,doc.cover,doc.originalPdf,doc.sourceDocx].join(' '));const saved=await api('saveArticle',{article:{...doc,status:target},version:latest.version});
-  state=saved;const result=await api('getArticle',{id:saved.savedId});await removeLocal('drafts',doc.key);tabs.delete(doc.key);fill(result);render();status(target==='published'?'Article published.':'Article saved · '+target);
+  state=saved;const result=await api('getArticle',{id:saved.savedId});await removeLocal('drafts',doc.key);tabs.delete(doc.key);await fill(result);render();status(target==='published'?'Article published.':'Article saved · '+target);
  }finally{transferController=null;$('pause-upload').hidden=true;busy=false;$('workspace').inert=false}
 }
 for(const [id,mode]of [['draft','draft'],['publish','published'],['schedule','scheduled'],['archive','archived']])$(id).onclick=guard(()=>save(mode));
-$('duplicate').onclick=guard(async()=>{const a=capture();await persist();fill({...a,id:'',key:crypto.randomUUID(),base:null,updatedAt:null,slug:'',title:a.title+' (copy)',status:'draft'});changed();await persist()});
+$('duplicate').onclick=guard(async()=>{const a=capture();await persist();await fill({...a,id:'',key:crypto.randomUUID(),base:null,updatedAt:null,slug:'',title:a.title+' (copy)',status:'draft'});changed();await persist()});
 $('delete').onclick=guard(async()=>{if(current.id&&confirm('Move this article to Trash?')){state=await api('deleteArticle',{id:current.id,version:state.version});await removeLocal('drafts',current.key);tabs.delete(current.key);current=null;dirty=false;drawTabs();render();show('library')}});
 $('purge').onclick=guard(async()=>{if(current?.status==='trash'&&confirm('Permanently delete this article and its saved database revisions?')){state=await api('purgeArticle',{id:current.id,version:state.version});await removeLocal('drafts',current.key);tabs.delete(current.key);current=null;dirty=false;drawTabs();render();show('library')}});
-$('versions').onclick=guard(async()=>{if(state.storage!=='postgres')throw Error('Revision history requires PostgreSQL.');const list=await api('revisions',{id:current.id});$('revision-list').replaceChildren(...list.map(r=>row(r.title,r.saved_at,async()=>{if(confirm('Restore this revision as a draft?')){state=await api('restoreRevision',{id:current.id,revision:r.revision,version:state.version});fill(await api('getArticle',{id:current.id}));render()}})));if(!list.length)$('revision-list').textContent='No earlier revisions.'});
+$('versions').onclick=guard(async()=>{if(state.storage!=='postgres')throw Error('Revision history requires PostgreSQL.');const list=await api('revisions',{id:current.id});$('revision-list').replaceChildren(...list.map(r=>row(r.title,r.saved_at,async()=>{if(confirm('Restore this revision as a draft?')){state=await api('restoreRevision',{id:current.id,revision:r.revision,version:state.version});await fill(await api('getArticle',{id:current.id}));render()}})));if(!list.length)$('revision-list').textContent='No earlier revisions.'});
 function togglePreview(value){preview=value;$('editor').hidden=value;$('preview-body').hidden=!value;if(value){$('preview-body').innerHTML=ed.html();for(const span of $('preview-body').querySelectorAll('[data-equation]'))span.innerHTML=mathHTML(span.dataset.equation)}$('preview').textContent=value?'Resume editing':'Preview'}
 $('preview').onclick=()=>togglePreview(!preview);
 const download=(name,text,type)=>{const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([text],{type}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
@@ -164,7 +174,7 @@ $('ad-image').onchange=guard(async e=>{ad.image=await registerAsset(e.target.fil
 $('ad-form').onsubmit=guard(async e=>{e.preventDefault();status('Saving campaign…');const data={...ad,enabled:$('ad-enabled').checked};for(const k of ['title','slot','url'])data[k]=$('ad-'+k).value;for(const k of ['start','end'])data[k]=$('ad-'+k).value?new Date($('ad-'+k).value).toISOString():'';await uploadMedia(ad.image||'');state=await api('saveAd',{ad:data,version:state.version});openAd(state.ads.find(i=>i.id===state.savedId));render();status('Campaign saved')});
 $('deletead').onclick=guard(async()=>{if(ad.id&&confirm('Delete this campaign?')){state=await api('deleteAd',{id:ad.id,version:state.version});$('ad-form').hidden=true;render()}});
 $('backup').onclick=guard(async()=>download('kynetra-content.backup.json',JSON.stringify(await api('backup')),'application/json'));
-$('restore-file').onchange=guard(async e=>{const backup=JSON.parse(await e.target.files[0].text()),hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(backup.snapshot)));if(backup.format!=='kynetra-content/1'||Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')!==backup.sha256)throw Error('Backup checksum mismatch');$('recover-list').replaceChildren(...backup.snapshot.articles.map(a=>row(a.title,'Recover as local draft',async()=>{await persist();fill({...a,html:(await api('sanitize',{html:a.html})).html,id:'',key:crypto.randomUUID(),base:null,slug:'',updatedAt:null,status:'draft'});changed();await persist()})));status('Verified '+backup.snapshot.articles.length+' articles and '+backup.snapshot.ads.length+' campaigns')});
+$('restore-file').onchange=guard(async e=>{const backup=JSON.parse(await e.target.files[0].text()),hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(backup.snapshot)));if(backup.format!=='kynetra-content/1'||Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')!==backup.sha256)throw Error('Backup checksum mismatch');$('recover-list').replaceChildren(...backup.snapshot.articles.map(a=>row(a.title,'Recover as local draft',async()=>{await persist();await fill({...a,html:(await api('sanitize',{html:a.html})).html,id:'',key:crypto.randomUUID(),base:null,slug:'',updatedAt:null,status:'draft'});changed();await persist()})));status('Verified '+backup.snapshot.articles.length+' articles and '+backup.snapshot.ads.length+' campaigns')});
 for(const id of ['rail-width','scale']){
  const field=$(id);field.value=localStorage.getItem(id)||field.value;
  const apply=()=>{if(id==='scale')document.documentElement.style.fontSize=field.value;else document.documentElement.style.setProperty('--rail',field.value+'px');localStorage.setItem(id,field.value)};apply();field.oninput=apply;

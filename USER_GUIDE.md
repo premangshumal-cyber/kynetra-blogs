@@ -1,8 +1,8 @@
-# Kynetra guide for authors and administrators
+# Kynetra Academic & Careers guide for authors and administrators
 
 ## Open Studio
 
-Visit /studio or launch Kynetra Studio on Windows. The installed application connects to the configured Kynetra journal. Use the owner credential in the administrator form. On database-backed deployments you can also sign in using a named account. Keep the token in a password manager. For a first desktop launch use an internet connection so the application shell can be cached.
+Open https://kynetra.in/studio in a browser. Sign in with a named account or the owner credential.
 
 ## Write, import and publish
 
@@ -29,6 +29,10 @@ Administrators can create author, editor and administrator accounts in **Users**
 
 **Backups → Download content backup** exports saved articles and campaigns. Verification checks the digest before exposing selective recovery. Recovering a record opens an independent local draft, so you can review its slug and attachments. Separately stored media, named accounts, appearance history and revisions require a full backup. The scripts and administrator procedure are in DEPLOYMENT.md.
 
-## Windows installation
+## Publish a notification
 
-Download the installer and SHA256SUMS.txt from the same GitHub release. Compare its SHA-256 with PowerShell Get-FileHash, launch the setup program, choose a destination and open Kynetra Studio from Start. The installer is unsigned. Installed Apps provides the uninstaller.
+Open **Notifications** and choose **New notification**. Select PhD, project, central recruitment or state/UT recruitment. Add the official URL or PDF and write a description. Studio indexes up to 200,000 characters of selectable PDF text. An image-only or password-protected document can be attached with a manually entered description. Use the taxonomy controls to create subjects, institutions, qualifications and categories, then select the applicable terms.
+
+Save as a draft, or choose **Publish**. A future publication time schedules the notice. All notification times use India time. Applications stay open through the closing date and then move automatically to the public archive. For bulk work, download the JSON template or export a results page, edit it, and re-import. A stale revision rejects the entire batch. Authors can save their own drafts, editors can publish, and administrators can delete.
+
+**Backups and recovery** creates private logical database snapshots and restores one in a transaction. Restore also saves the current database, revokes named sessions and keeps the environment’s cutover marker. Uploaded media remain in their original private object store. **Analytics → Check system health** displays database latency, record counts and scheduled publication count.

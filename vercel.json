@@ -8,6 +8,14 @@
       "destination": "/api/reader"
     },
     {
+      "source": "/notification/:id",
+      "destination": "/api/reader?route=notification/:id"
+    },
+    {
+      "source": "/:portal(notifications|archive)",
+      "destination": "/api/reader?route=:portal"
+    },
+    {
       "source": "/article/:slug",
       "destination": "/api/reader?route=article/:slug"
     },
@@ -42,5 +50,8 @@
         }
       ]
     }
+  ],
+  "regions": [
+    "sin1"
   ]
 }

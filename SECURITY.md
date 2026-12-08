@@ -6,10 +6,9 @@ Named accounts require PostgreSQL. Passwords use scrypt with an independent rand
 
 Authors can read their own records, upload media and save unpublished drafts. Editors can edit, schedule and publish articles. Administrators additionally manage campaigns, reports, themes and accounts. Server checks enforce these restrictions independently of which controls Studio displays. SQL parameters carry record data. HTML styles, URLs and markup are allowlisted. LaTeX uses untrusted mode and expansion limits. Open XML processing limits depth, nodes, package parts and expanded bytes. Legacy private state is isolated from preview writes with a branch-specific prefix.
 
-Electron enables sandboxing and context isolation, disables Node integration, restricts Studio navigation and opens only the known journal origin externally. It supplies no privileged renderer IPC. Installer signing, an independent source review, external penetration testing, account recovery and two-factor authentication remain open.
 
 ## Operational boundaries
 
-Local drafts and imported files live in the browser or Windows profile. The local workspace is designed for a dedicated OS account. Anyone with access to that unlocked profile can use its offline drafts. The server lock signs out of the cloud. Use separate Windows accounts on shared devices. Backups contain unpublished content and, for full database dumps, authentication records. Encrypt and restrict access to external backup destinations.
+Local drafts and imported files live in the browser profile. The local workspace is designed for a dedicated OS account. Anyone with access to that unlocked profile can use its offline drafts. The server lock signs out of the cloud. Use separate Windows accounts on shared devices. Backups contain unpublished content and, for full database dumps, authentication records. Encrypt and restrict access to external backup destinations.
 
 For a suspected credential leak, rotate the affected credential in its provider, redeploy affected environments, disable affected named accounts, review publishing activity and verify stored objects against a trusted backup. Share security findings privately with the repository owner. Include the affected version and a non-sensitive description.

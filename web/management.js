@@ -20,7 +20,7 @@ export function management({guard,status,button,download,enter}){
   report=await call('report',{start:$('report-start').value,end:$('report-end').value});
   const table=$('report-rows');table.replaceChildren();
   for(const item of report){const tr=document.createElement('tr');for(const key of ['day','kind','target','count']){const td=document.createElement('td');td.textContent=item[key];tr.append(td)}table.append(tr)}
-  $('report-summary').textContent=report.length?report.reduce((s,r)=>s+(r.kind==='view'?r.count:0),0)+' article views in this period.':'No recorded activity for this period.';
+  $('report-summary').textContent=report.length?report.reduce((s,r)=>s+(['view','notification'].includes(r.kind)?r.count:0),0)+' article and notification views in this period.':'No recorded activity for this period.';
  });
  $('report-export').onclick=()=>download('kynetra-activity.csv',['UTC date,Event,Record,Count',...report.map(r=>[r.day,r.kind,r.target,r.count].map(v=>'"'+String(v).replaceAll('"','""')+'"').join(','))].join('\n'),'text/csv');
  async function showUsers(list){users=list;$('user-list').replaceChildren(...users.map(u=>{const div=document.createElement('div');div.className='record';div.append(u.username+' · '+u.role);if(u.enabled)div.append(button('Disable',async()=>{if(confirm('Disable this account and revoke its sessions?'))await showUsers(await request('accounts',{action:'disable',id:u.id}))}));else div.append('Disabled');return div}))}

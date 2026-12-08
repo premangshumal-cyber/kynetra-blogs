@@ -1,5 +1,7 @@
 # Changelog
 
+Active development covers Kynetra Academic & Careers, browser-based Kynetra Studio and Kynetra Core. Earlier release records below describe their original scope.
+
 ## 0.3 publishing workspace
 
 - Verified recovery copy of the original private content. Added backup integrity tools, an opt-in PostgreSQL store and a transactional migration rehearsal.
