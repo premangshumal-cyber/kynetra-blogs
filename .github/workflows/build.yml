@@ -11,6 +11,16 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: pgtest
+          POSTGRES_PASSWORD: local-test-only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432/tcp
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,6 +30,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+        env:
+          KYNETRA_TEST_PG_PORT: ${{ job.services.postgres.ports[5432] }}
       - run: npx playwright-core install --with-deps chromium
       - run: python scripts/fixtures.py "$RUNNER_TEMP/word"
       - name: Import, edit, reopen and publish all Word fixture sizes

@@ -43,7 +43,7 @@ export function managementHandler(db=database()){
    if(b.action==='savePage'){
     if(!validPage(b.slug)||!b.title?.trim()||!b.body?.trim()||b.body.length>50000)throw problem(400,'Enter a page title and up to 50,000 characters.');
     const doc=JSON.stringify({title:String(b.title).slice(0,200),body:b.body});
-    const saved=await db.query('INSERT INTO editorial_pages(slug,revision,draft,live) VALUES($1,1,$2::jsonb,CASE WHEN $3 THEN $2::jsonb ELSE NULL END) ON CONFLICT(slug) DO UPDATE SET draft=excluded.draft,live=CASE WHEN $3 THEN excluded.draft ELSE editorial_pages.live END,revision=editorial_pages.revision+1 WHERE editorial_pages.revision=$4 RETURNING revision,draft,live',[b.slug,doc,b.publish===true,b.revision]);
+    const saved=await db.query('INSERT INTO editorial_pages(slug,revision,draft,live) VALUES($1,1,$2::text::jsonb,CASE WHEN $3 THEN $2::text::jsonb ELSE NULL END) ON CONFLICT(slug) DO UPDATE SET draft=excluded.draft,live=CASE WHEN $3 THEN excluded.draft ELSE editorial_pages.live END,revision=editorial_pages.revision+1 WHERE editorial_pages.revision=$4 RETURNING revision,draft,live',[b.slug,doc,b.publish===true,b.revision]);
     if(!saved.rows.length)throw problem(409,'This page changed. Reload it before saving.');return res.json(saved.rows[0]);
    }
    if(b.action==='moderate'){
