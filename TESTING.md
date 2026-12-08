@@ -34,3 +34,9 @@ A protected Vercel preview processed a 209,715,200-byte Word fixture containing 
 A separate hosted test on the legacy backend saved and reopened a manuscript-sized object and rejected a stale editor's save. A PostgreSQL wire-driver regression test covers JSON record types, references, revisions, campaigns and appearance settings. The migration tests also exercise an edit arriving during activation.
 
 GitHub Actions run 47903885812 passed the Chromium matrix, Firefox and Windows Edge smoke workflows, and Windows installer build, installation, launch and removal. The installer remains unsigned. These checks run on hosted machines.
+
+## Production release evidence
+
+The publishing workspace reached main in commit `2e49d123`. The production build verified all records and re-read the private backup before activation. The snapshot contained one article, zero campaigns and publishing version 1. Its SHA-256 was `817c865b19beabddf2a3080f85138a4a15a5c72b369bc215f3d76ea2081f6141`. After activation, the live Studio, authenticated PostgreSQL catalogue, public article and table, and private recovery object passed checks. The staging verification removed its test records and cleared the 100 generated media keys.
+
+[Windows release run 48074498521](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48074498521) passed the Chromium fixture suite, Firefox, Windows Edge, Windows installation and release publication. The downloaded unsigned preview installer was 121,673,383 bytes. Its SHA-256 matched the release checksum, `3aa615c7b3fe531fe0d8d22a49faef35d671f2922ede8cd2420cec3652a49866`.

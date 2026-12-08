@@ -12,4 +12,4 @@ The feature tracker records evidence and remaining acceptance work. Production m
 
 ## Release evidence
 
-The initial private backup was verified in Vercel. The browser workflow and Windows automation passed on the publishing-workspace branch. An isolated hosted acceptance branch is reserved for provider tests. Consult TESTING.md, FEATURE_TRACKER.md and release notes before enabling PostgreSQL or monetisation.
+The production rollout preserved the original published article and its table. Studio now uses PostgreSQL on the live domain. The 200 MiB hosted acceptance run used separate staging data. Chromium, Firefox, Windows Edge and the Windows installation checks passed. The feature tracker lists outstanding work, including a complete database-and-media restore rehearsal, offline conflict resolution and signed Windows distribution.

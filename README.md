@@ -1,10 +1,10 @@
 # Kynetra
 
-Kynetra is an independent publishing platform for a public journal and a Windows editing workspace. The server-rendered reader, Studio and the desktop application share the same publishing API. The legacy private Blob backend remains available while the PostgreSQL deployment is prepared.
+Kynetra is an independent publishing platform for a public journal and a Windows editing workspace. The server-rendered reader, Studio and the desktop application share the same publishing API. The live journal stores articles and campaigns in PostgreSQL. Private Blob storage serves media and holds the verified pre-migration recovery copy.
 
 - [Public journal](https://kynetra.in)
 - [Kynetra Studio](https://kynetra.in/studio)
-- [Windows releases](https://github.com/premangshumal-cyber/kynetra-blogs/releases)
+- [Windows x64 installer](https://github.com/premangshumal-cyber/kynetra-blogs/releases/download/studio-preview-88674dab/Kynetra-Studio-Setup.exe) · [SHA-256 checksum](https://github.com/premangshumal-cyber/kynetra-blogs/releases/download/studio-preview-88674dab/SHA256SUMS.txt)
 
 Install Node.js 22, run `npm ci`, then `npm run build` and `npm test`. The build produces the static Studio bundle, independent import worker, fonts and server-side HTML sanitiser. Use Vercel's Node runtime for the API routes. Studio at /studio needs its configured content backend. Tests use isolated storage. The Electron project has its own lockfile. On Windows run `npm ci` and `npm run build` inside studio/.
 
