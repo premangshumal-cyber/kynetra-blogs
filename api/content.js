@@ -1,3 +1,4 @@
+import {withDatabase} from '../lib/active-storage.js';
 import {randomUUID} from 'node:crypto';
 import {BlobPreconditionFailedError} from '@vercel/blob';
 import content from '../lib/content.bundle.cjs';
@@ -92,5 +93,4 @@ export function contentHandler({db=database(),read=readLegacy,save=saveLegacy}={
   }
  };
 }
-export default (req,res)=>contentHandler()(req,res);
-
+export default withDatabase((req,res,db)=>contentHandler({db})(req,res));

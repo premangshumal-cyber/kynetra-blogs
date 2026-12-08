@@ -26,3 +26,11 @@ These are single local Chromium runs from the account/theme revision, including 
 The suite exercises SQL migration, checksums, exact source record equality, rejection of stale writes, redirects, revision restoration, unpublished record visibility, role restrictions, session invalidation, theme validation, UTC activity counts, SSR, template escaping, compressed XML and document-type rejection. Dependency audit at the account/theme revision reported zero known production advisories for root dependencies. This is a point-in-time result.
 
 GitHub Actions run 47894647697 completed the generated fixture matrix and the Windows x64 build. On a hosted Windows runner, a silent NSIS install completed, the installed process launched and remained alive for the smoke interval, and the uninstall command ran. A later release job must pass its own commit's checks. Windows manual testing, Firefox/Edge coverage, assistive technology and real manuscript author review remain separate gates.
+
+## Hosted publishing and database validation, 8 December 2026
+
+A protected Vercel preview processed a 209,715,200-byte Word fixture containing 100 image references. Against Neon PostgreSQL and private Vercel Blob, the acceptance run verified sign-in, a draft and its private image, publication and rendered tables, an anonymously readable published image, advertisement visibility, withdrawal, republication and the backup checksum. It removed its article and campaign. The verifier ran at commit 61f60f9 against application commit 5723f8e.
+
+A separate hosted test on the legacy backend saved and reopened a manuscript-sized object and rejected a stale editor's save. A PostgreSQL wire-driver regression test covers JSON record types, references, revisions, campaigns and appearance settings. The migration tests also exercise an edit arriving during activation.
+
+GitHub Actions run 47903885812 passed the Chromium matrix, Firefox and Windows Edge smoke workflows, and Windows installer build, installation, launch and removal. The installer remains unsigned. These checks run on hosted machines.

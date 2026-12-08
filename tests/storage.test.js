@@ -12,3 +12,10 @@ test('conditional mutations use the validator captured before reading compressed
  assert.deepEqual(calls,['head','get']);assert.equal(state.version,2);assert.equal(etag,'"one"');
  calls.length=0;await readLegacy(false,provider);assert.deepEqual(calls,['get']);
 });
+
+test('activation blocks an old writer while preserving the archived legacy snapshot for reads',async()=>{
+ const source={articles:[],ads:[],version:4,kynetraCutover:'activated'};
+ const provider={head:async()=>({etag:'"marker"'}),get:async()=>({statusCode:200,stream:new Response(JSON.stringify(source)).body})};
+ assert.deepEqual((await readLegacy(false,provider)).state,source);
+ await assert.rejects(readLegacy(true,provider),error=>error.httpStatus===409);
+});

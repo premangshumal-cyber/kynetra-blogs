@@ -27,3 +27,11 @@ With writes paused, run node scripts/disaster-recovery.mjs capture /private/back
 ## Hosting budget
 
 The published Neon Free plan offers 1 GB database storage, 100 CU-hours per month and 5 GB egress per project. Vercel Pro starts at US$20/month plus usage. Actual provider account allowances and regional overages must be checked at cutover. Database backups require independent storage capacity.
+
+## Production activation with concurrent editors
+
+The production-only sensitive variable `KYNETRA_CANDIDATE_DATABASE_URL` identifies the separate production database. Deploy the marker-aware application first. Its build reads the existing private object and verifies an immutable recovery copy and the complete PostgreSQL records. The application continues to read and write the legacy store during this first deployment. Check the custom domain, its existing article and its Studio before activation.
+
+On the verified main commit, run the normal production build and then `node scripts/cutover.mjs activate` in the production deployment environment. The final conditional write attaches the verified source checksum to the old private object. An intervening save invalidates that write. If the database differs from the latest source, activation stops and the original store continues serving edits. Investigate the newer content and prepare a fresh candidate before retrying.
+
+Marker-aware deployments verify the corresponding database identity before serving PostgreSQL. Old in-flight Studio saves encounter a version conflict and can be retried. Use a marker-aware deployment for rollback after activation. Reverting to a pre-migration binary or removing the marker after new edits requires reconciling those edits first. The private recovery object contains the original source bytes.

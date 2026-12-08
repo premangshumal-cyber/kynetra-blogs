@@ -1,3 +1,4 @@
+import {withDatabase} from '../lib/active-storage.js';
 import {identity,createUser,passwordLogin} from '../lib/accounts.js';
 import {database} from '../lib/database.js';
 import {problem} from '../lib/repository.js';
@@ -19,5 +20,4 @@ export function accountsHandler(db=database()){
   }catch(e){return res.status(e.httpStatus||500).json({error:e.httpStatus?e.message:'Account operation unavailable.'})}
  };
 }
-export default (req,res)=>accountsHandler()(req,res);
-
+export default withDatabase((req,res,db)=>accountsHandler(db)(req,res));

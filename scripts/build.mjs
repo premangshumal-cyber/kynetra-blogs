@@ -18,3 +18,7 @@ await writeFile('public/studio-sw.js',sw.replace('__BUILD__',rev.digest('hex').s
 console.log('Kynetra Studio, import worker and reader assets built.');
 // This module runs only on the dedicated backup-verification preview.
 await import('./backup-preview.mjs');
+if(process.env.VERCEL_ENV==='production' && process.env.KYNETRA_CANDIDATE_DATABASE_URL){
+ const {execFileSync}=await import('node:child_process');
+ execFileSync(process.execPath,['scripts/cutover.mjs','prepare'],{stdio:'inherit'});
+}

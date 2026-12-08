@@ -34,3 +34,4 @@ CREATE TABLE IF NOT EXISTS daily_counts(day date NOT NULL,kind text NOT NULL,tar
 CREATE TABLE IF NOT EXISTS editorial_pages(slug text PRIMARY KEY, revision bigint NOT NULL DEFAULT 0, draft jsonb NOT NULL,live jsonb);
 CREATE TABLE IF NOT EXISTS reader_comments(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,article_id text NOT NULL REFERENCES articles ON DELETE CASCADE,display_name text NOT NULL,message text NOT NULL,status text NOT NULL DEFAULT 'pending',created_at timestamptz NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS comments_article_status ON reader_comments(article_id,status,created_at);
+CREATE TABLE IF NOT EXISTS publishing_cutover(singleton integer PRIMARY KEY CHECK(singleton=1),source_sha text NOT NULL);
