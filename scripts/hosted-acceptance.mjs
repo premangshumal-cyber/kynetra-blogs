@@ -35,6 +35,7 @@ async function request(path,body,admin=false){
 async function json(path,body){const r=await request(path,body,true);if(!r.ok)throw Error('Preview '+(body?.action||path)+' returned HTTP '+r.status);return r.json()}
 const api=(action,extra={})=>json('/api/content',{action,...extra});
 const temp=await mkdtemp(join(tmpdir(),'kynetra-hosted-'));
+const fixtureIds=new Set();
 const assets=[],id=randomUUID(),campaign=randomUUID(),slug='acceptance-'+id;
 let completed=false,isolated=false;
 try{
@@ -61,6 +62,7 @@ try{
  let doc;
  try{
   doc=await convertDocx(file,async(assetId,blob)=>{
+   fixtureIds.add(assetId);
    if(pending.size>=4)await Promise.race(pending);
    if(transferError)throw transferError;
    const task=uploadAsset(assetId,blob).catch(error=>{transferError??=error}).finally(()=>pending.delete(task));
@@ -102,3 +104,20 @@ try{
  }
 }
 
+
+// Remove deterministic fixtures left by older interrupted runs on this QA branch.
+const finalState=await api('list');
+if(finalState.storage!=='postgres'||finalState.articles.length||finalState.ads.length)throw Error('Preserving fixtures because staging has other records');
+const prefix='kynetra-preview/'+Buffer.from('ops/stage-v03-acceptance').toString('base64url')+'/';
+const objectKey=prefix+'state.json';
+const {get,head,put:saveObject,BlobNotFoundError}=await import('@vercel/blob');
+let prior;
+try{prior=await head(objectKey)}catch(e){if(!(e instanceof BlobNotFoundError))throw e}
+if(prior){
+ const obj=await get(objectKey,{access:'private',useCache:false});const legacy=await new Response(obj.stream).json();
+ const qa=a=>a.title==='Kynetra staging acceptance'&&a.slug==='acceptance-'+a.id&&a.category==='QA'&&a.html.includes('Edited after conversion');
+ if(!legacy.articles.every(qa)||!legacy.ads.every(a=>a.title==='Staging placement check'&&a.url==='https://example.org/'))throw Error('Preserving unrelated staging content');
+ if(legacy.articles.length||legacy.ads.length)await saveObject(objectKey,JSON.stringify({...legacy,articles:[],ads:[],version:legacy.version+1}),{access:'private',addRandomSuffix:false,ifMatch:prior.etag,contentType:'application/json'});
+}
+await del([...fixtureIds].flatMap(id=>[prefix+'media/'+id,prefix+'verified/'+id+'.json']));
+console.log('Removed archived staging fixtures and cleared '+fixtureIds.size+' generated media keys.');

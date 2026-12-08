@@ -1,3 +1,4 @@
+import {withDatabase} from '../lib/active-storage.js';
 import {policyPage,validPage} from '../lib/editorial.js';
 import {readDesign} from '../lib/preferences.js';
 import {reader} from '../lib/reader.js';
@@ -32,5 +33,4 @@ export function readerHandler({db=database(),read=readLegacy}={}){
   }catch(e){return res.status(503).send('Kynetra is temporarily unavailable. Please try again shortly.')}
  };
 }
-export default (req,res)=>readerHandler()(req,res);
-
+export default withDatabase((req,res,db)=>readerHandler({db})(req,res));

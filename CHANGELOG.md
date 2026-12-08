@@ -12,3 +12,5 @@
 ## Existing production baseline
 
 c86d7e9 added imported-title handling, heading styles, save validation and unsaved export. The older published content and its private legacy key are retained for recovery.
+
+The release also preserves combined row/column spans during Word import. Large legacy saves now use the strong storage validator. PostgreSQL retains article, campaign and theme documents as JSON objects across real client connections. Production migration verifies an immutable backup and uses a conditional write to protect concurrent editorial changes.

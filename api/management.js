@@ -1,3 +1,4 @@
+import {withDatabase} from '../lib/active-storage.js';
 import {createHash} from 'node:crypto';
 import {pages,validPage} from '../lib/editorial.js';
 import {database} from '../lib/database.js';
@@ -62,5 +63,4 @@ export function managementHandler(db=database()){
   }catch(e){return res.status(e.httpStatus||500).json({error:e.httpStatus?e.message:'Management operation unavailable.'})}
  };
 }
-export default (req,res)=>managementHandler()(req,res);
-
+export default withDatabase((req,res,db)=>managementHandler(db)(req,res));
