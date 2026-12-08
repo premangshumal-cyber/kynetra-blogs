@@ -20,5 +20,7 @@ console.log('Kynetra Studio, import worker and reader assets built.');
 await import('./backup-preview.mjs');
 if(process.env.VERCEL_ENV==='production' && process.env.KYNETRA_CANDIDATE_DATABASE_URL){
  const {execFileSync}=await import('node:child_process');
- execFileSync(process.execPath,['scripts/cutover.mjs','prepare'],{stdio:'inherit'});
+ const activate=process.env.KYNETRA_ACTIVATE_COMMIT && process.env.KYNETRA_ACTIVATE_COMMIT===process.env.VERCEL_GIT_COMMIT_SHA;
+ execFileSync(process.execPath,['scripts/cutover.mjs',activate?'activate':'prepare'],{stdio:'inherit'});
+ if(activate)execFileSync(process.execPath,['scripts/check-live.mjs'],{stdio:'inherit'});
 }
