@@ -1,26 +1,96 @@
-import {get,put,BlobPreconditionFailedError} from '@vercel/blob';
-import {randomUUID,timingSafeEqual,createHash} from 'node:crypto';
-import mammoth from 'mammoth';
+import {withDatabase} from '../lib/active-storage.js';
+import {randomUUID} from 'node:crypto';
+import {BlobPreconditionFailedError} from '@vercel/blob';
 import content from '../lib/content.bundle.cjs';
-const {blank,article,ad,publicState,safeHtml}=content;
-const key='kynetra-v2/state.json';
-const hash=v=>createHash('sha256').update(v).digest();
-const auth=req=>{const secret=process.env.KYNETRA_ADMIN_TOKEN||'',given=String(req.headers.authorization||'').replace(/^Bearer /,'');return secret.length>=32&&given.length>=32&&timingSafeEqual(hash(secret),hash(given))};
-async function read(){const b=await get(key,{access:'private',useCache:false});if(!b)return {state:blank(),etag:null};if(b.statusCode!==200)throw Error('Storage unavailable');return {state:JSON.parse(await new Response(b.stream).text()),etag:b.blob.etag}}
-async function save(state,etag){const body=JSON.stringify(state);if(Buffer.byteLength(body)>3000000)throw Error('Initial storage limit reached');await put(key,body,{access:'private',contentType:'application/json',addRandomSuffix:false,allowOverwrite:!!etag,...(etag?{ifMatch:etag}:{})})}
-export default async function handler(req,res){res.setHeader('Cache-Control','no-store');try{
- if(req.method==='GET'){const {state}=await read();return res.json(publicState(state))}
- if(req.method!=='POST')return res.status(405).json({error:'Method not allowed'});
- if(!auth(req))return res.status(401).json({error:'Administrator token invalid or not configured'});
- const b=typeof req.body==='string'?JSON.parse(req.body):req.body||{};
- if(b.action==='import'){if(typeof b.data!=='string'||b.data.length>3800000)return res.status(413).json({error:'Word file too large'});const result=await mammoth.convertToHtml({buffer:Buffer.from(b.data,'base64')},{convertImage:mammoth.images.imgElement(async image=>({src:'data:'+image.contentType+';base64,'+await image.read('base64')}))});return res.json({html:safeHtml(result.value),warnings:result.messages.map(m=>m.message)})}
- if(b.action==='sanitize')return res.json({html:safeHtml(b.html)});
- const {state,etag}=await read();if(b.action==='list')return res.json(state);
- if(b.version!==state.version)return res.status(409).json({error:'Content changed. Reload.'});
- if(b.action==='saveArticle'){let a;try{a=article(b.article||{})}catch(e){return res.status(400).json({error:e.message})}a.id=a.id||randomUUID();if(state.articles.some(x=>x.slug===a.slug&&x.id!==a.id))return res.status(409).json({error:'URL slug already exists'});state.articles=[...state.articles.filter(x=>x.id!==a.id),a]}
- else if(b.action==='deleteArticle')state.articles=state.articles.filter(x=>x.id!==b.id);
- else if(b.action==='saveAd'){let a;try{a=ad(b.ad||{})}catch{return res.status(400).json({error:'Enter a valid HTTPS advertisement link and choose a supported banner image.'})}a.id=a.id||randomUUID();state.ads=[...state.ads.filter(x=>x.id!==a.id),a]}
- else if(b.action==='deleteAd')state.ads=state.ads.filter(x=>x.id!==b.id);
- else return res.status(400).json({error:'Unknown action'});
- state.version++;await save(state,etag);return res.json(state);
- }catch(e){if(e instanceof BlobPreconditionFailedError)return res.status(409).json({error:'Concurrent update. Reload.'});if(e.message==='Initial storage limit reached')return res.status(413).json({error:'Total content exceeds the current 3 MB storage limit. Reduce image sizes or export your content.'});console.error('Content request failed',e.name, String(e.code||''), String(e.status||''));return res.status(500).json({error:'The server could not complete the request. Your editor content has not been cleared. Export the unsaved article and retry.'})}}
+import {validBearer,sessionCookie,cookieName} from '../lib/session.js';
+import {identity,projectState,revoke} from '../lib/accounts.js';
+import {makeBackup} from '../lib/backup.js';
+import {mutate,snapshot,publicWhere,problem,assetsIn} from '../lib/repository.js';
+import {database} from '../lib/database.js';
+import {readLegacy,saveLegacy} from '../lib/storage.js';
+
+export function contentHandler({db=database(),read=readLegacy,save=saveLegacy}={}){
+ return async(req,res)=>{
+  res.setHeader('Cache-Control','private, no-store');
+  try{
+   if(req.method==='GET'&&req.query?.previewCheck==='1'){
+    const branch=process.env.VERCEL_GIT_COMMIT_REF;
+    if(process.env.VERCEL_ENV!=='preview'||branch!=='ops/stage-v03-acceptance')return res.status(404).end();
+    return res.json({branch});
+   }
+   if(req.method==='GET'){
+    if(!db)return res.json(content.publicState((await read()).state));
+    const articles=(await db.query('SELECT document FROM articles WHERE '+publicWhere)).rows.map(r=>r.document);
+    const ads=(await db.query('SELECT document FROM campaigns')).rows.map(r=>r.document);
+    return res.json(content.publicState({articles,ads}));
+   }
+   if(req.method!=='POST')throw problem(405,'Method not allowed');
+   let b;
+   try{b=typeof req.body==='string'?JSON.parse(req.body):req.body}catch{throw problem(400,'Invalid JSON')}
+   if(!b || typeof b.action!=='string')throw problem(400,'Action required');
+   const user=await identity(req,db);
+   if(!user)throw problem(401,'Sign in to Kynetra Studio.');
+   if(b.action==='login'){
+    if(!validBearer(req))throw problem(401,'Administrator credential required');
+    res.setHeader('Set-Cookie',sessionCookie());return res.json({ok:true});
+   }
+   if(b.action==='logout'){res.setHeader('Set-Cookie',[cookieName+'=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0',await revoke(req,db)]);return res.json({ok:true})}
+   if(user.role!=='administrator' && !['list','getArticle','sanitize','import','saveArticle','revisions','deleteArticle','restoreRevision'].includes(b.action))throw problem(403,'Administrator access required');
+   if(user.role==='author' && !['list','getArticle','sanitize','import','saveArticle'].includes(b.action))throw problem(403,'Editor access required');
+   if(b.action==='sanitize')return res.json({html:content.safeHtml(b.html)});
+   if(b.action==='import'){
+    // Compatibility for installed clients using the old small-file endpoint.
+    if(typeof b.data!=='string'||b.data.length>3800000)throw problem(413,'Use the local Word importer for large files.');
+    const {convertDocx}=await import('../lib/docx.js');
+    const converted=await convertDocx(new Blob([Buffer.from(b.data,'base64')]),async(id,blob)=>'data:'+blob.type+';base64,'+Buffer.from(await blob.arrayBuffer()).toString('base64'));
+    return res.json({...converted,html:content.safeHtml(converted.html)});
+   }
+   if(db){
+    if(b.action==='list')return res.json(projectState({...await db.transaction(q=>snapshot(q,b.summaries===true)),storage:'postgres'},user));
+    if(b.action==='backup')return res.json(makeBackup(await db.transaction(q=>snapshot(q))));
+    if(b.action==='getArticle'){const r=await db.query('SELECT document FROM articles WHERE id=$1',[b.id]);if(!r.rows.length || (user.role==='author'&&r.rows[0].document.ownerId!==user.id))throw problem(404,'Article unavailable');return res.json(r.rows[0].document)}
+    if(b.action==='revisions')return res.json((await db.query("SELECT revision,saved_at,document->>'title' AS title FROM article_revisions WHERE article_id=$1 ORDER BY revision DESC LIMIT 100",[b.id])).rows);
+   }
+   let legacy;
+   if(!db){
+    legacy=await read(!['list','backup','getArticle'].includes(b.action));
+    if(b.action==='list')return res.json({...legacy.state,storage:'blob'});
+    if(b.action==='backup')return res.json(makeBackup(legacy.state));
+    if(b.action==='getArticle'){const a=legacy.state.articles.find(a=>a.id===b.id);if(!a)throw problem(404,'Article unavailable');return res.json(a)}
+    if(legacy.state.version!==b.version)throw problem(409,'Content changed. Reload before applying this edit.');
+   }
+   const action=b.action;
+   const id=String(b.article?.id || b.ad?.id || b.id || randomUUID());
+   const build=async(old,q)=>{
+    if(action==='restoreRevision'){
+     const {rows}=await q('SELECT document FROM article_revisions WHERE revision=$1 AND article_id=$2',[b.revision,id]);
+     if(!rows.length)throw problem(404,'Revision unavailable');
+     return {...rows[0].document,status:'draft',updatedAt:new Date().toISOString()};
+    }
+    if(user.role==='author' && ((old&&old.ownerId!==user.id)||b.article?.status!=='draft'||old?.status==='published'||old?.status==='scheduled'))throw problem(403,'Authors can save their own unpublished drafts.');
+    if(user.role==='author')for(const asset of assetsIn(b.article)){
+     const {rows}=await q('SELECT 1 FROM asset_grants WHERE asset_id=$1 AND user_id=$2',[asset,user.id]);if(!rows.length)throw problem(403,'Upload images through your own media library.');
+    }
+    try{return action==='saveAd'?{...content.ad(b.ad),id}:{...content.article(b.article,old),id,ownerId:old?.ownerId||user.id}}catch(e){throw problem(400,e.message)}
+   };
+   if(db){const saved=await mutate(db,b.version,action,id,build);return res.json(projectState({...saved,storage:'postgres',savedId:id},user))}
+   const {state,etag}=legacy;
+   if(action==='saveArticle'||action==='saveAd'){
+    const key=action==='saveAd'?'ads':'articles';
+    const item=await build(state[key].find(r=>r.id===id));
+    if(key==='articles' && state.articles.some(a=>a.id!==id&&a.slug===item.slug))throw problem(409,'URL slug already exists');
+    state[key]=[...state[key].filter(a=>a.id!==id),item];
+   }else if(action==='deleteArticle')state.articles=state.articles.map(a=>a.id===id?{...a,status:'trash'}:a);
+   else if(action==='purgeArticle')state.articles=state.articles.filter(a=>a.id!==id||a.status!=='trash');
+   else if(action==='deleteAd')state.ads=state.ads.filter(a=>a.id!==id);
+   else throw problem(400,'This operation is unavailable for this store.');
+   state.version++;await save(state,etag);return res.json({...state,storage:'blob',savedId:id});
+  }catch(e){
+   const conflict=e instanceof BlobPreconditionFailedError || e.code==='23505';
+   const code=conflict?409:e.httpStatus||500;
+   if(code===500)console.error('Publishing operation failed',e.name);
+   return res.status(code).json({error:conflict?'Content or URL changed. Reload and review.':code===500?'Storage unavailable. Your local edit is retained.':e.message});
+  }
+ };
+}
+export default withDatabase((req,res,db)=>contentHandler({db})(req,res));

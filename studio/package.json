@@ -1,6 +1,6 @@
 {
   "name": "kynetra-studio",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "private": true,
   "main": "main.cjs",
   "scripts": {
@@ -8,18 +8,32 @@
     "build": "electron-builder --win nsis --publish never"
   },
   "devDependencies": {
-    "electron": "^39.0.0",
-    "electron-builder": "^26.0.0"
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
   },
   "build": {
     "appId": "in.kynetra.studio",
     "productName": "Kynetra Studio",
     "win": {
-      "target": "nsis",
-      "artifactName": "Kynetra-Studio-Setup.${ext}"
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Kynetra-Studio-Setup.${ext}",
+      "icon": "icon.ico"
     },
     "files": [
       "main.cjs"
-    ]
+    ],
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true
+    }
   }
 }

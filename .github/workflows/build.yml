@@ -1,35 +1,133 @@
 name: Kynetra checks and Windows installer
 on:
   push:
+    branches: [main, 'release/studio-*']
+    tags: ['v*']
+  pull_request:
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  test:
+  verify:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: pgtest
+          POSTGRES_PASSWORD: local-test-only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432/tcp
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install
-      - run: npm test
+          cache: npm
+      - run: npm ci
       - run: npm run build
+      - run: npm test
+        env:
+          KYNETRA_TEST_PG_PORT: ${{ job.services.postgres.ports[5432] }}
+      - run: npx playwright-core install --with-deps chromium
+      - run: python scripts/fixtures.py "$RUNNER_TEMP/word"
+      - name: Import, edit, reopen and publish all Word fixture sizes
+        run: |
+          export CHROMIUM_PATH="$(node -e "process.stdout.write(require('playwright-core').chromium.executablePath())")"
+          node scripts/workflow-check.mjs "$RUNNER_TEMP/word"
+  compatibility:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            browser: firefox
+          - os: windows-latest
+            browser: edge
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - if: matrix.browser == 'firefox'
+        run: npx playwright-core install --with-deps firefox
+      - run: python scripts/fixtures.py word-fixtures 1
+      - name: Verify draft, publication, advertisements and backup
+        env:
+          KYNETRA_TEST_BROWSER: ${{ matrix.browser }}
+        run: node scripts/workflow-check.mjs word-fixtures 1
   windows:
-    needs: test
+    needs: [verify, compatibility]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install
+          cache: npm
+          cache-dependency-path: studio/package-lock.json
+      - run: npm ci
         working-directory: studio
       - run: npm run build
         working-directory: studio
+      - name: Install, launch and uninstall
+        shell: pwsh
+        run: |
+          $installer = (Resolve-Path studio/dist/Kynetra-Studio-Setup.exe).Path
+          $installDir = Join-Path $env:RUNNER_TEMP 'KynetraSmoke'
+          $p = Start-Process $installer -ArgumentList '/S',"/D=$installDir" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw 'Installer failed' }
+          $exe = Join-Path $installDir 'Kynetra Studio.exe'
+          if (!(Test-Path $exe)) { throw 'Installed executable missing' }
+          $app = Start-Process $exe -PassThru
+          Start-Sleep -Seconds 8
+          if ($app.HasExited) { throw 'Desktop application exited during launch' }
+          Stop-Process -Id $app.Id -Force
+          $uninstaller = Get-ChildItem $installDir -Filter 'Uninstall*.exe' | Select-Object -First 1
+          if (!$uninstaller) { throw 'Uninstaller missing' }
+          $removal = Start-Process $uninstaller.FullName -ArgumentList '/S' -PassThru -Wait
+          if ($removal.ExitCode -ne 0) { throw 'Uninstall failed' }
+          for ($i = 0; $i -lt 30 -and (Test-Path $exe); $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path $exe) { throw 'Studio executable is still installed' }
+          $sha = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLower()
+          "$sha  Kynetra-Studio-Setup.exe" | Set-Content studio/dist/SHA256SUMS.txt -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
           name: Kynetra-Studio-Windows
-          path: studio/dist/Kynetra-Studio-Setup.exe
+          path: |
+            studio/dist/Kynetra-Studio-Setup.exe
+            studio/dist/SHA256SUMS.txt
           if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/release/studio-')
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Kynetra-Studio-Windows
+          path: release
+      - name: Verify packaged files
+        working-directory: release
+        run: sha256sum -c SHA256SUMS.txt
+      - name: Publish package and verification digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/heads/release/* ]]; then
+            tag="studio-preview-${GITHUB_SHA:0:8}"
+            gh release create "$tag" release/* --target "$GITHUB_SHA" --prerelease --title "Kynetra Studio preview ${GITHUB_SHA:0:8}" --notes-file RELEASE_NOTES.md
+          else
+            gh release create "$GITHUB_REF_NAME" release/* --verify-tag --notes-file RELEASE_NOTES.md
+          fi
+

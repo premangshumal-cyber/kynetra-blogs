@@ -1,3 +1,27 @@
-const $=id=>document.getElementById(id);const node=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
-function banner(ad){const box=node('div');box.className='ad-banner';box.append(node('small','ADVERTISEMENT'));const a=node('a',ad.title);a.href=ad.url;a.rel='sponsored noopener noreferrer';a.target='_blank';if(ad.image){const img=node('img');img.src=ad.image;img.alt=ad.title;a.prepend(img)}box.append(a);return box}
-fetch('/api/content').then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{document.querySelectorAll('[data-slot]').forEach(e=>e.replaceChildren(...data.ads.filter(a=>a.slot===e.dataset.slot).map(banner)));const slug=new URLSearchParams(location.search).get('article');if(slug){const a=data.articles.find(x=>x.slug===slug);$('hero').hidden=$('latest').hidden=$('about').hidden=true;$('story').hidden=false;if(!a){$('story-title').textContent='Article not found';return}document.title=a.title+' | Kynetra';$('story-title').textContent=a.title;$('story-category').textContent=a.category;$('story-body').innerHTML=a.html;const inline=data.ads.filter(a=>a.slot==='inline').map(banner);const children=$('story-body').children;const anchor=children[Math.floor(children.length/2)];if(anchor)anchor.after(...inline);else $('story-body').append(...inline);return}function render(){const q=$('search').value.toLowerCase();const items=data.articles.filter(a=>(a.title+' '+a.category+' '+a.summary).toLowerCase().includes(q)).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));$('articles').replaceChildren(...items.map(a=>{const card=node('article');card.className='post-card';const link=node('a',a.title);link.href='/?article='+encodeURIComponent(a.slug);const h=node('h3');h.append(link);card.append(node('small',a.category),h,node('p',a.summary));return card}));if(!items.length)$('articles').append(node('p','No articles found.'))}$('search').oninput=render;render()}).catch(()=>{$('articles').textContent='Articles are temporarily unavailable.'});
+const byId=id=>document.getElementById(id);
+const root=document.documentElement;
+function applyTheme(value){root.dataset.theme=value;const button=byId('theme');if(button)button.title='Colour theme: '+value}
+applyTheme(localStorage.getItem('kynetra-theme')||'system');
+byId('theme')?.addEventListener('click',()=>{const modes=['system','light','dark'];const value=modes[(modes.indexOf(root.dataset.theme)+1)%3];localStorage.setItem('kynetra-theme',value);applyTheme(value)});
+const notice=s=>{if(byId('notice'))byId('notice').textContent=s};
+byId('print')?.addEventListener('click',()=>window.print());
+byId('share')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);notice('Link copied')}catch{notice('Copy the link from the address bar.')}});
+if(byId('bookmark')){
+ const key='kynetra-bookmark:'+location.pathname,btn=byId('bookmark');
+ const update=()=>{btn.textContent=localStorage.getItem(key)?'Remove bookmark':'Bookmark';btn.setAttribute('aria-pressed',String(!!localStorage.getItem(key)))};
+ btn.onclick=()=>{if(localStorage.getItem(key))localStorage.removeItem(key);else localStorage.setItem(key,document.title);update()};update();
+ const progress=()=>{const remaining=document.documentElement.scrollHeight-innerHeight;byId('reading').value=remaining>0?Math.min(100,100*scrollY/remaining):100};addEventListener('scroll',progress,{passive:true});progress();
+ for(const img of byId('body').querySelectorAll('img')){img.loading='lazy';img.tabIndex=0;img.setAttribute('role','button');const show=()=>{const dialog=document.createElement('dialog'),large=img.cloneNode(),close=document.createElement('button');close.textContent='Close image';close.onclick=()=>dialog.close();large.removeAttribute('role');dialog.append(close,large);document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal()};img.onclick=show;img.onkeydown=e=>{if(e.key==='Enter')show()}}
+}
+
+if(document.querySelector('meta[name="kynetra-counts"]')&&navigator.doNotTrack!=='1'&&!navigator.globalPrivacyControl){
+ const send=(event,id)=>fetch('/api/management',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'count',event,id})}).catch(()=>{});
+ const story=document.querySelector('[data-story]');if(story)send('view',story.dataset.story);
+ const visible=new IntersectionObserver(items=>{for(const item of items)if(item.intersectionRatio>=0.5){send('impression',item.target.dataset.campaign);visible.unobserve(item.target)}},{threshold:0.5});
+ for(const slot of document.querySelectorAll('[data-campaign]')){visible.observe(slot);slot.querySelector('a')?.addEventListener('click',()=>send('click',slot.dataset.campaign))}
+}
+
+document.getElementById('comment-form')?.addEventListener('submit',async event=>{
+ event.preventDefault();const form=event.currentTarget,send=form.querySelector('button'),note=form.querySelector('[role=status]');send.disabled=true;
+ try{const data=new FormData(form);const r=await fetch('/api/management',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'comment',id:document.querySelector('[data-story]').dataset.story,name:data.get('name'),message:data.get('message')})});const result=await r.json();if(!r.ok)throw Error(result.error);form.reset();note.textContent='Received for editorial review.'}catch(e){note.textContent=e.message}finally{send.disabled=false}
+});

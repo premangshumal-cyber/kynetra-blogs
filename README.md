@@ -1,4 +1,24 @@
-# Kynetra v0.2
-Public site: https://kynetra.in. Studio: /studio. Single-admin MVP using private Vercel Blob. In Vercel Settings > Environment Variables create KYNETRA_ADMIN_TOKEN as a sensitive production variable with a randomly generated password of at least 32 characters, then redeploy. Blob connection creates BLOB_READ_WRITE_TOKEN. Never commit secrets. GET exposes published articles and active ads only. Windows: cd studio; npm install; npm run build. CI builds installer artifact. Desktop wrapper loads the online editor and requires internet. Vercel protection may block access; do not embed bypass secrets. DOCX conversion preserves supported headings, images, tables and styling, not exact page layout. Review import warnings. Aggregate 3 MB limit (inline raster images); migrate to separate media and database before serious publishing. Direct banners only, no AdSense. Backup export only; delete permanent. No advanced analytics, article scheduling, theme designer, author roles, server-rendered SEO yet. Tests: npm install && npm test. No production claim until live storage/auth and Windows install tested. DNS unchanged.
+# Kynetra
 
-Custom domain kynetra.in and www.kynetra.in verified on Vercel; HTTP GET homepage, Studio and content API passed. Existing DNS records remain unchanged. Owner must configure admin token and redeploy before write-path smoke testing.
+Kynetra is an independent publishing platform for a public journal and a Windows editing workspace. The server-rendered reader, Studio and the desktop application share the same publishing API. The legacy private Blob backend remains available while the PostgreSQL deployment is prepared.
+
+- [Public journal](https://kynetra.in)
+- [Kynetra Studio](https://kynetra.in/studio)
+- [Windows releases](https://github.com/premangshumal-cyber/kynetra-blogs/releases)
+
+Install Node.js 22, run `npm ci`, then `npm run build` and `npm test`. The build produces the static Studio bundle, independent import worker, fonts and server-side HTML sanitiser. Use Vercel's Node runtime for the API routes. Studio at /studio needs its configured content backend. Tests use isolated storage. The Electron project has its own lockfile. On Windows run `npm ci` and `npm run build` inside studio/.
+
+| Guide | Contents |
+|---|---|
+| [User and administrator guide](USER_GUIDE.md) | Article lifecycle, offline editing, advertisements, design, reporting and installation |
+| [Architecture](ARCHITECTURE.md) | Database, object storage, public rendering and desktop boundaries |
+| [Word import](WORD_IMPORT.md) | Supported formatting, original-layout PDFs and large-file limits |
+| [Deployment and recovery](DEPLOYMENT.md) | Private backups, migrations, restore and hosting costs |
+| [Testing report](TESTING.md) | Browser workflow, fixture sizes, timings and Windows runner checks |
+| [Security](SECURITY.md) | Authorisation, upload handling, sessions and operational limits |
+| [Feature tracker](FEATURE_TRACKER.md) | Status, acceptance criteria, evidence and remaining work |
+| [Roadmap](ROADMAP.md) | Release phases and dependencies |
+| [Decisions](DECISIONS.md) | Architecture and release decisions |
+| [Changelog](CHANGELOG.md) | Changes since the previous release |
+
+The Windows installer is unsigned. See the release-specific checksums. Production readiness is tracked by capability and environment.
