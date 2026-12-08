@@ -1,16 +1,8 @@
-// A temporary preview-only build calls an independent, protected Kynetra preview.
-// Only fixture records and objects created by this run are eligible for cleanup.
-import {openAsBlob} from 'node:fs';
-import {mkdtemp,rm} from 'node:fs/promises';
-import {tmpdir} from 'node:os';
-import {join} from 'node:path';
-import {execFileSync} from 'node:child_process';
-import {randomUUID} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {put} from '@vercel/blob/client';
-import {del} from '@vercel/blob';
-import {convertDocx} from '../lib/docx.js';
-import {verifyBackup} from '../lib/backup.js';
+import {del,get} from '@vercel/blob';
+import {gunzipSync} from 'node:zlib';
 if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='ops/verify-v03-acceptance')throw Error('Isolated verification branch required.');
 const entry=new URL(process.env.KYNETRA_SMOKE_SITE);
 if(entry.protocol!=='https:'||!/^kynetra-blogs-[a-z0-9]+-premangshu\.vercel\.app$/.test(entry.hostname))throw Error('Unexpected staging host.');
@@ -33,91 +25,43 @@ async function request(path,body,admin=false){
  throw Error('Preview redirected repeatedly.');
 }
 async function json(path,body){const r=await request(path,body,true);if(!r.ok)throw Error('Preview '+(body?.action||path)+' returned HTTP '+r.status);return r.json()}
-const api=(action,extra={})=>json('/api/content',{action,...extra});
-const temp=await mkdtemp(join(tmpdir(),'kynetra-hosted-'));
-const fixtureIds=new Set();
-const assets=[],id=randomUUID(),campaign=randomUUID(),slug='acceptance-'+id;
-let completed=false,isolated=false;
+const marker=await request('/api/content?previewCheck=1');
+assert.equal((await marker.json()).branch,'ops/stage-v03-acceptance');
+const front=await request('/');assert.equal(front.status,200);
+assert.match(await front.text(),/Discover Opportunities\. Build Your Future\./);
+const op=(action,extra={})=>json('/api/opportunities',{action,...extra});
+assert.equal((await request('/api/opportunities',{action:'list'})).status,401);
+const id=randomUUID(),namespace='kynetra-preview/'+Buffer.from('ops/stage-v03-acceptance').toString('base64url')+'/';
+const files=[];
+let revision=0;
+const record={id,title:'Protected acceptance '+id,kind:'project',description:'Test of isolated publishing.',source_url:'https://example.org/',state:'draft',extracted_text:'Hydrological glaciology'};
 try{
- const front=await request('/');assert.equal(front.status,200);
- const stamp=await request('/api/content?previewCheck=1');
- assert.equal(stamp.status,200);assert.equal((await stamp.json()).branch,'ops/stage-v03-acceptance');
- const initial=await api('list');assert.equal(initial.storage,'postgres');if(initial.articles.length||initial.ads.length)throw Error('Acceptance preview must be empty.');
- isolated=true;
- const unauth=await request('/api/content',{action:'list'});assert.equal(unauth.status,401);
- console.log('Hosted acceptance passed sign-in boundary');
- execFileSync('python3',['scripts/fixtures.py',temp,'200'],{stdio:'ignore'});
- const file=await openAsBlob(join(temp,'field-200.docx'));
- const pending=new Set();
- let transferError;
- async function uploadAsset(assetId,blob){
-  const auth=await json('/api/media',{id:assetId,size:blob.size});
-  if(auth.exists)return;
-  const expected='kynetra-preview/'+Buffer.from('ops/stage-v03-acceptance').toString('base64url')+'/media/'+assetId;
-  if(auth.pathname!==expected)throw Error('Unexpected storage namespace.');
-  await put(auth.pathname,blob,{access:'private',token:auth.token,contentType:blob.type,multipart:blob.size>8*1024*1024});
-  assets.push(auth.pathname);
-  assert.equal((await json('/api/media',{id:assetId,size:blob.size})).exists,true);
- }
- let doc;
- try{
-  doc=await convertDocx(file,async(assetId,blob)=>{
-   fixtureIds.add(assetId);
-   if(pending.size>=4)await Promise.race(pending);
-   if(transferError)throw transferError;
-   const task=uploadAsset(assetId,blob).catch(error=>{transferError??=error}).finally(()=>pending.delete(task));
-   pending.add(task);
-   return '/api/media?id='+assetId;
-  });
- }finally{await Promise.all(pending)}
- if(transferError)throw transferError;
- assert.equal(doc.images,100);
- console.log('Hosted acceptance extracted and transferred 100 image references from 209715200 bytes');
- let state=await api('saveArticle',{version:initial.version,article:{id,slug,title:'Kynetra staging acceptance',category:'QA',html:doc.html+'<p>Edited after conversion</p>',status:'draft'}});
- const first=doc.html.match(/src="(\/api\/media\?id=[^"]+)"/)[1];
- assert.equal((await request(first)).status,404);
- let record=await api('getArticle',{id});assert.match(record.html,/Edited after conversion/);
- state=await api('saveArticle',{version:state.version,article:{...record,status:'published'}});
- const published=await request('/article/'+slug);assert.equal(published.status,200);
- const html=await published.text();assert.match(html,/Edited after conversion/);assert.match(html,/<table/);assert.match(html,/বাংলা/);
- const image=await request(first);assert.equal(image.status,200);assert.equal(image.headers.get('content-type'),'image/png');assert.ok((await image.arrayBuffer()).byteLength>1000000);
- state=await api('saveAd',{version:state.version,ad:{id:campaign,title:'Staging placement check',url:'https://example.org',slot:'after',enabled:true}});
- assert.match(await (await request('/article/'+slug)).text(),/Staging placement check/);
- state=await api('saveAd',{version:state.version,ad:{...state.ads.find(a=>a.id===campaign),enabled:false}});
- assert.doesNotMatch(await (await request('/article/'+slug)).text(),/Staging placement check/);
- state=await api('saveArticle',{version:state.version,article:{...record,status:'draft'}});
- assert.equal((await request('/article/'+slug)).status,404);
- state=await api('saveArticle',{version:state.version,article:{...record,status:'published'}});
- assert.equal(verifyBackup(await api('backup')).articles.find(a=>a.id===id).html,record.html);
- completed=true;console.log('Hosted acceptance passed draft, publication, article, image, campaign, withdrawal, republication and backup checks');
-}catch(error){
- console.error('Hosted workflow failed:',error.message);throw error;
+ const pdf=Buffer.alloc(200*1024*1024,32);
+ let offset=0;const loc=[0];const write=s=>{offset+=pdf.write(s,offset,'ascii')};
+ write('%PDF-1.4\n%'+id+'\n');
+ for(const obj of ['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] >>']){loc.push(offset);write((loc.length-1)+' 0 obj\n'+obj+'\nendobj\n')}
+ const xref=offset;write('xref\n0 4\n0000000000 65535 f \n'+loc.slice(1).map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size 4 /Root 1 0 R >>\n');
+ const tail='\nstartxref\n'+xref+'\n%%EOF\n';pdf.write(tail,pdf.length-tail.length,'ascii');
+ const hash=createHash('sha256').update(pdf).digest('hex');record.pdf=hash+'.pdf';
+ const ticket=await json('/api/media',{id:record.pdf,size:pdf.length});
+ assert.equal(ticket.pathname,namespace+'media/'+record.pdf);files.push(ticket.pathname,ticket.pathname.replace('/media/','/verified/')+'.json');
+ await put(ticket.pathname,new Blob([pdf],{type:'application/pdf'}),{access:'private',token:ticket.token,multipart:true,contentType:'application/pdf'});
+ assert.equal((await json('/api/media',{id:record.pdf,size:pdf.length})).exists,true);console.log('Isolated private Blob accepted and verified a 209715200-byte PDF.');
+ revision=(await op('save',{notice:record})).revision;
+ assert.equal((await request('/notification/'+id)).status,404);
+ assert.equal((await request('/api/media?id='+record.pdf)).status,404);
+ revision=(await op('save',{notice:{...record,revision,state:'published'}})).revision;
+ assert.match(await (await request('/notifications?q=glaciology')).text(),new RegExp(id));
+ const doc=await request('/api/media?id='+record.pdf);assert.equal(doc.status,200);
+ const received=createHash('sha256');for await(const chunk of doc.body)received.update(chunk);assert.equal(received.digest('hex'),hash);
+ revision=(await op('save',{notice:{...record,revision,state:'published',closes:'2000-01-01'}})).revision;
+ assert.match(await (await request('/archive')).text(),new RegExp(id));
+ const b=await op('backup');assert.ok((await op('backups')).some(x=>x.name===b.name));
+ const path=namespace+'database-backups/'+b.name;files.push(path);
+ const stored=await get(path,{access:'private',useCache:false});const bytes=Buffer.from(await new Response(stored.stream).arrayBuffer());assert.ok(b.name.includes(createHash('sha256').update(bytes).digest('hex')));
+ assert.equal(JSON.parse(gunzipSync(bytes)).tables.opportunities.some(x=>x.id===id),true);
+ console.log('Hosted draft privacy, publishing, official PDF download digest, search, expiry, archive and private database snapshot passed.');
 }finally{
- try{
-  let state=isolated?await api('list'):{ads:[],articles:[]};
-  if(state.ads.some(a=>a.id===campaign))state=await api('deleteAd',{id:campaign,version:state.version});
-  if(state.articles.some(a=>a.id===id)){state=await api('deleteArticle',{id,version:state.version});state=await api('purgeArticle',{id,version:state.version})}
-
-  if(completed){assert.equal((await request('/article/'+slug)).status,404);console.log('Hosted acceptance removed isolated records and '+assets.length+' fixture objects')}
- }finally{
-  try{if(assets.length)await del(assets.flatMap(path=>[path,path.replace('/media/','/verified/')+'.json']))}finally{await rm(temp,{recursive:true,force:true})}
- }
+ if(revision){const current=await op('get',{id});await op('save',{notice:{...current,state:'deleted'}})}
+ if(files.length)await del(files);
 }
-
-
-// Remove deterministic fixtures left by older interrupted runs on this QA branch.
-const finalState=await api('list');
-if(finalState.storage!=='postgres'||finalState.articles.length||finalState.ads.length)throw Error('Preserving fixtures because staging has other records');
-const prefix='kynetra-preview/'+Buffer.from('ops/stage-v03-acceptance').toString('base64url')+'/';
-const objectKey=prefix+'state.json';
-const {get,head,put:saveObject,BlobNotFoundError}=await import('@vercel/blob');
-let prior;
-try{prior=await head(objectKey)}catch(e){if(!(e instanceof BlobNotFoundError))throw e}
-if(prior){
- const obj=await get(objectKey,{access:'private',useCache:false});const legacy=await new Response(obj.stream).json();
- const qa=a=>a.title==='Kynetra staging acceptance'&&a.slug==='acceptance-'+a.id&&a.category==='QA'&&a.html.includes('Edited after conversion');
- if(!legacy.articles.every(qa)||!legacy.ads.every(a=>a.title==='Staging placement check'&&a.url==='https://example.org/'))throw Error('Preserving unrelated staging content');
- if(legacy.articles.length||legacy.ads.length)await saveObject(objectKey,JSON.stringify({...legacy,articles:[],ads:[],version:legacy.version+1}),{access:'private',addRandomSuffix:false,ifMatch:prior.etag,contentType:'application/json'});
-}
-await del([...fixtureIds].flatMap(id=>[prefix+'media/'+id,prefix+'verified/'+id+'.json']));
-console.log('Removed archived staging fixtures and cleared '+fixtureIds.size+' generated media keys.');
