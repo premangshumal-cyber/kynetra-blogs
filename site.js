@@ -1,8 +1,8 @@
 const byId=id=>document.getElementById(id);
 const root=document.documentElement;
-function applyTheme(value){root.dataset.theme=value;const button=byId('theme');if(button)button.title='Colour theme: '+value}
+function applyTheme(value){root.dataset.theme=value;const button=byId('theme');if(button){button.title='Colour theme: '+value;if(document.body.hasAttribute('data-portal'))button.textContent=value==='dark'||(value==='system'&&matchMedia('(prefers-color-scheme:dark)').matches)?'Light mode':'Dark mode'}}
 applyTheme(localStorage.getItem('kynetra-theme')||'system');
-byId('theme')?.addEventListener('click',()=>{const modes=['system','light','dark'];const value=modes[(modes.indexOf(root.dataset.theme)+1)%3];localStorage.setItem('kynetra-theme',value);applyTheme(value)});
+byId('theme')?.addEventListener('click',()=>{const modes=['system','light','dark'];const value=document.body.hasAttribute('data-portal')?(root.dataset.theme==='dark'||(root.dataset.theme==='system'&&matchMedia('(prefers-color-scheme:dark)').matches)?'light':'dark'):modes[(modes.indexOf(root.dataset.theme)+1)%3];localStorage.setItem('kynetra-theme',value);applyTheme(value)});
 const notice=s=>{if(byId('notice'))byId('notice').textContent=s};
 byId('print')?.addEventListener('click',()=>window.print());
 byId('share')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);notice('Link copied')}catch{notice('Copy the link from the address bar.')}});
@@ -26,3 +26,6 @@ document.getElementById('comment-form')?.addEventListener('submit',async event=>
  event.preventDefault();const form=event.currentTarget,send=form.querySelector('button'),note=form.querySelector('[role=status]');send.disabled=true;
  try{const data=new FormData(form);const r=await fetch('/api/management',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'comment',id:document.querySelector('[data-story]').dataset.story,name:data.get('name'),message:data.get('message')})});const result=await r.json();if(!r.ok)throw Error(result.error);form.reset();note.textContent='Received for editorial review.'}catch(e){note.textContent=e.message}finally{send.disabled=false}
 });
+
+const subjectFilter=byId('subject-filter');if(subjectFilter){subjectFilter.addEventListener('input',()=>{const q=subjectFilter.value.trim().toLowerCase();for(const li of document.querySelectorAll('#subject-links li'))li.hidden=!!q&&!li.textContent.toLowerCase().includes(q)});if(matchMedia('(max-width:860px)').matches)subjectFilter.closest('details').open=false}
+const saveNotice=byId('save-notice');if(saveNotice){const key='kynetra-notice:'+location.pathname;const refresh=()=>{const saved=!!localStorage.getItem(key);saveNotice.textContent=saved?'Saved':'Save for later';saveNotice.setAttribute('aria-pressed',String(saved))};saveNotice.onclick=()=>{if(localStorage.getItem(key))localStorage.removeItem(key);else localStorage.setItem(key,document.title);refresh()};refresh()}
