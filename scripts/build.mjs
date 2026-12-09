@@ -2,7 +2,7 @@ import {cp,mkdir,copyFile,readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {build} from 'esbuild';
 await mkdir('public/fonts',{recursive:true});
-for(const file of ['site.js','style.css','studio.html','studio-ui.css','brand.svg','social-card.png','robots.txt'])await copyFile(file,'public/'+file);
+for(const file of ['site.js','style.css','studio.html','studio-ui.css','brand.svg','social-card.png','robots.txt','version.json'])await copyFile(file,'public/'+file);
 await import('./brand-assets.mjs');
 
 for(const [pkg,weight,out]of [['spectral',600,'spectral'],['work-sans',400,'work']]){
