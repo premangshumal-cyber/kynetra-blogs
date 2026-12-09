@@ -10,13 +10,15 @@ async function request(action,payload={}){
 function download(data,name){
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-export function notices({guard,status,role}){
+export function notices({guard,status,role,navigate}){
  let active={},terms=[],page=1,loading=false,items=[];
  const form=$('notice-form'),field=k=>form.elements.namedItem(k);
  const noticeStatus=s=>{$('notice-message').textContent=s;status(s)};
  field('kind').replaceChildren(...Object.entries(kinds).map(([v,n])=>option(v,n)));
- field('region').replaceChildren(option('','Across India'),...regions.map(r=>option(r,r)));
+ field('region').replaceChildren(option('','All India'),...regions.map(r=>option(r,r)));
+ $('notice-kind-filter').append(...Object.entries(kinds).map(([v,n])=>option(v,n)));
  const time=v=>v?new Date(new Date(v).getTime()+330*60000).toISOString().slice(0,16):'';
+ function showList(){form.hidden=true;$('notice-list-pane').hidden=false;active={};}
  function edit(n={}){
   active=n;form.reset();
   for(const k of ['title','description','source_url','opens','closes','region','extracted_text'])field(k).value=n[k]||'';
@@ -24,30 +26,48 @@ export function notices({guard,status,role}){
   const selected=new Set((n.terms||[]).map(t=>t.id));for(const o of field('terms').options)o.selected=selected.has(Number(o.value));
   $('notice-pdf-name').textContent=n.pdf?'Official PDF attached':'';
   $('notice-delete').hidden=!n.id||role()!=='administrator';
-  field('state').disabled=role()==='author';form.hidden=false;
+  field('state').disabled=role()==='author';$('notice-publish').hidden=role()==='author';$('notice-save-state').hidden=role()==='author';$('notice-duplicate').hidden=!n.id;$('notice-heading').textContent=n.id?'Edit notification':'New notification';$('notice-verified').checked=false;$('notice-list-pane').hidden=true;form.hidden=false;preview();
  }
  function capture(){
   const data=Object.fromEntries(new FormData(form));
   return {id:active.id,revision:active.revision||0,title:data.title,description:data.description,kind:data.kind,region:data.region,opens:data.opens,closes:data.closes,source_url:data.source_url,state:field('state').value,publish_at:data.publish_at?new Date(data.publish_at+':00+05:30').toISOString():null,terms:[...field('terms').selectedOptions].map(o=>Number(o.value)),pdf:active.pdf||'',extracted_text:data.extracted_text};
  }
+ function preview(){
+  const p=$('notice-preview'),list=$('notice-checklist'),title=field('title').value,kind=field('kind').value,region=field('region').value,closes=field('closes').value,opens=field('opens').value;
+  const selected=[...field('terms').selectedOptions].map(o=>terms.find(t=>t.id===Number(o.value))).filter(Boolean),org=selected.filter(t=>t.kind==='institution').map(t=>t.name).join(', '),subs=selected.filter(t=>t.kind==='subject').map(t=>t.name);
+  $('notice-org').value=org; p.replaceChildren();
+  const add=(cls,text)=>{const d=document.createElement('div');d.className=cls;d.textContent=text;p.append(d)};
+  add('t',title||'Notification title');add('o',org||'Institute or organisation');add('m',[region||'All India',...subs].join(' · '));add('d',closes?'Last date '+closes:'No last date yet');
+  const checks=[['Title',!!title.trim()],['Description',!!field('description').value.trim()],['Last date',!!closes],['Dates in order',!opens||!closes||opens<=closes],['Website or PDF attached',!!(field('source_url').value.trim()||active.pdf)],['Checked against the source',$('notice-verified').checked]];
+  if(kind==='phd'||kind==='project')checks.splice(3,0,['Subject tags',!!subs.length]);
+  checks.splice(1,0,['Institute or organisation',!!org]);
+  list.replaceChildren(...checks.map(([label,ok])=>{const li=document.createElement('li'),i=document.createElement('i');li.className=ok?'y':'';i.textContent=ok?'✓':'○';li.append(i,label);return li}));
+  $('notice-publish').disabled=!title.trim()||!field('description').value.trim()||!(field('source_url').value.trim()||active.pdf)||!$('notice-verified').checked||(!!opens&&!!closes&&opens>closes);
+ }
+ function drawSubjects(){
+  const el=$('subject-table');el.replaceChildren();const table=document.createElement('table'),body=document.createElement('tbody');
+  for(const t of terms.filter(t=>t.kind==='subject').sort((a,b)=>(a.name==='Others')-(b.name==='Others')||a.name.localeCompare(b.name))){const tr=body.insertRow();tr.insertCell().textContent=t.name;const cell=tr.insertCell(),b=document.createElement('button');b.type='button';b.textContent='Edit';b.onclick=()=>{$('term-kind').value=t.kind;termOptions();$('term-id').value=t.id;$('term-name').value=t.name;$('term-name').focus()};cell.append(b)}
+  table.append(body);if(body.rows.length)el.append(table);else el.textContent='No subjects yet. Add a subject above.';
+ }
  function termOptions(){
   const picked=new Set([...field('terms').selectedOptions].map(o=>o.value));
   field('terms').replaceChildren(...terms.map(t=>option(t.id,t.kind+' · '+t.name)));
   for(const o of field('terms').options)o.selected=picked.has(o.value);
-  $('term-id').replaceChildren(option('','New term'),...terms.filter(t=>t.kind===$('term-kind').value).map(t=>option(t.id,t.name)));
+  $('term-id').replaceChildren(option('','New term'),...terms.filter(t=>t.kind===$('term-kind').value).map(t=>option(t.id,t.name)));drawSubjects();if(!form.hidden)preview();
  }
  async function refresh(){
-  const result=await request('list',{q:$('notice-filter').value,page});
+  const result=await request('list',{q:$('notice-filter').value,status:$('notice-status-filter').value,kind:$('notice-kind-filter').value,omit_deleted:true,page});
   items=result.items;
-  $('notice-list').replaceChildren(...items.map(n=>{
-   const row=document.createElement('div'),pick=document.createElement('input'),b=document.createElement('button');
-   row.className='notice-row';pick.type='checkbox';pick.value=n.id;
-   pick.setAttribute('aria-label','Select '+n.title);
-   pick.disabled=n.state==='deleted'||(role()==='author'&&n.state!=='draft');
-   b.className='record';b.textContent=n.title+' · '+n.status;
-   b.onclick=guard(async()=>{if(!loading)edit(await request('get',{id:n.id}))});
-   row.append(pick,b);return row;
-  }));
+  const table=document.createElement('table'),head=table.createTHead().insertRow(),body=table.createTBody();
+  for(const label of ['','Title','Category','Status','Last date','Actions']){const th=document.createElement('th');th.textContent=label;head.append(th)}
+  for(const n of items){
+   const row=body.insertRow(),pick=document.createElement('input'),b=document.createElement('button');pick.type='checkbox';pick.value=n.id;pick.setAttribute('aria-label','Select '+n.title);pick.disabled=role()==='author'&&n.state!=='draft';row.insertCell().append(pick);
+   b.type='button';b.className='notice-title';b.textContent=n.title;b.onclick=guard(async()=>{if(!loading)edit(await request('get',{id:n.id}))});const t=row.insertCell(),org=document.createElement('small');org.textContent=n.terms.filter(t=>t.kind==='institution').map(t=>t.name).join(', ');t.append(b,org);
+   row.insertCell().textContent=kinds[n.kind];const badge=document.createElement('span');badge.className='tag '+(n.status==='open'?'ok':n.status==='scheduled'?'wr':'');badge.textContent=n.status==='open'?'Published':n.status==='archived'?'Closed':n.status[0].toUpperCase()+n.status.slice(1);row.insertCell().append(badge);row.insertCell().textContent=n.closes||'Not set';
+   const acts=row.insertCell(),dup=document.createElement('button');dup.type='button';dup.textContent='Duplicate';dup.onclick=guard(async()=>{const full=await request('get',{id:n.id});edit({...full,id:undefined,revision:0,title:full.title+' (copy)',state:'draft',publish_at:null})});acts.append(dup);
+   if(role()==='administrator'){const del=document.createElement('button');del.type='button';del.textContent='Delete';del.onclick=guard(async()=>{if(!confirm('Move this notice into deleted records?'))return;const full=await request('get',{id:n.id});await request('save',{notice:{...full,state:'deleted'}});await refresh();noticeStatus('Notification deleted.')});acts.append(' ',del)}
+  }
+  $('notice-list').replaceChildren(table);
   updateSelection();
   if(!items.length)$('notice-list').textContent='No matching notifications.';
   $('notice-prev').disabled=page<=1;$('notice-next').disabled=!result.more;
@@ -73,15 +93,32 @@ export function notices({guard,status,role}){
   if(picked.some(n=>n.id===active.id))form.hidden=true;
   await refresh();noticeStatus(updated+' notifications updated.');
  });
- async function open(){
-  form.hidden=true;$('taxonomy-tools').hidden=role()==='author';
-  $('selection-state-label').hidden=role()==='author';
+ async function open(opts={}){
+  showList();$('taxonomy-tools').hidden=role()==='author';$('selection-state-label').hidden=role()==='author';
   await Promise.all([refresh(),request('terms').then(data=>{terms=data;termOptions()})]);
+  if(opts.id)edit(await request('get',{id:opts.id}));else if(opts.newNotice)edit();
+ }
+ async function subjects(){terms=await request('terms');$('taxonomy-tools').hidden=role()==='author';termOptions()}
+ async function overview(){
+  const result=await request('overview'),values=[['Notifications','total'],['Published','published'],['Drafts','drafts'],['Scheduled','scheduled'],['Closing within 7 days','closing']];
+  $('metrics').replaceChildren(...values.map(([label,k])=>{const d=document.createElement('div'),b=document.createElement('strong');d.className='metric';b.textContent=result.counts[k]??0;d.append(b,label);return d}));
+  const rows=(id,items,label)=>{const el=$(id);el.replaceChildren(...items.map(n=>{const b=document.createElement('button'),small=document.createElement('small');b.type='button';b.className='record';b.textContent=n.title;small.textContent=n.reason||n.status||'';b.append(small);b.onclick=()=>navigate('notifications',{id:n.id});return b}));if(!items.length){const p=document.createElement('p');p.className='empty';p.textContent=label;el.append(p)}};
+  rows('recent',result.recent,'No notifications yet.');rows('notice-attention',result.attention,'Nothing to fix.');
  }
  $('notice-new').onclick=()=>edit();$('notice-find').onclick=guard(async()=>{page=1;await refresh()});
+ for(const id of ['notice-status-filter','notice-kind-filter'])$(id).onchange=guard(async()=>{page=1;await refresh()});
+ $('notice-filter').onkeydown=e=>{if(e.key==='Enter')$('notice-find').click()};
  $('notice-prev').onclick=guard(async()=>{page--;await refresh()});$('notice-next').onclick=guard(async()=>{page++;await refresh()});
- form.onsubmit=guard(async ev=>{ev.preventDefault();if(loading)return;const data=capture(),saved=await request('save',{notice:data});edit(await request('get',{id:saved.id}));await refresh();noticeStatus('Notification saved.')});
- $('notice-delete').onclick=guard(async()=>{if(confirm('Move this notification out of public listings and into deleted records?')){await request('save',{notice:{...capture(),state:'deleted'}});form.hidden=true;await refresh();noticeStatus('Notification deleted.')}});
+ form.oninput=preview;form.onchange=preview;
+ form.onsubmit=guard(async ev=>{ev.preventDefault();if(loading)return;
+  if(ev.submitter?.id==='notice-draft')field('state').value='draft';
+  if(ev.submitter?.id==='notice-publish'){if(!$('notice-verified').checked)throw Error('Check the official source before publishing.');field('state').value='published'}
+  if(field('state').value==='published'&&!$('notice-verified').checked)throw Error('Check the official source before publishing.');
+  const data=capture(),saved=await request('save',{notice:data});showList();await refresh();noticeStatus(data.state==='published'?'Notification published or scheduled.':'Notification saved.');
+ });
+ $('notice-delete').onclick=guard(async()=>{if(confirm('Move this notification into deleted records?')){await request('save',{notice:{...capture(),state:'deleted'}});showList();await refresh();noticeStatus('Notification deleted.')}});
+ $('notice-duplicate').onclick=()=>edit({...capture(),id:undefined,revision:0,title:field('title').value+' (copy)',state:'draft',publish_at:null,terms:[...field('terms').selectedOptions].map(o=>terms.find(t=>t.id===Number(o.value))).filter(Boolean)});
+ $('notice-close').onclick=showList;
  field('file').onchange=guard(async()=>{
   const file=field('file').files[0];if(!file)return;
   loading=true;
@@ -93,7 +130,7 @@ export function notices({guard,status,role}){
    active={...active,pdf:id};$('notice-pdf-name').textContent=file.name;field('extracted_text').value='';
    try{const {extractPdf}=await import('/pdf-extract.js');const result=await extractPdf(file,noticeStatus);field('extracted_text').value=result.text;noticeStatus(result.message)}
    catch{noticeStatus('PDF attached. Text extraction was unavailable. Enter the description manually.')}
-  }finally{loading=false;inputs.forEach(x=>x.disabled=false);field('file').value=''}
+  }finally{loading=false;inputs.forEach(x=>x.disabled=false);field('file').value='';preview()}
  });
  $('notice-bulk').onchange=guard(async ev=>{
   const file=ev.target.files[0];if(!file)return;ev.target.value='';
@@ -101,6 +138,15 @@ export function notices({guard,status,role}){
   const items=JSON.parse(await file.text());if(!Array.isArray(items))throw Error('Expected an array of notifications.');
   if(!confirm('Save '+items.length+' notifications using their supplied publication states?'))return;
   const {saved}=await request('bulk',{items});await refresh();noticeStatus(saved.length+' notifications saved.');
+ });
+ $('notice-csv').onchange=guard(async ev=>{
+  const file=ev.target.files[0];if(!file)return;ev.target.value='';if(file.size>3*1024*1024)throw Error('Choose a file up to 3 MiB.');
+  let items=[];if(file.name.toLowerCase().endsWith('.json')){items=JSON.parse(await file.text());if(!Array.isArray(items))throw Error('Expected a JSON array.');items=items.map(n=>({...n,id:undefined,revision:0,state:'draft',publish_at:null}))}else{
+   const input=await file.text(),rows=[];let row=[],value='',quoted=false;
+   for(let i=0;i<input.length;i++){const ch=input[i];if(quoted){if(ch==='"'&&input[i+1]==='"'){value+='"';i++}else if(ch==='"')quoted=false;else value+=ch}else if(ch==='"')quoted=true;else if(ch===','){row.push(value);value=''}else if(ch==='\r'||ch==='\n'){if(ch==='\r'&&input[i+1]==='\n')i++;row.push(value);if(row.some(Boolean))rows.push(row);row=[];value=''}else value+=ch}if(value||row.length){row.push(value);rows.push(row)}if(quoted)throw Error('CSV contains an unclosed quote.');
+   const keys=(rows.shift()||[]).map(v=>v.trim().toLowerCase().replace(/^\uFEFF/,''));for(const values of rows){const m=Object.fromEntries(keys.map((k,i)=>[k,(values[i]||'').trim()]));if(!m.title)continue;const category=(m.kind||m.category||'').toLowerCase();const kind=/project|research/.test(category)?'project':/central/.test(category)?'central':/state/.test(category)?'state':'phd';const names=(m.subjects||'').split(/[;|]/).map(s=>s.trim().toLowerCase());const org=(m.organisation||m.organization||m.org||'').toLowerCase();items.push({title:m.title,kind,region:m.state==='All India'?'':m.state||m.region||'',opens:m.open||m.opens||null,closes:m.close||m.closes||m['last date']||null,description:m.description||m.summary||'',source_url:m.pdf||m['pdf url']||m.url||m.website||'',state:'draft',terms:terms.filter(t=>(t.kind==='subject'&&names.includes(t.name.toLowerCase()))||(t.kind==='institution'&&t.name.toLowerCase()===org)).map(t=>t.id)})}
+  }
+  if(!items.length||items.length>100)throw Error('Import between 1 and 100 records.');if(!confirm('Import '+items.length+' notifications as drafts?'))return;const {saved}=await request('bulk',{items});await refresh();noticeStatus(saved.length+' drafts imported.');
  });
  $('notice-export').onclick=guard(async()=>{const full=[];for(const n of items)full.push(await request('get',{id:n.id}));download(full,'kynetra-notifications.json')});
  $('notice-template').onclick=()=>download([{kind:'phd',title:'',description:'',region:'',state:'draft',source_url:'',opens:null,closes:null,terms:[]}],'kynetra-notification-template.json');
@@ -118,5 +164,5 @@ export function notices({guard,status,role}){
  $('db-list').onclick=guard(backups);
  $('db-restore').onclick=guard(async()=>{const name=$('db-snapshots').value;if(name&&confirm('Replace the current publishing database with this snapshot and revoke named sessions? A pre-restore snapshot will be retained.')){await request('restore',{name,confirm:name});location.reload()}});
  $('core-monitor').onclick=guard(async()=>{const s=await request('monitor');$('core-health').textContent='Database responded in '+s.query_ms+' ms · '+s.notifications+' notifications · '+s.scheduled+' scheduled · '+s.articles+' articles · '+new Date(s.checked_at).toLocaleString()});
- return {open};
+ return {open,overview,subjects};
 }
