@@ -4,6 +4,34 @@
   "outputDirectory": "public",
   "rewrites": [
     {
+      "source": "/notice/:slug/",
+      "destination": "/api/reader?route=notice/:slug"
+    },
+    {
+      "source": "/:cat(phd-admissions|research-projects|central-government-jobs|state-government-jobs)/:facet/",
+      "destination": "/api/reader?route=:cat/:facet"
+    },
+    {
+      "source": "/:cat(phd-admissions|research-projects|central-government-jobs|state-government-jobs)/",
+      "destination": "/api/reader?route=:cat"
+    },
+    {
+      "source": "/notification/:id/",
+      "destination": "/api/reader?route=notification/:id"
+    },
+    {
+      "source": "/:portal(notifications|archive)/",
+      "destination": "/api/reader?route=:portal"
+    },
+    {
+      "source": "/article/:slug/",
+      "destination": "/api/reader?route=article/:slug"
+    },
+    {
+      "source": "/:kind(category|tag|author)/:name/",
+      "destination": "/api/reader?route=:kind/:name"
+    },
+    {
       "source": "/",
       "destination": "/api/reader"
     },
