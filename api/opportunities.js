@@ -14,6 +14,16 @@ export function opportunityHandler(db){return async(req,res)=>{
   const b=req.body||{};
   switch(b.action){
    case 'list':return res.json(await listNotices(db.query,b,user));
+   case 'overview':{
+    const scope=user.role==='author'?" AND owner_id=$1":"",params=user.role==='author'?[user.id]:[];
+    const day="(now() AT TIME ZONE 'Asia/Kolkata')::date";
+    const [counts,recent,attention]=await Promise.all([
+     db.query("SELECT count(*)::int AS total,count(*) FILTER (WHERE state='published' AND publish_at<=now())::int AS published,count(*) FILTER (WHERE state='draft')::int AS drafts,count(*) FILTER (WHERE state='published' AND publish_at>now())::int AS scheduled,count(*) FILTER (WHERE state='published' AND publish_at<=now() AND closes BETWEEN "+day+" AND "+day+"+7)::int AS closing FROM opportunities WHERE state<>'deleted'"+scope,params),
+     listNotices(db.query,{omit_deleted:true},user),
+     db.query("SELECT id,title,CASE WHEN state='draft' THEN 'Draft not touched for over a week' WHEN source_url='' AND pdf='' THEN 'No official website or PDF attached' ELSE 'Application deadline has passed' END AS reason FROM opportunities WHERE ((state='draft' AND updated_at<now()-interval '7 days') OR (state='published' AND publish_at<=now() AND ((source_url='' AND pdf='') OR closes<"+day+")))"+scope+" ORDER BY updated_at DESC LIMIT 10",params)
+    ]);
+    return res.json({counts:counts.rows[0],recent:recent.items.slice(0,5),attention:attention.rows});
+   }
    case 'terms':return res.json(await termList(db.query));
    case 'get':return res.json(await getNotice(db.query,b.id,user));
    case 'save':return res.json(await db.transaction(q=>saveNotice(q,b.notice,user)));
