@@ -1,6 +1,6 @@
 import {withDatabase} from '../lib/active-storage.js';
 import {identity} from '../lib/accounts.js';
-import {listNotices,getNotice,saveNotice,termList,changeTerm} from '../lib/opportunities.js';
+import {listNotices,getNotice,saveNotice,editSelected,termList,changeTerm} from '../lib/opportunities.js';
 import {captureBackup,backupList,recoverBackup} from '../lib/web-recovery.js';
 import {problem} from '../lib/repository.js';
 
@@ -17,6 +17,7 @@ export function opportunityHandler(db){return async(req,res)=>{
    case 'terms':return res.json(await termList(db.query));
    case 'get':return res.json(await getNotice(db.query,b.id,user));
    case 'save':return res.json(await db.transaction(q=>saveNotice(q,b.notice,user)));
+   case 'editSelected':return res.json(await db.transaction(q=>editSelected(q,b.selection,b.changes,user)));
    case 'bulk':{
     if(!Array.isArray(b.items)||!b.items.length||b.items.length>100)throw problem(400,'Provide 1–100 notification records.');
     const saved=await db.transaction(async q=>{const out=[];for(const notice of b.items)out.push(await saveNotice(q,notice,user));return out});

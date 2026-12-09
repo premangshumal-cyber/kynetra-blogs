@@ -24,16 +24,21 @@ export function readerHandler({db=database(),read=readLegacy}={}){
    let articles,ads,article,redirect,noticePaths=[];
    if(db){
     if(route==='/sitemap.xml')noticePaths=(await db.query('SELECT o.id FROM opportunities o WHERE '+visible+' ORDER BY o.id LIMIT 48000')).rows.map(n=>'/notification/'+n.id);
-    articles=(await db.query("SELECT document - 'html' AS doc FROM articles WHERE "+publicWhere)).rows.map(r=>r.doc);
-    ads=(await db.query('SELECT document FROM campaigns')).rows.map(r=>r.document).filter(a=>content.activeAd(a,Date.now()));
-    if(route==='/'&&articles.length===1){articles[0]={...articles[0],html:(await db.query("SELECT document->>'html' AS html FROM articles WHERE id=$1 AND "+publicWhere,[articles[0].id])).rows[0]?.html||''}}
+    const [summaries,campaigns]=await Promise.all([
+     validPage(route.slice(1))?{rows:[]}:db.query("SELECT document - 'html' AS doc FROM articles WHERE "+publicWhere),
+     db.query('SELECT document FROM campaigns')
+    ]);
+    articles=summaries.rows.map(r=>r.doc);
+    ads=campaigns.rows.map(r=>r.document).filter(a=>content.activeAd(a,Date.now()));
     if(slug){article=(await db.query('SELECT document FROM articles WHERE slug=$1 AND '+publicWhere,[slug])).rows[0]?.document;
      if(!article)redirect=(await db.query('SELECT a.slug FROM article_redirects r JOIN articles a ON a.id=r.article_id WHERE r.slug=$1 AND '+publicWhere,[slug])).rows[0]}
    }else{
     const {state}=await read();articles=state.articles.filter(a=>content.visible(a));ads=state.ads.filter(a=>content.activeAd(a,Date.now()));article=articles.find(a=>a.slug===slug);
    }
-   const appearance=db?(await readDesign(db.query)).live:{};
-   const policy=db&&validPage(route.slice(1))?await policyPage(db.query,route.slice(1)):null;
+   const [appearance,policy]=await Promise.all([
+    db?readDesign(db.query).then(settings=>settings.live):{},
+    db&&validPage(route.slice(1))?policyPage(db.query,route.slice(1)):null
+   ]);
    const comments=db&&article&&appearance.comments?(await db.query("SELECT display_name,message FROM reader_comments WHERE article_id=$1 AND status='approved' ORDER BY created_at LIMIT 100",[article.id])).rows:[];
    const popular=db&&route==='/'&&appearance.analytics?(await db.query("SELECT target,sum(count) AS total FROM daily_counts WHERE kind='view' AND day>CURRENT_DATE-30 GROUP BY target ORDER BY total DESC LIMIT 5")).rows.map(r=>articles.find(a=>a.id===r.target)).filter(Boolean):[];
    const result=reader({route,query:String(req.query.q||'').slice(0,300),articles,article,redirect,ads,appearance,policy,comments,popular,noticePaths});

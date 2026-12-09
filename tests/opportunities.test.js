@@ -43,6 +43,13 @@ test('public portal, notification lifecycle, roles, atomic bulk operations and d
   assert.ok((await home.text()).includes(seoTitle.replaceAll('&','&amp;')));assert.match(home.headers.get('vercel-cdn-cache-control'),/s-maxage/);
   const detail=await fetch(url+'/notification/'+pub.id);assert.equal(detail.status,200);assert.match(await detail.text(),/Official notification PDF/);
   const sitemap=await (await fetch(url+'/sitemap.xml')).text();assert.ok(sitemap.includes(pub.id));assert.ok(!sitemap.includes(future.id));
+  const first=await save({...base,title:'One multiple edit'});
+  const second=await save({...base,title:'Two multiple edit'});
+  const action={action:'editSelected',selection:[first,second],changes:{closes:'2001-02-03'}};
+  assert.equal((await post({...action,selection:[first,{...second,revision:3}]})).status,409);
+  assert.equal((await getNotice(db.query,first.id)).closes,null);
+  assert.equal((await post(action)).status,200);
+  for(const item of [first,second])assert.equal((await getNotice(db.query,item.id)).status,'archived');
   const data=await db.transaction(async q=>{await q('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');return makeSnapshot(q)});
   await save({...base,id:pub.id,revision:2,state:'deleted'});
   assert.equal(await readable(pdf,db),false);

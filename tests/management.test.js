@@ -22,7 +22,14 @@ test('named account permissions, session revocation, validated themes and aggreg
   await post('management',{action:'count',event:'view',id});
   const date=new Date().toISOString().slice(0,10),[,report]=await post('management',{action:'report',start:date,end:date},owner);assert.equal(report.length,1);assert.equal(report[0].count,1);
   const [,accounts]=await post('accounts',{action:'list'},owner);
-  await post('accounts',{action:'disable',id:accounts[0].id},owner);
+  const userId=accounts[0].id;
+  const [changed,roles]=await post('accounts',{action:'role',role:'editor',id:userId},owner);
+  assert.equal(changed.status,200);assert.equal(roles[0].role,'editor');
+  [r]=await post('content',{action:'list'},author);assert.equal(r.status,401);
+  const [,disabled]=await post('accounts',{action:'disable',id:userId},owner);
+  assert.equal(disabled[0].enabled,false);
+  const [,enabled]=await post('accounts',{action:'enable',id:userId},owner);
+  assert.equal(enabled[0].enabled,true);
   [r]=await post('content',{action:'list'},author);assert.equal(r.status,401);
  }finally{await app.close()}
 });

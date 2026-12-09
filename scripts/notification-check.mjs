@@ -32,7 +32,10 @@ try{
  const url=await reader.getByText('Official notification PDF',{exact:true}).getAttribute('href');
  assert.equal((await reader.request.get(server.url+url)).status(),200);
  await reader.goto(server.url);assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
- await form.locator('[name=closes]').fill('2001-02-01');await form.getByRole('button',{name:'Save notification'}).click();
+ await studio.getByRole('checkbox',{name:'Select Isolated doctoral fellowship'}).check();
+ await studio.locator('#selection-closes').fill('2001-02-01');
+ studio.once('dialog',dialog=>dialog.accept());
+ await studio.getByRole('button',{name:'Apply to selection'}).click();
  await studio.locator('#notice-list button').filter({hasText:'archived'}).waitFor();
  await reader.goto(server.url+'/archive');await reader.getByRole('link',{name:'Isolated doctoral fellowship'}).waitFor();
  assert.deepEqual(errors,[]);console.log('Browser PDF upload, extraction, search, publish, archive and mobile layout passed.');
