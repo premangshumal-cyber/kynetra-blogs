@@ -5,7 +5,7 @@ import {originalFile,transfer} from './web/uploads.js';
 let transferController=null;
 const $=id=>document.getElementById(id);
 const fields=['title','slug','category','author','summary','coverAlt','seoTitle','seoDescription'];
-const views=['notifications','dashboard','library','local','media','ads','backup','settings','editor','designer','analytics','users'];
+const views=['notifications','subjects','dashboard','library','local','media','ads','backup','settings','editor','designer','analytics','users'];
 const placements=['header','navigation','feed','before','title','inline','after','sidebar','footer','mobile','category','search'];
 const status=text=>$('status').textContent=text;
 const guard=fn=>async(...args)=>{try{return await fn(...args)}catch(e){status(e.message||'Unable to complete this operation.')}};
@@ -14,7 +14,7 @@ const row=(title,detail,fn)=>{const b=button(title,fn);b.className='record';cons
 const localTime=iso=>iso?new Date(Date.parse(iso)-new Date(iso).getTimezoneOffset()*60000).toISOString().slice(0,16):'';
 let state={version:0,articles:[],ads:[]},connected=false,current=null,ad=null,worker=null,dirty=false,timer,tab='Home',busy=false,preview=false;
 const tabs=new Map();
-const noticeDesk=notices({guard,status,role:()=>state.role});
+const noticeDesk=notices({guard,status,role:()=>state.role,navigate:show});
 let ed,mathHTML,opening;
 async function loadEditor(){
  if(ed)return;
@@ -26,9 +26,9 @@ async function api(action,extra={},token){
  let data;try{data=await r.json()}catch{throw Error('Server response unavailable (HTTP '+r.status+'). Your edit remains on this device.')}
  if(!r.ok)throw Error(data.error||'Request failed');return data;
 }
-function theme(value){document.documentElement.dataset.theme=value;localStorage.setItem('kynetra-theme',value)}
+function theme(value){document.documentElement.dataset.theme=value;localStorage.setItem('kynetra-theme',value);$('appearance').textContent=value==='dark'||(value==='system'&&matchMedia('(prefers-color-scheme:dark)').matches)?'Light mode':'Dark mode'}
 theme(localStorage.getItem('kynetra-theme')||'system');
-$('appearance').onclick=()=>{const opts=['system','light','dark'];theme(opts[(opts.indexOf(document.documentElement.dataset.theme)+1)%3])};
+$('appearance').onclick=()=>theme(document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme==='system'&&matchMedia('(prefers-color-scheme:dark)').matches)?'light':'dark');
 function network(){ $('network').textContent=navigator.onLine?(connected?'Connected':'Local workspace'):'Offline'}
 addEventListener('online',network);addEventListener('offline',network);network();
 function dateValue(){const v=$('scheduledAt').value;return v?new Date(v).toISOString():null}
@@ -55,6 +55,7 @@ async function listLocal(){
 }
 function render(){
  document.querySelector('[data-page="notifications"]').hidden=!connected||state.storage!=='postgres';
+ document.querySelector('[data-page="subjects"]').hidden=!connected||state.storage!=='postgres';
  for(const name of ['designer','analytics','users'])document.querySelector('[data-page="'+name+'"]').hidden=state.storage!=='postgres'||state.role!=='administrator';
  for(const name of ['ads','backup'])document.querySelector('[data-page="'+name+'"]').hidden=!connected||(state.role&&state.role!=='administrator');
  $('versions').hidden=state.storage!=='postgres'||state.role==='author';
@@ -71,11 +72,13 @@ async function mediaLibrary(){
  for(const id of await localKeys('media')){if(/\.(pdf|docx)$/.test(id))continue;const b=button('Insert image',async()=>{if(!current)await fresh();ed.insertImage('/api/media?id='+id,'');show('editor')});b.className='media-tile';const img=new Image();img.src='/api/media?id='+id;img.alt='';b.prepend(img);group.append(b)}
  if(!group.children.length)group.textContent='No local images.';
 }
-function show(view){
+function show(view,opts={}){
  if(!views.includes(view))return;
  document.querySelectorAll('[data-view]').forEach(s=>s.hidden=s.dataset.view!==view);
  document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-current',b.dataset.page===view?'page':'false'));
- if(view==='notifications'&&connected)guard(noticeDesk.open)();
+ if(view==='notifications'&&connected)guard(()=>noticeDesk.open(opts))();
+ if(view==='subjects'&&connected)guard(noticeDesk.subjects)();
+ if(view==='dashboard'&&connected&&state.storage==='postgres')guard(noticeDesk.overview)();
  if(view==='designer'&&connected)guard(modules.loadTheme)();
  if(view==='local')guard(listLocal)();if(view==='media')guard(mediaLibrary)();
 }
@@ -88,7 +91,7 @@ $('sign-in').onsubmit=guard(async e=>{e.preventDefault();await api('login',{},$(
 $('offline').onclick=guard(()=>enter(false));
 $('logout').onclick=guard(async()=>{await persist();if(connected)await api('logout');connected=false;location.reload()});
 $('reload').onclick=guard(async()=>{state=await api('list',{summaries:true});connected=true;render();network();status('Library refreshed')});
-$('new').onclick=guard(()=>opening=fresh());$('filter').oninput=render;$('state').onchange=render;
+$('new').onclick=guard(async()=>{if(!connected||state.storage!=='postgres')throw Error('Sign in to the publishing database to create a notification.');await persist();show('notifications',{newNotice:true})});$('filter').oninput=render;$('state').onchange=render;
 async function registerAsset(file){
  const header=new Uint8Array(await file.slice(0,12).arrayBuffer()),sig=String.fromCharCode(...header);
  const ext=header[0]===137&&header[1]===80&&header[2]===78&&header[3]===71?'png':header[0]===255&&header[1]===216&&header[2]===255?'jpg':/^GIF8[79]a/.test(sig)?'gif':sig.startsWith('RIFF')&&sig.endsWith('WEBP')?'webp':'';
