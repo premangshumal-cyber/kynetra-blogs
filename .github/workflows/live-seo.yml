@@ -19,8 +19,8 @@ jobs:
         run: node scripts/live-seo-audit.mjs
       - name: Mobile Lighthouse (real production URL)
         run: |
-          npx --yes lighthouse@12.8.2 https://kynetra.in/ --only-categories=performance,seo --output=json --output-path=lighthouse-mobile.json --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --quiet
-          node -e 'const r=require("./lighthouse-mobile.json"); console.log(JSON.stringify({url:r.finalDisplayedUrl,formFactor:r.configSettings.formFactor,performance:Math.round(r.categories.performance.score*100),seo:Math.round(r.categories.seo.score*100),LCP:r.audits["largest-contentful-paint"].displayValue,CLS:r.audits["cumulative-layout-shift"].displayValue,TBT:r.audits["total-blocking-time"].displayValue},null,2))'
+          npx --yes lighthouse@12.8.2 https://kynetra.in/ --only-categories=performance,seo,accessibility --output=json --output-path=lighthouse-mobile.json --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --quiet
+          node -e 'const r=require("./lighthouse-mobile.json"); console.log(JSON.stringify({url:r.finalDisplayedUrl,formFactor:r.configSettings.formFactor,performance:Math.round(r.categories.performance.score*100),accessibility:Math.round(r.categories.accessibility.score*100),seo:Math.round(r.categories.seo.score*100),LCP:r.audits["largest-contentful-paint"].displayValue,CLS:r.audits["cumulative-layout-shift"].displayValue,TBT:r.audits["total-blocking-time"].displayValue},null,2))'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

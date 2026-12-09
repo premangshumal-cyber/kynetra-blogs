@@ -1,4 +1,4 @@
-import {kinds,regions,termKinds} from '../lib/academic.js';
+import {metadata,kinds,regions,termKinds} from '../lib/academic.js';
 import {originalFile,transfer} from './uploads.js';
 
 const $=id=>document.getElementById(id);
@@ -20,7 +20,8 @@ export function notices({guard,status,role,navigate}){
  const time=v=>v?new Date(new Date(v).getTime()+330*60000).toISOString().slice(0,16):'';
  function showList(){form.hidden=true;$('notice-list-pane').hidden=false;active={};}
  function edit(n={}){
-  active=n;form.reset();
+  active=n;form.reset();$('match-result').textContent='';
+  for(const [k,v] of Object.entries({searchTitle:'title',searchDescription:'description',verified:'verified',reference:'reference',application:'application',amendment:'amendment'}))field(k).value=n.metadata?.[v]||'';
   for(const k of ['title','description','source_url','opens','closes','region','extracted_text'])field(k).value=n[k]||'';
   field('kind').value=n.kind||'phd';field('state').value=n.state||'draft';field('publish_at').value=time(n.publish_at);
   const selected=new Set((n.terms||[]).map(t=>t.id));for(const o of field('terms').options)o.selected=selected.has(Number(o.value));
@@ -30,7 +31,7 @@ export function notices({guard,status,role,navigate}){
  }
  function capture(){
   const data=Object.fromEntries(new FormData(form));
-  return {id:active.id,revision:active.revision||0,title:data.title,description:data.description,kind:data.kind,region:data.region,opens:data.opens,closes:data.closes,source_url:data.source_url,state:field('state').value,publish_at:data.publish_at?new Date(data.publish_at+':00+05:30').toISOString():null,terms:[...field('terms').selectedOptions].map(o=>Number(o.value)),pdf:active.pdf||'',extracted_text:data.extracted_text};
+  return {metadata:{title:data.searchTitle,description:data.searchDescription,reference:data.reference,application:data.application,amendment:data.amendment,verified:data.verified},id:active.id,revision:active.revision||0,title:data.title,description:data.description,kind:data.kind,region:data.region,opens:data.opens,closes:data.closes,source_url:data.source_url,state:field('state').value,publish_at:data.publish_at?new Date(data.publish_at+':00+05:30').toISOString():null,terms:[...field('terms').selectedOptions].map(o=>Number(o.value)),pdf:active.pdf||'',extracted_text:data.extracted_text};
  }
  function preview(){
   const p=$('notice-preview'),list=$('notice-checklist'),title=field('title').value,kind=field('kind').value,region=field('region').value,closes=field('closes').value,opens=field('opens').value;
@@ -38,6 +39,16 @@ export function notices({guard,status,role,navigate}){
   $('notice-org').value=org; p.replaceChildren();
   const add=(cls,text)=>{const d=document.createElement('div');d.className=cls;d.textContent=text;p.append(d)};
   add('t',title||'Notification title');add('o',org||'Institute or organisation');add('m',[region||'All India',...subs].join(' · '));add('d',closes?'Last date '+closes:'No last date yet');
+  const data=capture(),meta=metadata(data),out=$('notice-search-preview');
+  out.replaceChildren();
+  const line=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;out.append(el)};
+  line('h3','Search preview');line('small','https://kynetra.in'+meta.path);line('p',meta.title);line('p',meta.description);
+  line('h3','Social preview');const img=document.createElement('img');img.src='/social-card.png';img.alt='Kynetra Academic & Careers';img.loading='lazy';out.append(img);line('p',meta.title);
+  line('p','Primary phrase · '+[org,subs[0],kinds[kind]].filter(Boolean).join(' '));
+  line('p','Related topics and links · '+[...subs,region,kinds[kind]].filter(Boolean).join(' · '));
+  line('p',data.state==='draft'||data.state==='deleted'?'Private':data.publish_at&&Date.parse(data.publish_at)>Date.now()?'Private until release':'Eligible for crawling after save. Indexing is not guaranteed.');
+  line('p',kind==='phd'?'Article markup for doctoral admissions.':'WebPage by default. A single open job requires original posting date, job location, one employer, state, deadline and official URL for JobPosting.');
+  if(meta.title.length>80||meta.description.length>180)line('p','Long search text may be shortened. Consider a more concise summary.');
   const checks=[['Title',!!title.trim()],['Description',!!field('description').value.trim()],['Last date',!!closes],['Dates in order',!opens||!closes||opens<=closes],['Website or PDF attached',!!(field('source_url').value.trim()||active.pdf)],['Checked against the source',$('notice-verified').checked]];
   if(kind==='phd'||kind==='project')checks.splice(3,0,['Subject tags',!!subs.length]);
   checks.splice(1,0,['Institute or organisation',!!org]);
@@ -109,7 +120,11 @@ export function notices({guard,status,role,navigate}){
  for(const id of ['notice-status-filter','notice-kind-filter'])$(id).onchange=guard(async()=>{page=1;await refresh()});
  $('notice-filter').onkeydown=e=>{if(e.key==='Enter')$('notice-find').click()};
  $('notice-prev').onclick=guard(async()=>{page--;await refresh()});$('notice-next').onclick=guard(async()=>{page++;await refresh()});
- form.oninput=preview;form.onchange=preview;
+ $('check-match').onclick=guard(async()=>{
+  const n=capture(),hits=await request('duplicates',{id:n.id||'',...metadata(n),source:n.source_url,reference:n.metadata.reference,raw:n.title});
+  $('match-result').textContent=hits.length?'Review possible matches before publishing · '+hits.map(r=>r.title).join(' · '):'No matching title, description, reference or source in your workspace.';
+ });
+ form.oninput=()=>{$('match-result').textContent='';preview()};form.onchange=preview;
  form.onsubmit=guard(async ev=>{ev.preventDefault();if(loading)return;
   if(ev.submitter?.id==='notice-draft')field('state').value='draft';
   if(ev.submitter?.id==='notice-publish'){if(!$('notice-verified').checked)throw Error('Check the official source before publishing.');field('state').value='published'}

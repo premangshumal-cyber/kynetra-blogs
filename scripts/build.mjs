@@ -4,12 +4,14 @@ import {build} from 'esbuild';
 await mkdir('public/fonts',{recursive:true});
 for(const file of ['site.js','style.css','studio.html','studio-ui.css','brand.svg','social-card.png','robots.txt'])await copyFile(file,'public/'+file);
 await import('./brand-assets.mjs');
-await copyFile('public-404.html','public/404.html');
+
 for(const [pkg,weight,out]of [['spectral',600,'spectral'],['work-sans',400,'work']]){
  await copyFile('node_modules/@fontsource/'+pkg+'/files/'+pkg+'-latin-'+weight+'-normal.woff2','public/fonts/'+out+'.woff2');
  await copyFile('node_modules/@fontsource/'+pkg+'/LICENSE','public/fonts/'+out+'-LICENSE.txt');
 }
 await build({entryPoints:['lib/content.js'],bundle:true,platform:'node',format:'cjs',target:'node22',outfile:'lib/content.bundle.cjs'});
+const {errorPage}=await import('../lib/support.js');
+await writeFile('public/404.html',errorPage(404));
 await build({external:['/pdf-extract.js','/article-editor.js'],entryPoints:{'article-editor':'web/editor.js','pdf-extract':'web/pdf-extract.js','studio-client':'studio-client.js','import-worker':'web/import-worker.js'},outdir:'public',bundle:true,format:'esm',platform:'browser',target:'es2022',minify:true,legalComments:'eof'});
 for(const dir of ['cmaps','standard_fonts'])await cp('node_modules/pdfjs-dist/'+dir,'public/pdf-assets/'+dir,{recursive:true});
 await copyFile('node_modules/pdfjs-dist/build/pdf.worker.min.mjs','public/pdf-worker.js');

@@ -13,6 +13,13 @@ export function opportunityHandler(db){return async(req,res)=>{
   if(!user)throw problem(401,'Sign in to Kynetra Studio.');
   const b=req.body||{};
   switch(b.action){
+   case 'duplicates':{
+    const params=[b.id,b.raw,b.title,b.description,b.source,b.reference].map(s=>String(s||'').trim().slice(0,2500));
+    const scope=user.role==='author'?' AND owner_id=$7':'';
+    if(scope)params.push(user.id);
+    return res.json((await db.query(`SELECT title FROM opportunities WHERE state<>'deleted' AND id::text<>$1 ${scope} AND (
+     lower(title)=lower($2) OR lower(metadata->>'title')=lower(nullif($3,'')) OR lower(coalesce(nullif(metadata->>'description',''),left(description,220)))=lower(nullif($4,'')) OR source_url=nullif($5,'') OR lower(metadata->>'reference')=lower(nullif($6,''))) ORDER BY updated_at DESC LIMIT 10`,params)).rows);
+   }
    case 'list':return res.json(await listNotices(db.query,b,user));
    case 'overview':{
     const scope=user.role==='author'?" AND owner_id=$1":"",params=user.role==='author'?[user.id]:[];

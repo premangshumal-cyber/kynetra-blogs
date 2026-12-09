@@ -62,3 +62,13 @@ CREATE TABLE IF NOT EXISTS opportunity_links (
 );
 CREATE INDEX IF NOT EXISTS opportunity_links_term ON opportunity_links(term_id,notice_id);
 CREATE TABLE IF NOT EXISTS verified_documents (id text PRIMARY KEY);
+
+-- Additive, nullable columns keep older publishing snapshots restorable.
+ALTER TABLE editorial_pages ADD COLUMN IF NOT EXISTS history jsonb;
+ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS metadata jsonb;
+-- Private correspondence has a separate lifecycle from publishing snapshots.
+CREATE TABLE IF NOT EXISTS enquiries (
+ id uuid PRIMARY KEY, created_at timestamptz NOT NULL DEFAULT now(),
+ document jsonb NOT NULL, resolved boolean NOT NULL DEFAULT false
+);
+CREATE INDEX IF NOT EXISTS enquiries_queue ON enquiries(resolved,created_at DESC);

@@ -5,8 +5,8 @@ import {originalFile,transfer} from './web/uploads.js';
 let transferController=null;
 const $=id=>document.getElementById(id);
 const fields=['title','slug','category','author','summary','coverAlt','seoTitle','seoDescription'];
-const views=['notifications','subjects','dashboard','library','local','media','ads','backup','settings','editor','designer','analytics','users'];
-const placements=['header','navigation','feed','before','title','inline','after','sidebar','footer','mobile','category','search'];
+const views=['pages','inbox','seo','notifications','subjects','dashboard','library','local','media','ads','backup','settings','editor','designer','analytics','users'];
+const placements=['header','navigation','feed','inline','sidebar','footer','mobile'];
 const status=text=>$('status').textContent=text;
 const guard=fn=>async(...args)=>{try{return await fn(...args)}catch(e){status(e.message||'Unable to complete this operation.')}};
 const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=guard(fn);return b};
@@ -56,16 +56,14 @@ async function listLocal(){
 function render(){
  document.querySelector('[data-page="notifications"]').hidden=!connected||state.storage!=='postgres';
  document.querySelector('[data-page="subjects"]').hidden=!connected||state.storage!=='postgres';
- for(const name of ['designer','analytics','users'])document.querySelector('[data-page="'+name+'"]').hidden=state.storage!=='postgres'||state.role!=='administrator';
+ for(const name of ['designer','analytics','users','pages','inbox','seo'])document.querySelector('[data-page="'+name+'"]').hidden=state.storage!=='postgres'||state.role!=='administrator';
  for(const name of ['ads','backup'])document.querySelector('[data-page="'+name+'"]').hidden=!connected||(state.role&&state.role!=='administrator');
  $('versions').hidden=state.storage!=='postgres'||state.role==='author';
  for(const id of ['publish','archive','delete','schedule'])$(id).hidden=state.role==='author';
 
  const rows=(group,items,open)=>{group.replaceChildren(...items.map(a=>row(a.title,a.status||a.slot,()=>open(a))));if(!items.length)group.textContent='No records.'};
  rows($('articles'),state.articles.filter(a=>(!$('state').value||a.status===$('state').value)&&(a.title+' '+a.category).toLowerCase().includes($('filter').value.toLowerCase())),openArticle);
- rows($('recent'),[...state.articles].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).slice(0,5),openArticle);rows($('ads'),state.ads,openAd);
- const now=Date.now(),values=[['Articles',state.articles.length],['Published',state.articles.filter(a=>a.status==='published'||(a.status==='scheduled'&&Date.parse(a.scheduledAt)<=now)).length],['Drafts',state.articles.filter(a=>a.status==='draft').length],['Scheduled',state.articles.filter(a=>a.status==='scheduled'&&Date.parse(a.scheduledAt)>now).length],['Active campaigns',state.ads.filter(a=>a.enabled&&(!a.start||Date.parse(a.start)<=now)&&(!a.end||Date.parse(a.end)>now)).length]];
- $('metrics').replaceChildren(...values.map(([name,value])=>{const div=document.createElement('div');div.className='metric';const n=document.createElement('strong');n.textContent=connected?value:'—';div.append(n,name);return div}));
+ rows($('ads'),state.ads,openAd);
 }
 async function mediaLibrary(){
  const group=$('media-list');group.replaceChildren();
@@ -79,6 +77,7 @@ function show(view,opts={}){
  if(view==='notifications'&&connected)guard(()=>noticeDesk.open(opts))();
  if(view==='subjects'&&connected)guard(noticeDesk.subjects)();
  if(view==='dashboard'&&connected&&state.storage==='postgres')guard(noticeDesk.overview)();
+ if(['pages','inbox','seo'].includes(view)&&connected)guard(modules[view])();
  if(view==='designer'&&connected)guard(modules.loadTheme)();
  if(view==='local')guard(listLocal)();if(view==='media')guard(mediaLibrary)();
 }
@@ -182,7 +181,7 @@ for(const id of ['rail-width','scale']){
  const field=$(id);field.value=localStorage.getItem(id)||field.value;
  const apply=()=>{if(id==='scale')document.documentElement.style.fontSize=field.value;else document.documentElement.style.setProperty('--rail',field.value+'px');localStorage.setItem(id,field.value)};apply();field.oninput=apply;
 }
-const palette=()=>{const q=$('command-query').value.toLowerCase();$('command-results').replaceChildren(...[...document.querySelectorAll('[data-page],#new,#draft,#publish,#word')].map(b=>[b.textContent.trim()||'Import Word',b]).filter(([s])=>s.toLowerCase().includes(q)).map(([s,b])=>button(s,()=>{$('palette').close();if(['draft','publish','word'].includes(b.id)&&!current)return status('Open an article first.');b.click()})))};
+const palette=()=>{const q=$('command-query').value.toLowerCase();$('command-results').replaceChildren(...[...document.querySelectorAll('[data-page]:not([hidden]),#new')].map(b=>[b.textContent.trim()||'New notification',b]).filter(([s])=>s.toLowerCase().includes(q)).map(([s,b])=>button(s,()=>{$('palette').close();if(['draft','publish','word'].includes(b.id)&&!current)return status('Open an article first.');b.click()})))};
 $('commands').onclick=()=>{$('palette').showModal();palette();$('command-query').focus()};$('command-query').oninput=palette;
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$('workspace').hidden){e.preventDefault();$('commands').click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&current){e.preventDefault();guard(()=>save('draft'))()}});
 const modules=management({guard,status,button,download,enter});

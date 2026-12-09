@@ -1,11 +1,6 @@
 import {chromium,firefox} from 'playwright-core';
 import {testServer} from './test-server.mjs';
-import {performance} from 'node:perf_hooks';
-import {stat} from 'node:fs/promises';
-import {join} from 'node:path';
 import assert from 'node:assert/strict';
-const [folder,...sizes]=process.argv.slice(2);
-if(!folder)throw Error('Supply generated fixture directory and sizes');
 const engine=process.env.KYNETRA_TEST_BROWSER || 'chromium';
 const launch={
  chromium:()=>chromium.launch({executablePath:process.env.CHROMIUM_PATH, args:['--disable-dev-shm-usage']}),
@@ -14,44 +9,47 @@ const launch={
 };
 if(!Object.hasOwn(launch,engine))throw Error('Choose chromium, firefox or edge');
 const browser=await launch[engine](),server=await testServer();
-let page,stage='start';
-const until=async(text,timeout=60000)=>page.waitForFunction(t=>document.getElementById('status').textContent.includes(t),text,{timeout});
-const elapsed=t=>Math.round(performance.now()-t);
+const studio=await browser.newPage(),reader=await browser.newPage({viewport:{width:360,height:800}});
+const errors=[];
+for(const p of [studio,reader]){p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(12000)}
+const enter=async view=>studio.locator('[data-page="'+view+'"]').click();
+const fill=(sel,val)=>studio.locator(sel).fill(val);
+const click=sel=>studio.locator(sel).click();
+const until=text=>studio.waitForFunction(t=>document.getElementById('status').textContent.includes(t),text);
+const go=path=>reader.goto(server.url+path);
 try{
- for(const n of (sizes.length?sizes:['1','5','10','25','50','100','150','200'])){
-  const context=await browser.newContext({viewport:{width:1280,height:860}});
-  page=await context.newPage();
-  page.on('pageerror',e=>console.error('Browser error:',e.message));
-  await page.goto(server.url+'/studio');await page.locator('#token').fill(server.secret);await page.locator('#connect').click();await until('Signed in');
-  await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await page.locator('[data-page="library"]').waitFor();
-  const file=join(folder,'field-'+n+'.docx'),start=performance.now();
-  stage=n+' import';await page.locator('#new').click();await page.locator('#word').setInputFiles(file);await until('Import ready',180000);
-  const conversion=elapsed(start),body=page.locator('.ProseMirror');
-  const expected=Math.ceil(Number(n)/2);
-  assert.equal(await body.locator('img[src^="/api/media"]').count(),expected);assert.equal(await body.locator('table').count(),1);assert.match(await body.innerText(),/বাংলা/);assert.match(await body.innerText(),/\(Q\) \/ \(A\)/);
-  await body.locator('p').first().click();await page.keyboard.press('End');await page.keyboard.type(' Edited in Studio.');
-  await page.locator('#draft').click();stage=n+' save';await until('Article saved',180000);
-  await page.close();page=await context.newPage();await page.goto(server.url+'/studio');await page.getByRole('button',{name:'Article library',exact:true}).click();await page.locator('#articles .record').filter({hasText:'Field manuscript '+n+' MiB'}).click();
-  await page.locator('#preview').click();assert.match(await page.locator('#preview-body').innerText(),/Edited in Studio/);await page.locator('#preview').click();
-  stage=n+' publish';await page.locator('#publish').click();await until('Article published',180000);
-  const article='/article/field-manuscript-'+n+'-mib';
-  const reader=await browser.newContext();const p=await reader.newPage();const result=await p.goto(server.url+article);assert.equal(result.status(),200);
-  assert.equal(await p.locator('#body table').count(),1);assert.equal(await p.locator('#body img').count(),expected);assert.match(await p.locator('#body').innerText(),/Edited in Studio/);
-  const media=await p.locator('#body img').first().getAttribute('src');assert.equal((await reader.request.get(server.url+media)).status(),200);
-  await page.locator('.ProseMirror p').first().click();await page.keyboard.press('End');await page.keyboard.type(' Second edition.');await page.locator('#publish').click();await until('Article published');await p.reload();assert.match(await p.locator('#body').innerText(),/Second edition/);
-  stage=n+' campaign';await page.locator('[data-page="ads"]').click();await page.locator('#newad').click();await page.locator('#ad-title').fill('Isolated banner');await page.locator('#ad-url').fill('https://example.org/');await page.locator('#ad-slot').selectOption('after');await page.locator('#ad-enabled').check();await page.locator('#savead').click();await until('Campaign saved');await p.reload();assert.equal(await p.locator('.ad a').count(),1);
-  await page.locator('#ad-enabled').uncheck();await page.locator('#savead').click();await until('Campaign saved');await p.reload();await p.waitForFunction(()=>!document.querySelector('.ad a'));
-  await page.locator('[data-page="library"]').click();await page.locator('#articles .record').filter({hasText:'Field manuscript '+n+' MiB'}).click();
-  await page.locator('#draft').click();await until('Article saved');assert.equal((await reader.request.get(server.url+article)).status(),404);
-  await page.locator('#publish').click();await until('Article published');assert.equal((await reader.request.get(server.url+article)).status(),200);
-  stage=n+' backup';const backup=await page.evaluate(async()=>{const r=await fetch('/api/content',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'backup'})});return r.json()});
-  assert.ok(backup.sha256&&backup.snapshot.articles.some(a=>a.slug==='field-manuscript-'+n+'-mib'));
-  const {verifyBackup}=await import('../lib/backup.js');verifyBackup(backup);
-  if(n==='200'||n==='1'){
-   for(const width of [390,768,1280]){await p.setViewportSize({width,height:850});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)}
-  }
-  await reader.close();await context.close();console.log(JSON.stringify({sizeMiB:Number(n),bytes:(await stat(file)).size,images:expected,conversionMs:conversion,workflowMs:elapsed(start)}));
+ await studio.goto(server.url+'/studio');await fill('#token',server.secret);await click('#connect');
+ await studio.locator('#metrics strong').first().waitFor();
+ assert.equal(await studio.getByRole('button',{name:/article/i}).count(),0);
+ await click('#new');await fill('#notice-form [name=title]','Research position in ecology');
+ await fill('#notice-form [name=description]','Apply at the university.');
+ await fill('#notice-form [name=source_url]','https://example.edu/jobs');
+ await fill('[name=reference]','ENV-123');await click('#check-match');await studio.getByText(/No matching title/).waitFor();
+ await click('#notice-draft');await studio.getByText('Notification saved.',{exact:true}).first().waitFor();
+ await go('/');assert.equal(await reader.getByText('Research position in ecology').count(),0);
+ await click('.notice-title');await fill('#notice-form [name=title]','Doctoral position in ecology');
+ await studio.locator('#notice-verified').check();await click('#notice-publish');await studio.getByText('Notification published or scheduled.',{exact:true}).first().waitFor();
+ await go('/');await reader.getByRole('link',{name:/Doctoral position in ecology/}).click();await reader.getByText('ENV-123').waitFor();
+ await enter('ads');await click('#newad');await fill('#ad-title','Isolated banner');await fill('#ad-url','https://example.org/');
+ await studio.locator('#ad-slot').selectOption('header');await studio.locator('#ad-enabled').check();await click('#savead');await until('Campaign saved');
+ await go('/');await reader.getByText('Isolated banner').waitFor();
+ await studio.locator('#ad-enabled').uncheck();await click('#savead');await until('Campaign saved');await go('/');assert.equal(await reader.locator('.ad').count(),0);
+ await go('/contact');await reader.keyboard.press('Tab');assert.equal(await reader.evaluate(()=>document.activeElement.className),'skip');
+ await reader.keyboard.press('Enter');assert.equal(await reader.evaluate(()=>location.hash),'#main');
+ await reader.locator('#theme').click();assert.equal(await reader.evaluate(()=>document.documentElement.dataset.theme),'dark');
+ for(const [k,v] of Object.entries({name:'Test',email:'local@example.org',subject:'New deadline',message:'Please check the closing date.'}))await reader.locator('[name='+k+']').fill(v);
+ await reader.locator('[name=consent]').check();await reader.locator('#enquiry button').click();await reader.getByText(/in the Kynetra inbox/).waitFor();
+ await enter('inbox');await click('#messages summary');await studio.getByText('Please check the closing date.').waitFor();await studio.getByRole('button',{name:'Resolve',exact:true}).click();await studio.getByText('No messages in this view.').waitFor();
+ await enter('pages');await studio.locator('#page-key').selectOption('privacy');await studio.waitForFunction(()=>document.querySelector('#page-title').value==='Privacy policy');
+ await fill('#page-heading','Reader information');await fill('#page-body','First version <script>ignored</script>');await click('#save-page');await until('Page draft saved');
+ await go('/privacy');assert.equal(await reader.getByText('Reader information').count(),0);
+ await click('#publish-page');await until('Page published');await go('/privacy');await reader.getByText('First version <script>ignored</script>').waitFor();
+ await studio.locator('#page-revisions button').last().click();assert.equal(await studio.locator('#page-heading').inputValue(),'Privacy policy');
+ await enter('seo');await studio.locator('#seo-summary strong').first().waitFor();assert.equal(await studio.locator('#seo-summary strong').nth(1).innerText(),'1');
+ const {makeSnapshot}=await import('../lib/web-recovery.js');const snap=await makeSnapshot(server.db.query);
+ assert.equal(snap.tables.opportunities.length,1);assert.equal(snap.tables.editorial_pages.length,1);assert.equal(snap.tables.campaigns.length,1);assert.ok(!snap.tables.enquiries);
+ for(const path of ['/','/contact','/search','/archive/','/privacy','/categories','/unavailable']){
+  await go(path);assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path);
  }
-} catch(e){console.error('Stage:',stage,'Status:',(page && !page.isClosed() ? await page.locator('#status').textContent({timeout:2000}).catch(()=>'') : 'workspace closed'));throw e}
-finally{await browser.close();await server.close()}
-
+ assert.deepEqual(errors,[]);console.log(engine+' notification, draft visibility, ads, contact, page revisions, SEO and snapshot passed.');
+}finally{await browser.close();await server.close()}

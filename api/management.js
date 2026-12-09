@@ -1,7 +1,8 @@
+import {seoReport} from '../lib/seo.js';
 import {visible} from '../lib/opportunities.js';
 import {withDatabase} from '../lib/active-storage.js';
 import {createHash} from 'node:crypto';
-import {pages,validPage} from '../lib/editorial.js';
+import {pageAction,submitEnquiry,inbox} from '../lib/inbox.js';
 import {database} from '../lib/database.js';
 import {identity} from '../lib/accounts.js';
 import {readDesign,saveDesign} from '../lib/preferences.js';
@@ -14,6 +15,7 @@ export function managementHandler(db=database()){
    if(!db)throw problem(503,'This module requires PostgreSQL.');
    if(req.method!=='POST')throw problem(405,'Method not allowed');
    const b=req.body||{};
+   if(b.action==='enquiry')return res.status(201).json(await submitEnquiry(req,db.query));
    if(b.action==='comment'){
     let origin;try{origin=new URL(req.headers.origin).host}catch{}if(origin!==req.headers.host)throw problem(403,'Same-origin submission required');
     if(!(await readDesign(db.query)).live.comments)throw problem(403,'Comments are closed.');
@@ -37,17 +39,9 @@ export function managementHandler(db=database()){
     return res.status(204).end();
    }
    const user=await identity(req,db);if(user?.role!=='administrator')throw problem(403,'Administrator access required');
-   if(b.action==='page'){
-    if(!validPage(b.slug))throw problem(400,'Invalid page');
-    const {rows:[r]}=await db.query('SELECT revision,draft,live FROM editorial_pages WHERE slug=$1',[b.slug]);
-    return res.json(r||{revision:0,draft:{title:pages[b.slug][0],body:pages[b.slug][1]},live:null});
-   }
-   if(b.action==='savePage'){
-    if(!validPage(b.slug)||!b.title?.trim()||!b.body?.trim()||b.body.length>50000)throw problem(400,'Enter a page title and up to 50,000 characters.');
-    const doc=JSON.stringify({title:String(b.title).slice(0,200),body:b.body});
-    const saved=await db.query('INSERT INTO editorial_pages(slug,revision,draft,live) VALUES($1,1,$2::text::jsonb,CASE WHEN $3 THEN $2::text::jsonb ELSE NULL END) ON CONFLICT(slug) DO UPDATE SET draft=excluded.draft,live=CASE WHEN $3 THEN excluded.draft ELSE editorial_pages.live END,revision=editorial_pages.revision+1 WHERE editorial_pages.revision=$4 RETURNING revision,draft,live',[b.slug,doc,b.publish===true,b.revision]);
-    if(!saved.rows.length)throw problem(409,'This page changed. Reload it before saving.');return res.json(saved.rows[0]);
-   }
+   if(b.action==='seo')return res.json(await seoReport(db));
+   if(['page','savePage'].includes(b.action))return res.json(await pageAction(b,db.query));
+   if(['inbox','resolve','removeEnquiry'].includes(b.action))return res.json(await inbox(b,db.query));
    if(b.action==='moderate'){
     if(!['approved','rejected'].includes(b.status))throw problem(400,'Invalid moderation status');
     await db.query('UPDATE reader_comments SET status=$1 WHERE id=$2',[b.status,b.id]);
