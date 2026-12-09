@@ -19,10 +19,12 @@ test('public portal, notification lifecycle, roles, atomic bulk operations and d
   const draft=await save({...base,state:'draft',pdf,terms});
   assert.equal(await readable(pdf,db),false);
   assert.equal((await fetch(url+'/notification/'+draft.id)).status,404);
+  assert.doesNotMatch(await (await fetch(url+'/notifications')).text(),/Water resources/);
   const future=await save({...base,publish_at:'2099-01-01T00:00:00Z'});
   assert.equal((await fetch(url+'/notification/'+future.id)).status,404);
   const pub=await save({...base,...draft,pdf,terms,extracted_text:'Palaeochannel monitoring'});
   assert.equal(await readable(pdf,db),true);
+  assert.match(await (await fetch(url+'/notifications')).text(),/Water resources/);
   assert.equal((await getNotice(db.query,pub.id)).status,'open');
   const today=(await db.query("SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date::text AS day")).rows[0].day;
   await save({...base,closes:today,title:'Inclusive deadline'});
