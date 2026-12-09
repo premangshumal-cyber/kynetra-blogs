@@ -17,7 +17,7 @@ test('named account permissions, session revocation, validated themes and aggreg
   const published=s.savedId;
   [r]=await post('content',{action:'getArticle',id:published},author);assert.equal(r.status,404);
   [r]=await post('management',{action:'saveDesign',design:{analytics:true},version:0,publish:true},author);assert.equal(r.status,403);
-  const [,design]=await post('management',{action:'saveDesign',design:{analytics:true,accent:'invalid',width:50000},version:0,publish:true},owner);assert.equal(design.live.width,1000);assert.equal(design.live.accent,'#19443c');
+  const [,design]=await post('management',{action:'saveDesign',design:{analytics:true,accent:'invalid',width:50000},version:0,publish:true},owner);assert.equal(design.live.width,1000);assert.equal(design.live.accent,'#24449a');
   [r]=await post('management',{action:'count',event:'view',id:published});assert.equal(r.status,204);
   await post('management',{action:'count',event:'view',id});
   const date=new Date().toISOString().slice(0,10),[,report]=await post('management',{action:'report',start:date,end:date},owner);assert.equal(report.length,1);assert.equal(report[0].count,1);

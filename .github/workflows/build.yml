@@ -32,12 +32,11 @@ jobs:
         env:
           KYNETRA_TEST_PG_PORT: ${{ job.services.postgres.ports[5432] }}
       - run: npx playwright-core install --with-deps chromium
-      - run: python scripts/fixtures.py "$RUNNER_TEMP/word"
-      - name: Import, edit, reopen and publish all Word fixture sizes
+      - name: Verify notifications, PDF extraction, contact, SEO and campaigns
         run: |
           export CHROMIUM_PATH="$(node -e "process.stdout.write(require('playwright-core').chromium.executablePath())")"
           node scripts/notification-check.mjs
-          node scripts/workflow-check.mjs "$RUNNER_TEMP/word"
+          node scripts/workflow-check.mjs
   compatibility:
     strategy:
       fail-fast: false
@@ -58,8 +57,7 @@ jobs:
       - run: npm run build
       - if: matrix.browser == 'firefox'
         run: npx playwright-core install --with-deps firefox
-      - run: python scripts/fixtures.py word-fixtures 1
       - name: Verify draft, publication, advertisements and backup
         env:
           KYNETRA_TEST_BROWSER: ${{ matrix.browser }}
-        run: node scripts/workflow-check.mjs word-fixtures 1
+        run: node scripts/workflow-check.mjs

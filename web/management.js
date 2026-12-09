@@ -1,3 +1,4 @@
+import {desk} from './desk.js';
 const $=id=>document.getElementById(id);
 const request=async(endpoint,body)=>{
  const r=await fetch('/api/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -40,11 +41,5 @@ export function management({guard,status,button,download,enter}){
  $('load-users').onclick=guard(async()=>showUsers(await request('accounts',{action:'list'})));
  $('add-user').onsubmit=guard(async e=>{e.preventDefault();const list=await request('accounts',{action:'create',username:$('new-username').value,password:$('new-password').value,role:$('new-role').value});$('new-password').value='';await showUsers(list);status('Account created')});
  $('password-login').onsubmit=guard(async e=>{e.preventDefault();await request('accounts',{action:'login',username:$('username').value,password:$('password').value});$('password').value='';await enter(true);status('Signed in')});
- async function loadPage(){page=await call('page',{slug:$('page-key').value});$('page-title').value=page.draft.title;$('page-body').value=page.draft.body}
- $('page-key').onchange=guard(loadPage);$('load-page').onclick=guard(loadPage);
- for(const [id,publish]of [['save-page',false],['publish-page',true]])$(id).onclick=guard(async()=>{if(!page)throw Error('Load the page first.');page=await call('savePage',{slug:$('page-key').value,revision:page.revision,title:$('page-title').value,body:$('page-body').value,publish});status(publish?'Page published':'Page draft saved')});
- const queue=rows=>{const group=$('moderation');group.replaceChildren(...rows.map(c=>{const div=document.createElement('div'),p=document.createElement('p');p.textContent=c.display_name+' · '+c.slug+' — '+c.message;div.append(p,...['approved','rejected'].map(s=>button(s==='approved'?'Approve':'Reject',async()=>queue(await call('moderate',{id:c.id,status:s})))));return div}));if(!rows.length)group.textContent='No comments awaiting review.'};
- $('load-comments').onclick=guard(async()=>queue(await call('comments')));
- return {loadTheme};
+ return {loadTheme,...desk({guard,status,button,call})};
 }
-

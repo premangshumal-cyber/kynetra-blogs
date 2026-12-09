@@ -25,18 +25,18 @@ try{
  }
  await form.locator('[name=file]').setInputFiles(upload);
  await studio.waitForFunction(()=>document.querySelector('[name=extracted_text]').value.includes('glaciology'),{},{timeout:180000});
- await form.locator('[name=state]').selectOption('published');await form.getByRole('button',{name:'Save notification'}).click();await studio.getByText('Notification saved.',{exact:true}).first().waitFor();
+ await form.locator('#notice-verified').check();await form.locator('#notice-publish').click();await studio.getByText('Notification published or scheduled.',{exact:true}).first().waitFor();
  const reader=await browser.newPage({viewport:{width:390,height:840}});
  await reader.goto(server.url+'/notifications?q=glaciology');await reader.getByRole('link',{name:'Isolated doctoral fellowship'}).click();
  assert.match(await reader.locator('h1').innerText(),/doctoral fellowship/);
- const url=await reader.getByText('Official notification PDF',{exact:true}).getAttribute('href');
+ const url=await reader.getByRole('link',{name:'Official notification PDF'}).getAttribute('href');
  assert.equal((await reader.request.get(server.url+url)).status(),200);
  await reader.goto(server.url);assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await studio.getByRole('checkbox',{name:'Select Isolated doctoral fellowship'}).check();
  await studio.locator('#selection-closes').fill('2001-02-01');
  studio.once('dialog',dialog=>dialog.accept());
  await studio.getByRole('button',{name:'Apply to selection'}).click();
- await studio.locator('#notice-list button').filter({hasText:'archived'}).waitFor();
+ await studio.locator('#notice-list .tag').filter({hasText:'Closed'}).waitFor();
  await reader.goto(server.url+'/archive');await reader.getByRole('link',{name:'Isolated doctoral fellowship'}).waitFor();
  assert.deepEqual(errors,[]);console.log('Browser PDF upload, extraction, search, publish, archive and mobile layout passed.');
 }finally{await browser.close();await server.close();await rm(tmp,{recursive:true,force:true})}

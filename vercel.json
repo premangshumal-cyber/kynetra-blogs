@@ -70,6 +70,18 @@
     {
       "source": "/:section(articles|categories|search|about|accessibility|contact|privacy|terms|advertising|editorial-policy|disclaimer|feed.xml|sitemap.xml)",
       "destination": "/api/reader?route=:section"
+    },
+    {
+      "source": "/:section(articles|categories|search|about|accessibility|contact|privacy|terms|advertising|editorial-policy|disclaimer|feed.xml|sitemap.xml)/",
+      "destination": "/api/reader?route=:section"
+    },
+    {
+      "source": "/institutions/:facet",
+      "destination": "/api/reader?route=institutions/:facet"
+    },
+    {
+      "source": "/institutions/:facet/",
+      "destination": "/api/reader?route=institutions/:facet"
     }
   ],
   "headers": [

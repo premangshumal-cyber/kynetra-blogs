@@ -29,3 +29,18 @@ document.getElementById('comment-form')?.addEventListener('submit',async event=>
 
 const subjectFilter=byId('subject-filter');if(subjectFilter){subjectFilter.addEventListener('input',()=>{const q=subjectFilter.value.trim().toLowerCase();for(const li of document.querySelectorAll('#subject-links li'))li.hidden=!!q&&!li.textContent.toLowerCase().includes(q)});if(matchMedia('(max-width:860px)').matches)subjectFilter.closest('details').open=false}
 const saveNotice=byId('save-notice');if(saveNotice){const key='kynetra-notice:'+location.pathname;const refresh=()=>{const saved=!!localStorage.getItem(key);saveNotice.textContent=saved?'Saved':'Save for later';saveNotice.setAttribute('aria-pressed',String(saved))};saveNotice.onclick=()=>{if(localStorage.getItem(key))localStorage.removeItem(key);else localStorage.setItem(key,document.title);refresh()};refresh()}
+const enquiry=byId('enquiry');
+if(enquiry){
+ const submit=enquiry.querySelector('button'),feedback=byId('response');
+ submit.disabled=false;
+ enquiry.onsubmit=async event=>{
+  event.preventDefault();submit.disabled=true;feedback.textContent='Sending…';
+  try{
+   const r=await fetch('/api/management',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...Object.fromEntries(new FormData(enquiry)),action:'enquiry'})});
+   const data=await r.json();
+   if(r.ok&&data.ok){enquiry.reset();feedback.textContent='Thank you. Your enquiry is in the Kynetra inbox.'}
+   else feedback.textContent=data.error||'Unable to send. Please try again.';
+  }catch{feedback.textContent='Unable to confirm delivery. Please check your connection.'}
+  finally{submit.disabled=false}
+ };
+}
