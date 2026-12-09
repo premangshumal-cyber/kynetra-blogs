@@ -1,4 +1,5 @@
-import {metadata,kinds,regions,termKinds} from '../lib/academic.js';
+import {csvRows} from './search-data.js';
+import {jobFacts,metadata,kinds,regions,termKinds} from '../lib/academic.js';
 import {originalFile,transfer} from './uploads.js';
 
 const $=id=>document.getElementById(id);
@@ -47,7 +48,9 @@ export function notices({guard,status,role,navigate}){
   line('p','Primary phrase · '+[org,subs[0],kinds[kind]].filter(Boolean).join(' '));
   line('p','Related topics and links · '+[...subs,region,kinds[kind]].filter(Boolean).join(' · '));
   line('p',data.state==='draft'||data.state==='deleted'?'Private':data.publish_at&&Date.parse(data.publish_at)>Date.now()?'Private until release':'Eligible for crawling after save. Indexing is not guaranteed.');
-  line('p',kind==='phd'?'Article markup for doctoral admissions.':'WebPage by default. A single open job requires original posting date, job location, one employer, state, deadline and official URL for JobPosting.');
+  const facts=jobFacts({...data,terms:selected,status:data.state==='published'&&(!data.publish_at||Date.parse(data.publish_at)<=Date.now())?'open':'unreleased'});
+  line('p',kind==='phd'?'Article markup for doctoral admissions.':facts.eligible?'Eligible for JobPosting markup. Verify the employer and official dates.':'WebPage markup. JobPosting needs '+facts.missing.join(', ')+'.');
+  if(kind!=='phd')line('small','Only for an individual verified vacancy, include separate lines in the description for “Original posting date: YYYY-MM-DD”, “Job location: City” and “Single job posting: yes”.');
   if(meta.title.length>80||meta.description.length>180)line('p','Long search text may be shortened. Consider a more concise summary.');
   const checks=[['Title',!!title.trim()],['Description',!!field('description').value.trim()],['Last date',!!closes],['Dates in order',!opens||!closes||opens<=closes],['Website or PDF attached',!!(field('source_url').value.trim()||active.pdf)],['Checked against the source',$('notice-verified').checked]];
   if(kind==='phd'||kind==='project')checks.splice(3,0,['Subject tags',!!subs.length]);
@@ -157,8 +160,7 @@ export function notices({guard,status,role,navigate}){
  $('notice-csv').onchange=guard(async ev=>{
   const file=ev.target.files[0];if(!file)return;ev.target.value='';if(file.size>3*1024*1024)throw Error('Choose a file up to 3 MiB.');
   let items=[];if(file.name.toLowerCase().endsWith('.json')){items=JSON.parse(await file.text());if(!Array.isArray(items))throw Error('Expected a JSON array.');items=items.map(n=>({...n,id:undefined,revision:0,state:'draft',publish_at:null}))}else{
-   const input=await file.text(),rows=[];let row=[],value='',quoted=false;
-   for(let i=0;i<input.length;i++){const ch=input[i];if(quoted){if(ch==='"'&&input[i+1]==='"'){value+='"';i++}else if(ch==='"')quoted=false;else value+=ch}else if(ch==='"')quoted=true;else if(ch===','){row.push(value);value=''}else if(ch==='\r'||ch==='\n'){if(ch==='\r'&&input[i+1]==='\n')i++;row.push(value);if(row.some(Boolean))rows.push(row);row=[];value=''}else value+=ch}if(value||row.length){row.push(value);rows.push(row)}if(quoted)throw Error('CSV contains an unclosed quote.');
+   const rows=csvRows(await file.text());
    const keys=(rows.shift()||[]).map(v=>v.trim().toLowerCase().replace(/^\uFEFF/,''));for(const values of rows){const m=Object.fromEntries(keys.map((k,i)=>[k,(values[i]||'').trim()]));if(!m.title)continue;const category=(m.kind||m.category||'').toLowerCase();const kind=/project|research/.test(category)?'project':/central/.test(category)?'central':/state/.test(category)?'state':'phd';const names=(m.subjects||'').split(/[;|]/).map(s=>s.trim().toLowerCase());const org=(m.organisation||m.organization||m.org||'').toLowerCase();items.push({title:m.title,kind,region:m.state==='All India'?'':m.state||m.region||'',opens:m.open||m.opens||null,closes:m.close||m.closes||m['last date']||null,description:m.description||m.summary||'',source_url:m.pdf||m['pdf url']||m.url||m.website||'',state:'draft',terms:terms.filter(t=>(t.kind==='subject'&&names.includes(t.name.toLowerCase()))||(t.kind==='institution'&&t.name.toLowerCase()===org)).map(t=>t.id)})}
   }
   if(!items.length||items.length>100)throw Error('Import between 1 and 100 records.');if(!confirm('Import '+items.length+' notifications as drafts?'))return;const {saved}=await request('bulk',{items});await refresh();noticeStatus(saved.length+' drafts imported.');

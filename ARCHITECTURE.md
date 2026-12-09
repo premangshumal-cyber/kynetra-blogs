@@ -2,14 +2,20 @@
 
 | Component | Responsibilities |
 |---|---|
-| Kynetra Academic & Careers | Server-rendered public notifications, search, archives, articles, social metadata and source links |
-| Kynetra Studio | Browser-based authoring, uploads, administration, monitoring and recovery at /studio |
-| Kynetra Core | Vercel functions in Singapore, PostgreSQL, private Blob storage, indexed search and notification lifecycle |
+| Kynetra Academic & Careers | Public server-rendered notice discovery, official links, RSS, supporting pages and SEO |
+| Kynetra Studio | Browser-based publishing, verification, campaigns, contact triage and administration at /studio |
+| Kynetra Core | Vercel functions, Neon PostgreSQL, private object storage, search and time-based visibility |
 
-Publication status is evaluated using the database clock. Opening and closing dates use Asia/Kolkata. The closing date is inclusive. Published, expired notices remain addressable through the archive. A withdrawn draft or deleted record is inaccessible, including an otherwise unreferenced PDF.
+## Reader and discovery
 
-The homepage reads bounded notice and article summaries. The CDN can reuse its response for at most 29 seconds, shortened at midnight India time, scheduled publication or an ad boundary. Filtered pages, details and privileged APIs bypass shared caching. Rich article editing and PDF processing load on demand in Studio.
+The reader resolves an active database and routes requests to the portal, supporting-page renderer, feed or sitemap. All human-facing pages reuse the portal frame, including the generated fallback 404. The archived publishing engine and desktop source remain for compatibility. No primary navigation leads to a blog editor. The former article index returns 410. The reader can still serve a released legacy document with the current frame, subject to the existing visibility rule.
 
-The reader function renders article and index HTML with metadata on the server. The old query-string article URL redirects to the canonical route. Both the editor and reader use the same article stylesheet and sanitised HTML representation. PostgreSQL stores each article and campaign as a separate JSONB record with indexed identity and publication fields. A locked content clock retains old client conflict semantics. Article revisions, previous slugs, object references, users, sessions, appearance history, activity and aggregate counts have their own tables. Each save combines metadata, references, revision history and the new clock value in one transaction.
+The public SQL predicate excludes drafts, deleted documents and unreleased schedules. Application dates follow Asia/Kolkata. Archive membership is evaluated at query time. The CDN lifetime of the public listing is bounded by the next publication, campaign transition or local midnight, with a maximum of 59 seconds. Studio requests use private storage and authenticated server routes. The read-only mobile API has its own cache validators and shares the portal data.
 
-Use lib/repository.js for article mutations, lib/accounts.js for database credentials and roles, lib/preferences.js for theme tokens, and api/media.js for direct-upload authorisation and visibility. Media bytes live in private object storage. The Studio shell, worker and local recovery storage can operate offline after installation on the device.
+Notice URLs end with the record UUID. A changed title preserves resolution and emits the current canonical. Empty subject and state collections remain usable and are excluded from the sitemap. Institution collections require at least two released notices and an unambiguous slug. Generated JobPosting markup depends on explicit visible information and current status. No job data is inferred from a generic institutional listing.
+
+## Storage and permissions
+
+Versioned editorial pages use plain text, a draft, a published document and up to twenty prior versions. Missing published content falls back to reviewed application text. Enquiries require same-origin submission, input validation, consent and rate limits. Only administrators can read or change the inbox. Publishing recovery excludes private correspondence. Owners should separately define retention and recovery requirements for enquiries.
+
+The search dashboard reads public records and aggregate counts. Search Console CSV analysis runs locally in the Studio tab with no tokens or exports copied to the server. A browser session with Google does not provide a persistent Search Console integration.
