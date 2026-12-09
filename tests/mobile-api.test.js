@@ -9,9 +9,9 @@ test('mobile API reflects publishing, editing, archiving and deletion without St
  try{
   const {db}=server,admin={id:null,role:'administrator'};
   const save=n=>db.transaction(q=>saveNotice(q,n,admin));
-  const call=async(query={},method='GET')=>{
+  const call=async(query={},method='GET',headers={})=>{
    const out={status:200,headers:{}};
-   await publicNoticeHandler(db)({query,method},{setHeader:(k,v)=>out.headers[k]=v,status(s){out.status=s;return this},json(v){out.body=v;return this}});
+   await publicNoticeHandler(db)({query,method,headers},{setHeader:(k,v)=>out.headers[k]=v,status(s){out.status=s;return this},json(v){out.body=v;return this},end(){return this}});
    return out;
   };
   const terms=await db.transaction(q=>changeTerm(q,{kind:'subject',name:'Hydrology'}));
@@ -25,6 +25,10 @@ test('mobile API reflects publishing, editing, archiving and deletion without St
   const list=await call({subject:String(terms[0].id),q:'Mobile'});
   assert.deepEqual(list.body.items.map(n=>n.id),[pub.id]);
   assert.equal(list.headers['Cache-Control'],'no-store');
+  const browse=await call({kind:'phd'});
+  assert.equal(browse.headers['Vercel-CDN-Cache-Control'],'public, s-maxage=60, stale-while-revalidate=30');
+  assert.match(browse.headers.ETag,/^"[a-f0-9]{64}"$/);
+  assert.equal((await call({kind:'phd'},'GET',{'if-none-match':browse.headers.ETag})).status,304);
   const detail=(await call({id:pub.id})).body.item;
   assert.equal(detail.pdf_url,base.source_url);
   assert.equal(detail.official_url,null);
