@@ -29,7 +29,7 @@ try{
  const reader=await browser.newPage({viewport:{width:390,height:840}});
  await reader.goto(server.url+'/notifications?q=glaciology');await reader.getByRole('link',{name:'Isolated doctoral fellowship'}).click();
  assert.match(await reader.locator('h1').innerText(),/doctoral fellowship/);
- const url=await reader.getByRole('link',{name:'Official notification PDF'}).getAttribute('href');
+ const url=await reader.getByRole('link',{name:'Read the notification PDF'}).getAttribute('href');
  assert.equal((await reader.request.get(server.url+url)).status(),200);
  await reader.goto(server.url);assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await studio.getByRole('checkbox',{name:'Select Isolated doctoral fellowship'}).check();

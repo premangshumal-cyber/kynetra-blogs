@@ -117,3 +117,5 @@ body.reference-studio{min-height:100vh;display:flex;flex-direction:column;font:1
 .reference-studio #page-revisions button{margin:4px}
 .reference-studio .dock{flex-wrap:wrap}
 @media(max-width:760px){.reference-studio .ed{display:block}.reference-studio #notice-form .dock{position:static}.reference-studio .work :is(input,textarea,select){min-width:0;max-width:100%}.reference-studio .work .top{flex-wrap:wrap}}
+
+.reference-studio #search-output{overflow-wrap:anywhere}

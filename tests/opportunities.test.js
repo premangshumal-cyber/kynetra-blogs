@@ -43,7 +43,7 @@ test('public portal, notification lifecycle, roles, atomic bulk operations and d
   await assert.rejects(save({...base,kind:'state',region:''}),{httpStatus:400});
   const home=await fetch(url);assert.equal(home.status,200,await home.clone().text());
   assert.ok((await home.text()).includes(seoTitle.replaceAll('&','&amp;')));assert.match(home.headers.get('vercel-cdn-cache-control'),/s-maxage/);
-  const detail=await fetch(url+'/notification/'+pub.id);assert.equal(detail.status,200);assert.match(await detail.text(),/Official notification PDF/);
+  const detail=await fetch(url+'/notification/'+pub.id);assert.equal(detail.status,200);assert.match(await detail.text(),/Read the notification PDF/);
   const sitemap=await (await fetch(url+'/sitemap.xml')).text();assert.ok(sitemap.includes(pub.id));assert.ok(!sitemap.includes(future.id));
   const first=await save({...base,title:'One multiple edit'});
   const second=await save({...base,title:'Two multiple edit'});

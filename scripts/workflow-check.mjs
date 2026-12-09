@@ -27,9 +27,12 @@ try{
  await fill('[name=reference]','ENV-123');await click('#check-match');await studio.getByText(/No matching title/).waitFor();
  await click('#notice-draft');await studio.getByText('Notification saved.',{exact:true}).first().waitFor();
  await go('/');assert.equal(await reader.getByText('Research position in ecology').count(),0);
- await click('.notice-title');await fill('#notice-form [name=title]','Doctoral position in ecology');
+ await click('.notice-title');await fill('#notice-form [name=title]','Doctoral position in ecology and assessment of Indian river corridors and floodplains');
+ await fill('#notice-form [name=closes]',new Date(Date.now()+86400000).toISOString().slice(0,10));
  await studio.locator('#notice-verified').check();await click('#notice-publish');await studio.getByText('Notification published or scheduled.',{exact:true}).first().waitFor();
- await go('/');await reader.getByRole('link',{name:/Doctoral position in ecology/}).click();await reader.getByText('ENV-123').waitFor();
+ await go('/');await reader.locator('.soon a').waitFor();
+ for(const width of [320,360,390]){await reader.setViewportSize({width,height:780});assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Deadline links at '+width)}
+ await reader.locator('.list .row').first().click();await reader.getByText('ENV-123').waitFor();
  await enter('ads');await click('#newad');await fill('#ad-title','Isolated banner');await fill('#ad-url','https://example.org/');
  await studio.locator('#ad-slot').selectOption('header');await studio.locator('#ad-enabled').check();await click('#savead');await until('Campaign saved');
  await go('/');await reader.getByText('Isolated banner').waitFor();
@@ -46,6 +49,9 @@ try{
  await click('#publish-page');await until('Page published');await go('/privacy');await reader.getByText('First version <script>ignored</script>').waitFor();
  await studio.locator('#page-revisions button').last().click();assert.equal(await studio.locator('#page-heading').inputValue(),'Privacy policy');
  await enter('seo');await studio.locator('#seo-summary strong').first().waitFor();assert.equal(await studio.locator('#seo-summary strong').nth(1).innerText(),'1');
+ await studio.locator('#search-file').setInputFiles({name:'Queries.csv',mimeType:'text/csv',buffer:Buffer.from('Top queries,Clicks,Impressions,CTR,Position\n"river, ecology",3,20,15%,2.5')});
+ await studio.getByText('15.00%',{exact:true}).waitFor();
+ await click('#search-clear');assert.equal(await studio.locator('#search-output').innerText(),'');
  const {makeSnapshot}=await import('../lib/web-recovery.js');const snap=await makeSnapshot(server.db.query);
  assert.equal(snap.tables.opportunities.length,1);assert.equal(snap.tables.editorial_pages.length,1);assert.equal(snap.tables.campaigns.length,1);assert.ok(!snap.tables.enquiries);
  for(const path of ['/','/contact','/search','/archive/','/privacy','/categories','/unavailable']){

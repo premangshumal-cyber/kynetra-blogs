@@ -1,3 +1,4 @@
+import {searchData} from './search-data.js';
 const $=id=>document.getElementById(id);
 function el(tag,value){const node=document.createElement(tag);node.textContent=value;return node}
 function link(label,href){const node=el('a',label);node.href=href;node.target='_blank';node.rel='noopener';return node}
@@ -74,5 +75,20 @@ export function desk({guard,status,button,call}){
   }
  }
  $('seo-refresh').onclick=guard(seo);
+ const clear=()=>{$('search-file').value='';$('search-output').replaceChildren()};
+ $('search-clear').onclick=clear;
+ $('search-file').onchange=guard(async()=>{
+  const file=$('search-file').files[0];clear();
+  if(!file)return;
+  if(file.size>4*1024*1024)throw Error('Choose an export under 4 MiB.');
+  const r=searchData(await file.text()),panel=$('search-output');
+  panel.append(el('h3',file.name+' · '+r.items.length+' rows'),el('p','Totals for exported rows only. Omitted queries and rounding can change the result.'));
+  const totals=el('div','');totals.className='metrics';
+  for(const [label,v] of [['Clicks',r.total],['Impressions',r.views],['CTR',r.ctr],['Weighted position',r.position]]){
+   const node=el('div','');node.className='metric';node.append(el('strong',v),label);totals.append(node);
+  }
+  panel.append(totals,el('h3','Top rows by clicks'));
+  for(const row of r.items.slice(0,10))panel.append(el('p',row.label+' · '+row.clicks+' clicks · '+row.impressions+' impressions · Position '+(row.position||'—')));
+ });
  return {pages,inbox,seo};
 }

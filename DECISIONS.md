@@ -1,5 +1,11 @@
 # Decisions
 
+## 10 December 2026
+
+Keep the public site, web Studio and shared Core on the existing deployment. Reuse the portal shell for public information and error pages. Keep legacy data recoverable without exposing an article workflow. Limit indexing to populated destinations. Preserve user-edited metadata and separate application links from PDF links. Keep private enquiries outside publishing restores. Keep Search Console exports in the administrator’s browser. Verify long real-world deadlines on narrow screens.
+
+## Historical decisions
+
 Active development covers Kynetra Academic & Careers, browser-based Kynetra Studio and Kynetra Core. Earlier release records below describe their original scope.
 - Private Blob JSON state, conditional writes, size cap and public filtering. Small-site MVP, not scalable database.
 - Owner configures administrator token directly in Vercel; fails closed if unset.

@@ -1,38 +1,24 @@
-# Kynetra Academic & Careers guide for authors and administrators
+# Kynetra Studio
 
-## Open Studio
-
-Open https://kynetra.in/studio in a browser. Sign in with a named account or the owner credential.
-
-## Write, import and publish
-
-1. Select **New article**. Type the title and body or select **Import Word** and choose a DOCX. Imported headings, tables, images and scientific text remain editable. Read the import report and inspect the rendered result.
-2. Under **Publication details**, set the section, summary, author, descriptive image text, URL, tags and search metadata. **Keep private Word source** retains the original when selected before import. Attach an original-layout PDF exported from Word when the source page geometry matters.
-3. Use the ribbon to apply headings and emphasis, insert a table or equation, format the selected image, or edit rows and columns. The View ribbon offers desktop, tablet and mobile preview widths.
-4. Choose **Save draft**, **Publish** or set a date and choose **Schedule**. Publication times entered in the local timezone are stored in UTC. An article becomes public on the first reader request after the scheduled time.
-5. Check the actual public article URL. Use **Save draft** to withdraw it, **Archive** to remove it from active circulation, or **Move to trash** for recoverable removal. Reopen a trashed article and save it as a draft to recover it. Permanent deletion requires a second confirmation.
-6. On PostgreSQL, **History** restores a chosen earlier revision into a draft. **Duplicate** creates an independent local copy with a new URL. Set a different slug before publishing it.
-
-## Local work and conflicts
-
-Open **Local drafts** to resume editing on your own device. Drafts and extracted media use IndexedDB and depend on available browser storage. Clearing site data removes them. Interrupted document imports can restart from the retained source job. During cloud transfer, **Pause upload** preserves acknowledged parts for large objects. Save again to resume. The source must still be available in the same browser profile. If cloud content changed, Studio retains your local edit. Duplicate it to compare and merge deliberately. Ctrl+S saves and Ctrl+K opens the command palette. Local drafts are accessible to the device's unlocked OS user.
-
-## Advertising
-
-Open **Advertisements**, choose **New campaign**, enter the title and HTTPS destination and select a placement. A raster banner is optional. Choose local start and expiry times, enable the campaign and save it. Open a matching public page and check the placement at mobile and desktop widths. Disable the campaign and reload the public page to verify removal. Use internal promotions for a personal Hobby site. AdSense, Ad Manager and revenue imports require further integration and verified commercial hosting.
-
-## Database-backed administration
-
-Administrators can create author, editor and administrator accounts in **Users**, change roles, disable or re-enable access and revoke named sessions. **Website designer** controls site accent, paper colour, article typography, width, homepage sections and article contents. Save drafts separately from publishing. Previous published themes can be loaded, reviewed and published again. Use **Analytics** to select a date range and export observed views, visible ad impressions and clicks. Enable counting explicitly in Website designer. Counts use UTC days and carry stable record IDs. Automated traffic can affect these totals.
-
-## Backup and recovery
-
-**Backups → Download content backup** exports saved articles and campaigns. Verification checks the digest before exposing selective recovery. Recovering a record opens an independent local draft, so you can review its slug and attachments. Separately stored media, named accounts, appearance history and revisions require a full backup. The scripts and administrator procedure are in DEPLOYMENT.md.
+Open [Studio](https://kynetra.in/studio) in a browser and sign in with a named account or the owner credential. Use **Lock** before leaving a shared computer. The overview lists notices needing attention, recent edits and application deadlines. Press Ctrl+K or Command+K to navigate.
 
 ## Publish a notification
 
-Open **Notifications** and choose **New notification**. Select PhD, project, central recruitment or state/UT recruitment. Add the official URL or PDF and write a description. Studio indexes up to 200,000 characters of selectable PDF text. An image-only or password-protected document can be attached with a manually entered description. Use the taxonomy controls to create subjects, institutions, qualifications and categories, then select the applicable terms.
+1. Choose **New notification**, enter the title and choose the opportunity type. For state recruitment, select the state or union territory.
+2. Choose relevant subjects and the recruiting institution. Manage these, qualifications and other categories under **Subjects**.
+3. Enter the dates and include any earlier cut-off time in the description. Include the official advertisement number, eligibility, fee, pay or funding, place, selection method and application steps where available.
+4. Link the official source or upload a genuine PDF up to 200 MiB. Studio can index up to 200,000 extracted characters. Check the source manually for scanned documents and verify all dates. Add the application page separately. Use the amendment field for a correction or extension.
+5. Check for duplicates. Shared institutional pages can produce legitimate matches. Compare the reference and role before deciding.
+6. Review the search and social previews. Leave the optional title and description empty for automatic text. A new draft gets its permanent identifier when saved. Only describe a single vacancy as such when the employer confirms all the necessary facts.
+7. Choose **Save draft**, or verify against the official source and **Publish**. A future publication time schedules release in India time. Authors can edit their own drafts. Publication requires an editor or administrator.
 
-Save as a draft, or choose **Publish**. A future publication time schedules the notice. All notification times use India time. Applications stay open through the closing date and then move automatically to the public archive. Select the checkboxes beside notifications to update application dates, publish now, archive or move several notices to drafts together. Leave a date blank to keep its existing value. For file-based imports, download the JSON template or export a results page, edit it and re-import. A stale revision rejects the entire batch. Authors can save their own drafts, editors can publish, and administrators can delete.
+An expired listing remains accessible through its original link. Applications move to the archive after the closing day in India. A time stated in an official document takes priority. For a cancellation, update the summary and close the notice.
 
-**Backups and recovery** creates private logical database snapshots and restores one in a transaction. Restore also saves the current database, revokes named sessions and keeps the environment’s cutover marker. Uploaded media remain in their original private object store. **Analytics → Check system health** displays database latency, record counts and scheduled publication count.
+## Day-to-day administration
+
+- **Notifications** supports status and category filters, title and institution search, duplication and selected-record date or status changes. CSV and JSON uploads from the list import drafts. The separate bulk-edit tool uses record IDs and revisions to protect existing edits. Review the proposed states before accepting.
+- **Advertisements** creates campaigns with a destination, placement, optional raster banner and schedule. Enable a campaign and check the public page. Disable it when finished. Counts begin only when enabled under Website designer.
+- **Supporting pages** has eight fixed page slots. Use blank lines for paragraphs and start a heading with `## `. Preview text, save a draft or publish. Restore an earlier revision into the editor and publish after review. The Contact page has an optional public email field.
+- **Contact inbox** contains messages sent through the public form. Resolve or reopen an enquiry, or open a reply in the device’s mail application. Sending a reply is a separate action in that application. Deletion is permanent. Follow the approved retention policy and minimise personal information.
+- **Search visibility** summarises the sitemap, duplicate metadata and missing details. Aggregate notice views differ from Google clicks. To review a Search Console Performance export, upload its individual English CSV file. Data remains in the tab. The displayed totals cover exported rows only. Use the verified property for complete totals, crawl diagnostics and indexing.
+- **Users** manages named access, roles and session revocation. **Backups** creates a private database snapshot. Restore takes a recovery snapshot first, replaces publishing records and revokes named sessions. Media remains in private storage. Contact messages stay separate from publishing backups and restores.
