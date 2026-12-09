@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import {build} from 'esbuild';
 await mkdir('public/fonts',{recursive:true});
 for(const file of ['site.js','style.css','studio.html','studio-ui.css','brand.svg','social-card.png','robots.txt'])await copyFile(file,'public/'+file);
+await import('./brand-assets.mjs');
 await copyFile('public-404.html','public/404.html');
 for(const [pkg,weight,out]of [['spectral',600,'spectral'],['work-sans',400,'work']]){
  await copyFile('node_modules/@fontsource/'+pkg+'/files/'+pkg+'-latin-'+weight+'-normal.woff2','public/fonts/'+out+'.woff2');

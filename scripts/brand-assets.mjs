@@ -1,0 +1,16 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {createCanvas,loadImage} from '@napi-rs/canvas';
+const svg=await readFile(new URL('../brand.svg',import.meta.url));
+const logo=await loadImage(svg);
+await writeFile('public/favicon.svg',svg);
+const icon=async(size,name)=>{const canvas=createCanvas(size,size),ctx=canvas.getContext('2d');ctx.drawImage(logo,0,0,size,size);const png=canvas.toBuffer('image/png');await writeFile('public/'+name,png);return png};
+const png32=await icon(32,'favicon-32.png');
+const ico=Buffer.alloc(22);ico.writeUInt16LE(1,2);ico.writeUInt16LE(1,4);ico[6]=32;ico[7]=32;ico.writeUInt16LE(1,10);ico.writeUInt16LE(32,12);ico.writeUInt32LE(png32.length,14);ico.writeUInt32LE(22,18);await writeFile('public/favicon.ico',Buffer.concat([ico,png32]));
+for(const [size,name] of [[180,'apple-touch-icon.png'],[192,'icon-192.png'],[512,'icon-512.png']])await icon(size,name);
+const card=createCanvas(1200,630),c=card.getContext('2d');
+c.fillStyle='#f2f4f7';c.fillRect(0,0,1200,630);c.fillStyle='#24449a';c.fillRect(0,0,1200,12);c.drawImage(logo,74,72,104,104);
+c.fillStyle='#18212f';c.font='bold 56px sans-serif';c.fillText('Kynetra',205,141);
+c.fillStyle='#24449a';c.font='bold 48px sans-serif';c.fillText('PhD admissions, research projects',74,277);c.fillText('and government jobs in India',74,342);
+c.fillStyle='#586478';c.font='28px sans-serif';c.fillText('Academic & Careers  |  kynetra.in',74,529);
+await writeFile('public/social-card.png',card.toBuffer('image/png'));
+await writeFile('public/site.webmanifest',JSON.stringify({name:'Kynetra Academic & Careers',short_name:'Kynetra',lang:'en-IN',start_url:'/',scope:'/',display:'standalone',background_color:'#f2f4f7',theme_color:'#24449a',icons:[{src:'/icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},{src:'/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any'}]},null,2));

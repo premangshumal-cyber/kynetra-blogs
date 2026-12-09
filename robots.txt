@@ -2,4 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /studio
 Disallow: /api/
+Disallow: /draft
+Disallow: /preview
+Disallow: /*?preview=
 Sitemap: https://kynetra.in/sitemap.xml
