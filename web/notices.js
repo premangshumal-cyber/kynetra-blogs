@@ -12,7 +12,7 @@ function download(data,name){
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 export function notices({guard,status,role,navigate}){
- let active={},terms=[],page=1,loading=false,items=[];
+ let active={},terms=[],page=1,loading=false,items=[],virtualOther=false;
  const form=$('notice-form'),field=k=>form.elements.namedItem(k);
  const noticeStatus=s=>{$('notice-message').textContent=s;status(s)};
  field('kind').replaceChildren(...Object.entries(kinds).map(([v,n])=>option(v,n)));
@@ -21,22 +21,22 @@ export function notices({guard,status,role,navigate}){
  const time=v=>v?new Date(new Date(v).getTime()+330*60000).toISOString().slice(0,16):'';
  function showList(){form.hidden=true;$('notice-list-pane').hidden=false;active={};}
  function edit(n={}){
-  active=n;form.reset();$('match-result').textContent='';
-  for(const [k,v] of Object.entries({searchTitle:'title',searchDescription:'description',verified:'verified',reference:'reference',application:'application',amendment:'amendment'}))field(k).value=n.metadata?.[v]||'';
+  active=n;form.reset();virtualOther=!!n.include_others;$('match-result').textContent='';
+  for(const [k,v] of Object.entries({searchTitle:'title',searchDescription:'description',verified:'verified',reference:'reference',application:'application',amendment:'amendment',other_subjects:'other_subjects'}))field(k).value=n.metadata?.[v]||'';
   for(const k of ['title','description','source_url','opens','closes','region','extracted_text'])field(k).value=n[k]||'';
   field('kind').value=n.kind||'phd';field('state').value=n.state||'draft';field('publish_at').value=time(n.publish_at);
-  const selected=new Set((n.terms||[]).map(t=>t.id));for(const o of field('terms').options)o.selected=selected.has(Number(o.value));
+  const selected=new Set((n.terms||[]).map(t=>typeof t==='object'?t.id:t));for(const o of field('terms').options)o.selected=selected.has(Number(o.value));
   $('notice-pdf-name').textContent=n.pdf?'Official PDF attached':'';
   $('notice-delete').hidden=!n.id||role()!=='administrator';
-  field('state').disabled=role()==='author';$('notice-publish').hidden=role()==='author';$('notice-save-state').hidden=role()==='author';$('notice-duplicate').hidden=!n.id;$('notice-heading').textContent=n.id?'Edit notification':'New notification';$('notice-verified').checked=false;$('notice-list-pane').hidden=true;form.hidden=false;preview();
+  field('state').disabled=role()==='author';$('notice-publish').hidden=role()==='author';$('notice-save-state').hidden=role()==='author';$('notice-duplicate').hidden=!n.id;$('notice-heading').textContent=n.id?'Edit notification':'New notification';$('notice-verified').checked=false;$('notice-list-pane').hidden=true;form.hidden=false;drawPicks();preview();
  }
  function capture(){
   const data=Object.fromEntries(new FormData(form));
-  return {metadata:{title:data.searchTitle,description:data.searchDescription,reference:data.reference,application:data.application,amendment:data.amendment,verified:data.verified},id:active.id,revision:active.revision||0,title:data.title,description:data.description,kind:data.kind,region:data.region,opens:data.opens,closes:data.closes,source_url:data.source_url,state:field('state').value,publish_at:data.publish_at?new Date(data.publish_at+':00+05:30').toISOString():null,terms:[...field('terms').selectedOptions].map(o=>Number(o.value)),pdf:active.pdf||'',extracted_text:data.extracted_text};
+  return {metadata:{title:data.searchTitle,description:data.searchDescription,reference:data.reference,application:data.application,amendment:data.amendment,verified:data.verified,other_subjects:data.other_subjects},id:active.id,revision:active.revision||0,title:data.title,description:data.description,kind:data.kind,region:data.region,opens:data.opens,closes:data.closes,source_url:data.source_url,state:field('state').value,publish_at:data.publish_at?new Date(data.publish_at+':00+05:30').toISOString():null,terms:[...field('terms').selectedOptions].map(o=>Number(o.value)),include_others:virtualOther||!!data.other_subjects?.trim(),pdf:active.pdf||'',extracted_text:data.extracted_text};
  }
  function preview(){
   const p=$('notice-preview'),list=$('notice-checklist'),title=field('title').value,kind=field('kind').value,region=field('region').value,closes=field('closes').value,opens=field('opens').value;
-  const selected=[...field('terms').selectedOptions].map(o=>terms.find(t=>t.id===Number(o.value))).filter(Boolean),org=selected.filter(t=>t.kind==='institution').map(t=>t.name).join(', '),subs=selected.filter(t=>t.kind==='subject').map(t=>t.name);
+  const selected=[...field('terms').selectedOptions].map(o=>terms.find(t=>t.id===Number(o.value))).filter(Boolean),org=selected.filter(t=>t.kind==='institution').map(t=>t.name).join(', '),subs=selected.filter(t=>t.kind==='subject').map(t=>t.name);if((virtualOther||field('other_subjects').value.trim())&&!subs.includes('Others'))subs.push('Others');
   $('notice-org').value=org; p.replaceChildren();
   const add=(cls,text)=>{const d=document.createElement('div');d.className=cls;d.textContent=text;p.append(d)};
   add('t',title||'Notification title');add('o',org||'Institute or organisation');add('m',[region||'All India',...subs].join(' · '));add('d',closes?'Last date '+closes:'No last date yet');
@@ -63,11 +63,37 @@ export function notices({guard,status,role,navigate}){
   for(const t of terms.filter(t=>t.kind==='subject').sort((a,b)=>(a.name==='Others')-(b.name==='Others')||a.name.localeCompare(b.name))){const tr=body.insertRow();tr.insertCell().textContent=t.name;const cell=tr.insertCell(),b=document.createElement('button');b.type='button';b.textContent='Edit';b.onclick=()=>{$('term-kind').value=t.kind;termOptions();$('term-id').value=t.id;$('term-name').value=t.name;$('term-name').focus()};cell.append(b)}
   table.append(body);if(body.rows.length)el.append(table);else el.textContent='No subjects yet. Add a subject above.';
  }
+ function drawPicks(){
+  const options=[...field('terms').options],byId=new Map(options.map(o=>[Number(o.value),o]));
+  const available=terms.filter(t=>t.kind==='subject').sort((a,b)=>(a.name==='Others')-(b.name==='Others')||a.name.localeCompare(b.name));
+  if(!available.some(t=>t.name==='Others'))available.push({id:null,name:'Others',kind:'subject'});
+  const render=(id,list,searchId)=>{
+   const target=$(id),search=$(searchId).value.trim().toLowerCase();target.replaceChildren();
+   for(const t of list){
+    if(search&&!t.name.toLowerCase().includes(search))continue;
+    const label=document.createElement('label'),check=document.createElement('input'),name=document.createElement('span');
+    check.type='checkbox';check.checked=t.id===null?virtualOther:!!byId.get(t.id)?.selected;
+    if(t.kind==='subject'&&t.name==='Others'&&field('other_subjects').value.trim())check.checked=true;
+    name.textContent=t.kind==='subject'?t.name:t.kind+' · '+t.name;
+    check.onchange=()=>{if(t.id===null)virtualOther=check.checked;else if(byId.has(t.id))byId.get(t.id).selected=check.checked;if(t.name==='Others'&&!check.checked&&field('other_subjects').value.trim()){check.checked=true;virtualOther=t.id===null;if(t.id!==null)byId.get(t.id).selected=true;}updatePickCount();preview()};
+    label.append(check,name);target.append(label);
+   }
+   if(!target.childElementCount)target.textContent='No matching terms.';
+  };
+  render('subject-picks',available,'subject-pick-search');render('other-picks',terms.filter(t=>t.kind!=='subject'),'other-pick-search');updatePickCount();
+ }
+ function updatePickCount(){
+  const selected=terms.filter(t=>t.kind==='subject'&&[...field('terms').selectedOptions].some(o=>Number(o.value)===t.id));
+  const extra=(virtualOther||field('other_subjects').value.trim())&&!selected.some(t=>t.name==='Others');
+  $('subject-pick-count').textContent=(selected.length+(extra?1:0))+' subjects selected';
+ }
+ $('subject-pick-search').oninput=drawPicks;$('other-pick-search').oninput=drawPicks;
+ field('other_subjects').addEventListener('input',()=>{drawPicks();preview()});
  function termOptions(){
   const picked=new Set([...field('terms').selectedOptions].map(o=>o.value));
   field('terms').replaceChildren(...terms.map(t=>option(t.id,t.kind+' · '+t.name)));
   for(const o of field('terms').options)o.selected=picked.has(o.value);
-  $('term-id').replaceChildren(option('','New term'),...terms.filter(t=>t.kind===$('term-kind').value).map(t=>option(t.id,t.name)));drawSubjects();if(!form.hidden)preview();
+  $('term-id').replaceChildren(option('','New term'),...terms.filter(t=>t.kind===$('term-kind').value).map(t=>option(t.id,t.name)));drawSubjects();drawPicks();if(!form.hidden)preview();
  }
  async function refresh(){
   const result=await request('list',{q:$('notice-filter').value,status:$('notice-status-filter').value,kind:$('notice-kind-filter').value,omit_deleted:true,page});
@@ -161,7 +187,7 @@ export function notices({guard,status,role,navigate}){
   const file=ev.target.files[0];if(!file)return;ev.target.value='';if(file.size>3*1024*1024)throw Error('Choose a file up to 3 MiB.');
   let items=[];if(file.name.toLowerCase().endsWith('.json')){items=JSON.parse(await file.text());if(!Array.isArray(items))throw Error('Expected a JSON array.');items=items.map(n=>({...n,id:undefined,revision:0,state:'draft',publish_at:null}))}else{
    const rows=csvRows(await file.text());
-   const keys=(rows.shift()||[]).map(v=>v.trim().toLowerCase().replace(/^\uFEFF/,''));for(const values of rows){const m=Object.fromEntries(keys.map((k,i)=>[k,(values[i]||'').trim()]));if(!m.title)continue;const category=(m.kind||m.category||'').toLowerCase();const kind=/project|research/.test(category)?'project':/central/.test(category)?'central':/state/.test(category)?'state':'phd';const names=(m.subjects||'').split(/[;|]/).map(s=>s.trim().toLowerCase());const org=(m.organisation||m.organization||m.org||'').toLowerCase();items.push({title:m.title,kind,region:m.state==='All India'?'':m.state||m.region||'',opens:m.open||m.opens||null,closes:m.close||m.closes||m['last date']||null,description:m.description||m.summary||'',source_url:m.pdf||m['pdf url']||m.url||m.website||'',state:'draft',terms:terms.filter(t=>(t.kind==='subject'&&names.includes(t.name.toLowerCase()))||(t.kind==='institution'&&t.name.toLowerCase()===org)).map(t=>t.id)})}
+   const keys=(rows.shift()||[]).map(v=>v.trim().toLowerCase().replace(/^\uFEFF/,''));for(const values of rows){const m=Object.fromEntries(keys.map((k,i)=>[k,(values[i]||'').trim()]));if(!m.title)continue;const category=(m.kind||m.category||'').toLowerCase();const kind=/project|research/.test(category)?'project':/central/.test(category)?'central':/state/.test(category)?'state':'phd';const rawNames=(m.subjects||'').split(/[;|]/).map(s=>s.trim()).filter(Boolean),names=rawNames.map(s=>s.toLowerCase()),unknown=rawNames.filter(s=>!terms.some(t=>t.kind==='subject'&&t.name.toLowerCase()===s.toLowerCase()));const org=(m.organisation||m.organization||m.org||'').toLowerCase();items.push({title:m.title,kind,region:m.state==='All India'?'':m.state||m.region||'',opens:m.open||m.opens||null,closes:m.close||m.closes||m['last date']||null,description:m.description||m.summary||'',source_url:m.pdf||m['pdf url']||m.url||m.website||'',state:'draft',include_others:unknown.length>0,metadata:{other_subjects:unknown.join(', ').slice(0,1000)},terms:terms.filter(t=>(t.kind==='subject'&&names.includes(t.name.toLowerCase()))||(t.kind==='institution'&&t.name.toLowerCase()===org)).map(t=>t.id)})}
   }
   if(!items.length||items.length>100)throw Error('Import between 1 and 100 records.');if(!confirm('Import '+items.length+' notifications as drafts?'))return;const {saved}=await request('bulk',{items});await refresh();noticeStatus(saved.length+' drafts imported.');
  });

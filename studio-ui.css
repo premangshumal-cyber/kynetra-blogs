@@ -119,3 +119,6 @@ body.reference-studio{min-height:100vh;display:flex;flex-direction:column;font:1
 @media(max-width:760px){.reference-studio .ed{display:block}.reference-studio #notice-form .dock{position:static}.reference-studio .work :is(input,textarea,select){min-width:0;max-width:100%}.reference-studio .work .top{flex-wrap:wrap}}
 
 .reference-studio #search-output{overflow-wrap:anywhere}
+
+/* Multi-subject notice editor */
+.taxonomy-picker{display:grid;gap:7px;margin:12px 0}.taxonomy-picker>label{font-weight:600}.taxonomy-picker .h{margin:0}.tax-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:8px;border:1px solid var(--line,#d6dce5);border-radius:5px;max-height:260px;overflow:auto}.tax-picks label{display:flex!important;align-items:center;gap:9px;margin:0!important;padding:7px;min-height:40px;border-radius:4px;overflow-wrap:anywhere;cursor:pointer;font-weight:400}.tax-picks label:hover{background:rgba(100,120,160,.09)}.tax-picks input[type=checkbox]{width:18px!important;height:18px!important;flex:none;margin:0!important;accent-color:#24449a}.tax-picks label:has(input:checked){background:rgba(36,68,154,.1)}.taxonomy-picker select[hidden]{display:none!important}@media(max-width:600px){.tax-picks{grid-template-columns:1fr}.tax-picks label{min-height:44px}}
