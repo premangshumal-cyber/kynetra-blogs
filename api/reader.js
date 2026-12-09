@@ -1,4 +1,5 @@
 import {portal} from '../lib/portal.js';
+import {isPortal,sitemap} from '../lib/seo.js';
 import {visible} from '../lib/opportunities.js';
 import {withDatabase} from '../lib/active-storage.js';
 import {policyPage,validPage} from '../lib/editorial.js';
@@ -13,8 +14,10 @@ export function readerHandler({db=database(),read=readLegacy}={}){
   if(!['GET','HEAD'].includes(req.method))return res.status(405).end();
   try{
    if(req.query.article){res.setHeader('Location','/article/'+encodeURIComponent(req.query.article));return res.status(308).end()}
-   const route='/'+String(req.query.route||'').replace(/^\/+/,''),slug=route.startsWith('/article/')?decodeURIComponent(route.slice(9)):null;
-   if(db&&(route==='/'||route==='/notifications'||route==='/archive'||route.startsWith('/notification/'))){
+   const route=('/'+String(req.query.route||'').replace(/^\/+/,'')).replace(/\/+$/,'')||'/',slug=route.startsWith('/article/')?decodeURIComponent(route.slice(9)):null;
+   if(route.startsWith('/preview')||route.startsWith('/draft')||req.query.preview){res.setHeader('X-Robots-Tag','noindex, nofollow');return res.status(404).end()}
+   if(db&&route==='/sitemap.xml'){const xml=await sitemap(db);res.setHeader('Content-Type','application/xml; charset=utf-8');res.setHeader('Cache-Control','public, max-age=60');return res.status(200).send(req.method==='HEAD'?'':xml)}
+   if(db&&isPortal(route)){
     const result=await portal(db,route,req.query);
     res.setHeader('Cache-Control','public, max-age=0, must-revalidate');
     res.setHeader('Vercel-CDN-Cache-Control',result.ttl?'public, s-maxage='+result.ttl:'no-store');

@@ -19,7 +19,7 @@ export async function testServer(){
  await pg.exec(await readFile(new URL('../db/schema.sql',import.meta.url),'utf8'));
  const db={query:pg.query.bind(pg),transaction:fn=>pg.transaction(tx=>fn(tx.query.bind(tx)))};
  const api=contentHandler({db}),reader=readerHandler({db}),secret=randomBytes(32).toString('hex');process.env.KYNETRA_ADMIN_TOKEN=secret;
- const mt={html:'text/html',js:'text/javascript',css:'text/css',svg:'image/svg+xml',woff2:'font/woff2',txt:'text/plain',pdf:'application/pdf',png:'image/png',gif:'image/gif',webp:'image/webp',jpg:'image/jpeg'};
+ const mt={html:'text/html',js:'text/javascript',css:'text/css',svg:'image/svg+xml',woff2:'font/woff2',txt:'text/plain',pdf:'application/pdf',ico:'image/x-icon',webmanifest:'application/manifest+json',png:'image/png',gif:'image/gif',webp:'image/webp',jpg:'image/jpeg'};
  const server=http.createServer(async(req,res)=>{
   try{
    const url=new URL(req.url,'http://localhost');req.query=Object.fromEntries(url.searchParams);
@@ -44,7 +44,7 @@ export async function testServer(){
     return res.status(405).end();
    }
    const path=url.pathname==='/studio'?'/studio.html':url.pathname;
-   if(/^\/(?:[\w-]+\.(?:js|css|html|txt|svg)|fonts\/[\w.-]+)$/.test(path)){
+   if(/^\/(?:[\w-]+\.(?:js|css|html|txt|svg|png|ico|webmanifest)|fonts\/[\w.-]+)$/.test(path)){
     try{const b=await readFile(join('public',path));res.setHeader('Content-Type',mt[path.split('.').at(-1)]||'application/octet-stream');return res.end(b)}catch{return res.status(404).end()}
    }
    req.query.route=url.pathname.slice(1);return await reader(req,res);
