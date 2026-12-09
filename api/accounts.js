@@ -12,9 +12,17 @@ export function accountsHandler(db=database()){
    if(action==='login')return res.json(await passwordLogin(req,res,db));
    const admin=await identity(req,db);if(admin?.role!=='administrator')throw problem(403,'Administrator access required');
    if(action==='create')await createUser(db,req.body);
-   else if(action==='disable'){
-    if(req.body.id===admin.id)throw problem(409,'Use a different administrator to disable this account.');
-    await db.transaction(async q=>{await q('UPDATE studio_users SET enabled=false WHERE id=$1',[req.body.id]);await q('DELETE FROM studio_sessions WHERE user_id=$1',[req.body.id])});
+   else if(['disable','enable','role'].includes(action)){
+    const {id,role}=req.body;
+    if(id===admin.id)throw problem(409,'Use a different administrator to change this account.');
+    if(action==='role'&&!['author','editor','administrator'].includes(role))throw problem(400,'Choose a valid role.');
+    await db.transaction(async q=>{
+     const updated=action==='role'
+      ?await q('UPDATE studio_users SET role=$1 WHERE id=$2 RETURNING id',[role,id])
+      :await q('UPDATE studio_users SET enabled=$1 WHERE id=$2 RETURNING id',[action==='enable',id]);
+     if(!updated.rows.length)throw problem(404,'Account unavailable.');
+     await q('DELETE FROM studio_sessions WHERE user_id=$1',[id]);
+    });
    }else if(action!=='list')throw problem(400,'Unknown account action');
    return res.json((await db.query('SELECT id,username,role,enabled FROM studio_users ORDER BY username')).rows);
   }catch(e){return res.status(e.httpStatus||500).json({error:e.httpStatus?e.message:'Account operation unavailable.'})}

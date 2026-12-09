@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
+import {saveNotice,editSelected,getNotice} from '../lib/opportunities.js';
 import postgres from 'postgres';
 import {migrateIntoEmpty,mutate,snapshot} from '../lib/repository.js';
 import {saveDesign,readDesign} from '../lib/preferences.js';
@@ -34,6 +35,10 @@ test('PostgreSQL wire driver preserves JSON objects in migration, draft saves, r
    assert.equal((await snapshot(query)).ads[0].title,'Updated');
    await saveDesign(db,0,{width:850},true);
    assert.equal((await readDesign(query)).live.width,850);
+   const admin={role:'administrator',id:null};
+   const item=await saveNotice(query,{title:'Field assistant',description:'Research',kind:'project',source_url:'https://example.edu'},admin);
+   await editSelected(query,[item],{state:'published',closes:'2099-10-15'},admin);
+   assert.equal((await getNotice(query,item.id)).closes,'2099-10-15');
    throw rollback;
   }),error=>error===rollback);
  }finally{await sql.end()}

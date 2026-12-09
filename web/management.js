@@ -23,7 +23,20 @@ export function management({guard,status,button,download,enter}){
   $('report-summary').textContent=report.length?report.reduce((s,r)=>s+(['view','notification'].includes(r.kind)?r.count:0),0)+' article and notification views in this period.':'No recorded activity for this period.';
  });
  $('report-export').onclick=()=>download('kynetra-activity.csv',['UTC date,Event,Record,Count',...report.map(r=>[r.day,r.kind,r.target,r.count].map(v=>'"'+String(v).replaceAll('"','""')+'"').join(','))].join('\n'),'text/csv');
- async function showUsers(list){users=list;$('user-list').replaceChildren(...users.map(u=>{const div=document.createElement('div');div.className='record';div.append(u.username+' · '+u.role);if(u.enabled)div.append(button('Disable',async()=>{if(confirm('Disable this account and revoke its sessions?'))await showUsers(await request('accounts',{action:'disable',id:u.id}))}));else div.append('Disabled');return div}))}
+ function showUsers(list){
+  users=list;
+  $('user-list').replaceChildren(...users.map(u=>{
+   const div=document.createElement('div'),select=document.createElement('select');
+   div.className='record controls';select.setAttribute('aria-label','Role for '+u.username);
+   for(const role of ['author','editor','administrator'])select.add(new Option(role,role,false,u.role===role));
+   const change=async(action,question)=>{
+    if(confirm(question))showUsers(await request('accounts',{action,id:u.id,role:select.value}));
+   };
+   div.append(u.username,select,button('Save role',()=>change('role','Change the role for '+u.username+' and revoke their sessions?')),
+    button(u.enabled?'Disable':'Enable',()=>change(u.enabled?'disable':'enable',(u.enabled?'Disable ':'Enable ')+u.username+'?')));
+   return div;
+  }));
+ }
  $('load-users').onclick=guard(async()=>showUsers(await request('accounts',{action:'list'})));
  $('add-user').onsubmit=guard(async e=>{e.preventDefault();const list=await request('accounts',{action:'create',username:$('new-username').value,password:$('new-password').value,role:$('new-role').value});$('new-password').value='';await showUsers(list);status('Account created')});
  $('password-login').onsubmit=guard(async e=>{e.preventDefault();await request('accounts',{action:'login',username:$('username').value,password:$('password').value});$('password').value='';await enter(true);status('Signed in')});
