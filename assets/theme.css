@@ -9,7 +9,7 @@
 --sans:"Source Sans 3",KynetraSans,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 --serif:"Source Serif 4",KynetraSerif,Georgia,serif;
 --shadow:0 1px 2px rgba(15,31,92,.06),0 6px 20px rgba(15,31,92,.07);
---portal-max:1360px;--gutter:clamp(16px,2.4vw,32px);
+--portal-max:1920px;--gutter:clamp(16px,1.8vw,32px);
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0f20;--surface:#131a31;--ink:#e8ecf8;--mute:#9aa5c4;--line:#252f52;--brand:#8fa9ff;--brand-ink:#0a0f20;--tint:#1a2550;--amber:#f5c26b;--amber-bg:#3a2b10;--red:#ff9aa2;--red-bg:#3d1a1f;--ok:#7fdcb4;--ok-bg:#12301f;--shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.3)}}
 :root[data-theme="dark"]{--bg:#0a0f20;--surface:#131a31;--ink:#e8ecf8;--mute:#9aa5c4;--line:#252f52;--brand:#8fa9ff;--brand-ink:#0a0f20;--tint:#1a2550;--amber:#f5c26b;--amber-bg:#3a2b10;--red:#ff9aa2;--red-bg:#3d1a1f;--ok:#7fdcb4;--ok-bg:#12301f;--shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.3)}
@@ -42,7 +42,7 @@ header.site nav a[aria-current]{background:var(--tint);color:var(--brand);font-w
 .hero .wrap{position:relative}
 .hero h1{font:600 clamp(24px,2.5vw,34px)/1.15 var(--serif);margin:0 0 4px;max-width:none;letter-spacing:-.01em}
 .hero-sub{margin:0 0 14px;font-size:16.5px;color:#d5defc;max-width:56ch}
-.searchbar{background:var(--surface);border-radius:14px;padding:8px;box-shadow:0 12px 40px rgba(5,12,50,.35);max-width:1080px}
+.searchbar{background:var(--surface);border-radius:14px;padding:8px;box-shadow:0 12px 40px rgba(5,12,50,.35);max-width:100%}
 .searchbar form{display:grid;grid-template-columns:minmax(170px,210px) minmax(0,1fr) minmax(170px,210px) auto;gap:8px;margin:0}
 .searchbar select,.searchbar input{font:inherit;font-size:16px;height:44px;width:100%;min-width:0;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .searchbar input:focus,.searchbar select:focus{border-color:var(--brand);background:var(--surface)}
