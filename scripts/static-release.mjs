@@ -1,0 +1,115 @@
+import {mkdir,readFile,writeFile,readdir,rename,mkdtemp} from 'node:fs/promises';
+import {join,dirname,resolve} from 'node:path';
+import {createHash} from 'node:crypto';
+import {build} from 'esbuild';
+import {portal,listingContext} from '../lib/portal.js';
+import {sitemap,isPortal,origin,categories,noticePath,categoryPath,subjects} from '../lib/seo.js';
+import {support,feed} from '../lib/support.js';
+import {visible} from '../lib/opportunities.js';
+import {searchPage} from '../lib/static-search.js';
+import {normalizeSearch} from '../lib/search-vocabulary.js';
+import {regions} from '../lib/academic.js';
+import {examGroups} from '../lib/eligibility.js';
+import {database} from '../lib/database.js';
+import {pathToFileURL} from 'node:url';
+
+const hash=b=>createHash('sha256').update(b).digest('hex');
+const norm=value=>' '+normalizeSearch(value)+' ';
+const allowedMedia=/^[a-f0-9]{64}\.(pdf|png|jpg|webp|gif)$/;
+export async function createRelease(db,out,{getMedia,includeEmptyFacets=true}={}){
+ // The caller supplies a repeatable-read snapshot. Cache identical SQL only for this build.
+ const queries=new Map();
+ const snapshot={query(sql,params=[]){
+  const key=JSON.stringify([sql,params]);
+  if(!queries.has(key))queries.set(key,db.query(sql,params));
+  return queries.get(key);
+ }};
+ const root=await mkdtemp(resolve(dirname(out),'release-'));
+ const files={},media=new Set(),redirects={};
+ async function put(path,data){
+  if(!/^[a-zA-Z0-9_./%-]+$/.test(path)||path.includes('..')||path.startsWith('/'))throw Error('Unsafe release path');
+  const bytes=Buffer.from(data);
+  if(bytes.length>25*1024*1024)throw Error('Pages file limit exceeded: '+path);
+  if(Object.keys(files).length>=19000)throw Error('Pages file budget exceeded');
+  await mkdir(join(root,dirname(path)),{recursive:true});
+  await writeFile(join(root,path),bytes);files[path]=hash(bytes);
+ }
+ const xml=await sitemap(snapshot);
+ await put('sitemap.xml',xml);await put('feed.xml',await feed(snapshot));
+ const routes=new Set(['/','/notifications','/archive','/search',...Object.keys(categories).map(k=>categoryPath(k))]);
+ for(const match of xml.matchAll(/<loc>([^<]+)<\/loc>/g)){
+  const u=new URL(match[1].replaceAll('&amp;','&'));
+  if(u.origin!==origin||u.search)throw Error('Unexpected sitemap URL');
+  routes.add(u.pathname);
+ }
+ const ctx=await listingContext(snapshot);
+ if(includeEmptyFacets){
+  const names=new Set([...subjects,...ctx.terms.filter(t=>t.kind==='subject').map(t=>t.name)]);
+  for(const kind of ['phd','project'])for(const name of names)routes.add(categoryPath(kind,name));
+  for(const region of regions)routes.add(categoryPath('state',region));
+  for(const group of Object.keys(examGroups))routes.add(categoryPath('exam',group));
+ }
+ const {rows}=await snapshot.query(`SELECT o.id,o.title,o.kind,o.region,o.opens::text,o.closes::text,o.publish_at,o.state,
+  o.updated_at,o.source_url,o.pdf,o.metadata->>'application' application_url,o.metadata->>'exam_group' exam_group,
+  o.metadata->>'exam_name' exam_name,o.metadata->>'exam_stage' exam_stage,o.description,
+  o.metadata->>'research_specialisations' specialisations,o.metadata->>'reference' reference,
+  CASE WHEN EXISTS(SELECT 1 FROM verified_documents v WHERE v.id=o.pdf) THEN o.extracted_text ELSE '' END AS public_document,
+  coalesce((SELECT jsonb_agg(jsonb_build_object('kind',t.kind,'name',t.name,'id',t.id) ORDER BY t.kind,t.name)
+  FROM opportunity_links l JOIN opportunity_terms t ON t.id=l.term_id WHERE l.notice_id=o.id),'[]') terms
+  FROM opportunities o WHERE ${visible} ORDER BY o.id`);
+ const shards=new Map([['context',ctx]]);
+ for(const k of ctx.kinds){
+  const shard=rows.filter(r=>r.kind===k).map(({description,specialisations,reference,public_document,...r})=>{
+   const names=r.terms.map(t=>t.name).join(' ');
+   redirects[r.id]=noticePath(r);
+   return {...r,publish_at:new Date(r.publish_at).toISOString(),heading:norm([r.title,names].join(' ')),
+    core:norm([r.title,names,specialisations,r.exam_name,reference,r.region,r.closes].join(' ')),context:norm(description),document:norm(public_document)};
+  });
+  shards.set(k,shard);
+  await put('_data/'+k+'.json',JSON.stringify(shard));
+ }
+ await put('_data/context.json',JSON.stringify(ctx));await put('_data/notices.json',JSON.stringify(redirects));
+ for(const path of new Set([...routes].map(p=>p.replace(/\/+$/,'')||'/'))){
+  const page=!isPortal(path)?await support(snapshot,path):path.startsWith('/notice/')?await portal(snapshot,path):{body:await searchPage(path,{},key=>shards.get(key))};
+  if(!page.body)throw Error('Expected public HTML at '+path);
+  for(const match of page.body.matchAll(/(?:href|src)="\/api\/media\?id=([a-f0-9]{64}\.(?:pdf|png|jpg|webp|gif))"/g))media.add(match[1]);
+  const name=path==='/'?'index.html':path.slice(1)+'/index.html';
+  await put(name,page.body);
+ }
+ const getPublic=getMedia??(async id=>{
+  const res=await fetch(origin+'/api/media?id='+id,{redirect:'error',signal:AbortSignal.timeout(45000)});
+  if(res.status!==200)throw Error('Public media unavailable: '+id);
+  const chunks=[];let size=0;
+  for await(const chunk of res.body){size+=chunk.length;if(size>25*1024*1024)throw Error('Public media exceeds Pages file limit');chunks.push(chunk)}
+  return Buffer.concat(chunks);
+ });
+ for(const id of media){
+  if(!allowedMedia.test(id))throw Error('Invalid public media identifier');
+  const data=await getPublic(id);
+  if(hash(data)!==id.split('.')[0])throw Error('Public asset checksum mismatch');
+  await put('media/'+id,data);
+ }
+ const assetNames=['404.html','brand.svg','social-card.png','site.webmanifest','version.json','robots.txt','site.js','subject-finder.js','eligibility-client.js','style.css','assets/theme.css','assets/notice-detail.css','favicon.ico','favicon.svg','favicon-32.png','apple-touch-icon.png','icon-192.png','icon-512.png'];
+ for(const name of [...assetNames,...(await readdir('public/fonts')).map(f=>'fonts/'+f)])await put(name,await readFile('public/'+name));
+ // Static assets bypass the Worker. Query-bearing listing paths are routed through it for no-JavaScript search.
+ await put('_routes.json',JSON.stringify({version:1,include:['/*'],exclude:['/assets/*','/fonts/*','/media/*','/*.js','/*.png','/*.ico','/*.svg','/*.woff2','/feed.xml','/sitemap.xml']}));
+ const config=JSON.parse(await readFile('vercel.json','utf8'));
+ const headers=config.headers[0].headers.map(h=>'  '+h.key+': '+h.value).join('\n');
+ await put('_headers','/*\n'+headers+'\n  Cache-Control: public, max-age=0, must-revalidate\n  X-Robots-Tag: noindex, nofollow\n');
+ const worker=await build({entryPoints:['edge/worker.js'],bundle:true,format:'esm',platform:'neutral',plugins:[{name:'server-imports',setup(b){b.onResolve({filter:/^node:/},args=>({path:args.path,external:true,sideEffects:false}))}}],minify:true,write:false});
+ if(/from[\s]*["']node:/.test(worker.outputFiles[0].text))throw Error('Public Worker imports a server-only module');
+ await put('_worker.js',worker.outputFiles[0].contents);
+ const revision=hash(JSON.stringify(files));
+ await put('_release.json',JSON.stringify({revision,notices:rows.length,media:media.size,files:Object.keys(files).length+1}));
+ // A new directory is required. No operation overlays or prunes a previous good release.
+ await rename(root,out);
+ return {revision,files:Object.keys(files).length,notices:rows.length,media:media.size,uniqueQueries:queries.size};
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
+ const db=database(process.env.KYNETRA_PUBLISH_DATABASE_URL);
+ if(!db)throw Error('Missing read-only publishing connection');
+ try{const summary=await db.transaction(async query=>{
+  await query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
+  return createRelease({query},resolve(process.argv[2]||'dist'));
+ });console.log(JSON.stringify(summary));}finally{await db.close()}
+}
