@@ -29,3 +29,31 @@ test('SEO routes, HTML, schema, archives, sitemap and branding assets',async()=>
   assert.ok(noticeSchema(job,path)['@graph'].some(x=>x['@type']==='JobPosting'));assert.ok(!noticeSchema({...job,status:'archived'},path)['@graph'].some(x=>x['@type']==='JobPosting'));assert.ok(!noticeSchema({...job,description:'No original posting date.'},path)['@graph'].some(x=>x['@type']==='JobPosting'));
  }finally{await server.close()}
 });
+
+test('subject discovery includes zero-count categories, while research topics stay separate',async()=>{
+ const server=await testServer();
+ try{
+  const {db,url}=server;
+  const terms=await db.transaction(q=>changeTerm(q,{kind:'subject',name:'Remote Sensing'}));
+  await db.transaction(q=>changeTerm(q,{kind:'subject',name:'Geoinformatics'}));
+  const subject=terms.find(t=>t.name==='Remote Sensing');
+  const save=n=>db.transaction(q=>saveNotice(q,n,admin));
+  const id=(await save({title:'Example research opportunity',kind:'project',description:'Example research notice.',source_url:'https://example.edu/notice.pdf',state:'published',terms:[subject.id],metadata:{research_specialisations:['Forest Biomass','Synthetic Aperture Radar']}})).id;
+  const page=await (await fetch(url+'/research-projects/')).text();
+  assert.match(page,/Geoinformatics/);
+  assert.match(page,/aria-label="0 notifications"/);
+  assert.match(page,/Matching notices, not individual seats or posts/);
+  const zero=await fetch(url+'/research-projects/geoinformatics/');
+  assert.equal(zero.status,200);
+  assert.match(await zero.text(),/No notices match/);
+  const filtered=await (await fetch(url+'/research-projects/remote-sensing/')).text();
+  assert.match(filtered,/Example research opportunity/);
+  const detail=await (await fetch(url+noticePath(await getNotice(db.query,id)))).text();
+  assert.match(detail,/Research specialisations \(not eligibility requirements\)/);
+  assert.match(detail,/Forest Biomass/);
+  assert.match(await (await fetch(url+'/research-projects/?q=Forest%20Biomass')).text(),/Example research opportunity/);
+  const old=await getNotice(db.query,id);
+  await save({...old,metadata:{...old.metadata,title:'Updated search title'},terms:old.terms});
+  assert.deepEqual((await getNotice(db.query,id)).metadata.research_specialisations,['Forest Biomass','Synthetic Aperture Radar']);
+ }finally{await server.close()}
+});
