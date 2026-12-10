@@ -3,6 +3,8 @@ import {createHash} from 'node:crypto';
 import {build} from 'esbuild';
 await mkdir('public/fonts',{recursive:true});
 for(const file of ['site.js','style.css','studio.html','studio-ui.css','brand.svg','social-card.png','robots.txt','version.json'])await copyFile(file,'public/'+file);
+await mkdir('public/assets',{recursive:true});
+await copyFile('assets/theme.css','public/assets/theme.css');
 await import('./brand-assets.mjs');
 
 for(const [pkg,weight,out]of [['spectral',600,'spectral'],['work-sans',400,'work']]){
@@ -23,9 +25,11 @@ await writeFile('public/studio-sw.js',sw.replace('__BUILD__',rev.digest('hex').s
 console.log('Kynetra Studio, import worker and reader assets built.');
 // This module runs only on the dedicated backup-verification preview.
 await import('./backup-preview.mjs');
-if(process.env.VERCEL_ENV==='production' && process.env.KYNETRA_CANDIDATE_DATABASE_URL){
+const commit=process.env.VERCEL_GIT_COMMIT_SHA;
+const activate=!!commit && process.env.KYNETRA_ACTIVATE_COMMIT===commit;
+const prepare=!!commit && process.env.KYNETRA_PREPARE_COMMIT===commit;
+if(process.env.VERCEL_ENV==='production' && process.env.KYNETRA_CANDIDATE_DATABASE_URL && (prepare||activate)){
  const {execFileSync}=await import('node:child_process');
- const activate=process.env.KYNETRA_ACTIVATE_COMMIT && process.env.KYNETRA_ACTIVATE_COMMIT===process.env.VERCEL_GIT_COMMIT_SHA;
  execFileSync(process.execPath,['scripts/cutover.mjs',activate?'activate':'prepare'],{stdio:'inherit'});
  if(activate)execFileSync(process.execPath,['scripts/check-live.mjs'],{stdio:'inherit'});
 }

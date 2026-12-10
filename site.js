@@ -44,3 +44,21 @@ if(enquiry){
   finally{submit.disabled=false}
  };
 }
+
+for(const button of document.querySelectorAll('button[data-extra]')){
+ const chips=byId(button.getAttribute('aria-controls'));
+ function expand(open){
+  chips.hidden=!open;
+  button.setAttribute('aria-expanded',String(open));
+  button.textContent=open?'Show fewer':'+'+button.dataset.extra+' more';
+ }
+ expand(false);
+ button.hidden=false;
+ button.addEventListener('click',()=>expand(chips.hidden));
+}
+
+document.addEventListener('keydown',event=>{
+ if(event.key!=='Escape')return;
+ const details=document.activeElement?.closest('.notice-action.missing[open]');
+ if(details){details.open=false;details.querySelector('summary').focus()}
+});

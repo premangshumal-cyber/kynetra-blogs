@@ -11,6 +11,9 @@ if(input&&list){
   if(status){status.hidden=!plan.query;status.textContent=visible.length?visible.length+' matching subjects · '+visible.filter(r=>r.count>0).length+' with notices. Related subjects are discovery suggestions.':'No matching subjects. Try a broader or different term.';}
  }
  input.addEventListener('input',update);
- if(matchMedia('(max-width:860px)').matches)input.closest('details').open=false;
+ const mobile=matchMedia('(max-width:900px)'),panel=input.closest('details');
+ const sizePanel=()=>{panel.open=!mobile.matches};
+ sizePanel();
+ mobile.addEventListener('change',sizePanel);
  update();
 }
