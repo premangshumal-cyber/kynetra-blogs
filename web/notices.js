@@ -165,7 +165,7 @@ export function notices({guard,status,role,navigate}){
   if(ev.submitter?.id==='notice-draft')field('state').value='draft';
   if(ev.submitter?.id==='notice-publish'){if(!$('notice-verified').checked)throw Error('Check the official source before publishing.');field('state').value='published'}
   if(field('state').value==='published'&&!$('notice-verified').checked)throw Error('Check the official source before publishing.');
-  const data=capture();if(data.metadata.eligibility)validateEligibility(data.metadata.eligibility);const saved=await request('save',{notice:data});showList();await refresh();noticeStatus(data.state==='published'?'Notification published or scheduled.':'Notification saved.');
+  const data=capture();if(data.metadata.eligibility){const rules=validateEligibility(data.metadata.eligibility);if(rules.enabled&&(!rules.verified||!rules.complete))throw Error('Review and complete the official eligibility rules before enabling the public questionnaire, or uncheck Show Your eligibility.');}const saved=await request('save',{notice:data});showList();await refresh();noticeStatus(data.state==='published'?'Notification published or scheduled.':'Notification saved.');
  });
  $('notice-delete').onclick=guard(async()=>{if(confirm('Move this notification into deleted records?')){await request('save',{notice:{...capture(),state:'deleted'}});showList();await refresh();noticeStatus('Notification deleted.')}});
  $('notice-duplicate').onclick=()=>edit({...capture(),id:undefined,revision:0,title:field('title').value+' (copy)',state:'draft',publish_at:null,terms:[...field('terms').selectedOptions].map(o=>terms.find(t=>t.id===Number(o.value))).filter(Boolean)});

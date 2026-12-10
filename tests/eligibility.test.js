@@ -4,7 +4,7 @@ import {validateEligibility,evaluateEligibility} from '../lib/eligibility.js';
 import {testServer} from '../scripts/test-server.mjs';
 import {getNotice,saveNotice} from '../lib/opportunities.js';
 import {noticePath} from '../lib/academic.js';
-const base={summary:'Example fixture only',source:'Example clause 4, page 2',verified:true,complete:true,pathways:[{label:'MSc pathway',subjectMode:'allied',subjects:['Geology','Earth Science','Ocean Science','Climate Science'],subjectEvidence:'Example: named subjects or equivalent/relevant subject',criteria:[{label:'Degree',type:'choice',options:['MSc'],evidence:'Example: MSc'},{label:'Marks (%)',type:'minimum',value:55,unit:'%',evidence:'Example: 55%'}]}]};
+const base={summary:'Example fixture only',source:'Example clause 4, page 2',verified:true,complete:true,enabled:true,pathways:[{label:'MSc pathway',subjectMode:'allied',subjects:['Geology','Earth Science','Ocean Science','Climate Science'],subjectEvidence:'Example: named subjects or equivalent/relevant subject',criteria:[{label:'Degree',type:'choice',options:['MSc'],evidence:'Example: MSc'},{label:'Marks (%)',type:'minimum',value:55,unit:'%',evidence:'Example: 55%'}]}]};
 const config=validateEligibility(base);
 test('exact named subjects pass; allied geography requires validation; exhaustive list rejects',()=>{
  assert.equal(evaluateEligibility(config,[{subject:'Geology',criteria:['MSc',55]}]).status,'pass');
@@ -39,8 +39,12 @@ test('public exam and document routes; persisted rules, subject tags, privacy, s
   const expired=await save({...record,title:'Example closed merit list',kind:'merit',closes:'2000-01-01',metadata:{exam_group:'gate'},terms:[]});assert.match(await (await fetch(url+'/merit-lists/')).text(),/Example closed merit list/);
   const update=await save({...record,title:'Example schedule',metadata:{...record.metadata,exam_stage:'schedule'}});const schedule=await (await fetch(url+noticePath(await get(update.id)))).text();assert.match(schedule,/Exam update/);assert.match(schedule,/not an application form/);
   await save({...n,source_url:'https://example.edu/revised.pdf',terms:n.terms});const changed=await get(id);assert.equal(changed.metadata.eligibility.complete,false);
-  assert.match(await (await fetch(url+noticePath(changed))).text(),/Further validation needed/);
+  assert.doesNotMatch(await (await fetch(url+noticePath(changed))).text(),/id="your-eligibility"/);
+  await save({...changed,metadata:{...changed.metadata,eligibility:{...config,enabled:false}},eligibility_reconfirmed:true,terms:changed.terms});assert.doesNotMatch(await (await fetch(url+noticePath(await get(id)))).text(),/id="your-eligibility"/);
+  await save({...await get(id),metadata:{...changed.metadata,eligibility:config},eligibility_reconfirmed:true,terms:changed.terms});assert.match(await (await fetch(url+noticePath(await get(id)))).text(),/id="your-eligibility"/);
   const draft=await save({...record,title:'Private example exam',state:'draft'});assert.equal((await fetch(url+'/notification/'+draft.id)).status,404);
   assert.equal((await fetch(url+'/eligibility-client.js')).status,200);
  }finally{await server.close()}
 });
+
+test('custom option results, range and advisory conditions',()=>{const cfg=validateEligibility({...base,pathways:[{...base.pathways[0],criteria:[{label:'Exam',type:'custom',answers:[{name:'Qualified',outcome:'pass'},{name:'Equivalence pending',outcome:'review'},{name:'Not qualified',outcome:'fail'}],evidence:'Example'},{label:'Age',type:'range',min:21,max:35,evidence:'Example'},{label:'Preferred experience',type:'minimum',value:5,advisory:true,evidence:'Example'}]}]});assert.equal(evaluateEligibility(cfg,[{subject:'Geology',criteria:['Qualified',30,0]}],0).status,'pass');assert.equal(evaluateEligibility(cfg,[{subject:'Geology',criteria:['Equivalence pending',30,0]}],0).status,'review');assert.equal(evaluateEligibility(cfg,[{subject:'Geology',criteria:['Qualified',36,0]}],0).status,'fail')});
