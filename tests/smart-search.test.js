@@ -20,6 +20,9 @@ test('shared search dictionary: exact, acronym, related, typo, scope and irrelev
  assert.ok(find('remote sensing and GIS','Geoinformatics').rank);
  assert.ok(find('CLIMATE-SCIENCE','Atmospheric Science').rank);
  assert.ok(find('climte science','Climate Science').rank);
+ assert.ok(find('climate','Atmospheric Science').rank);
+ assert.ok(find('NITPY','National Institute of Technology Puducherry').rank);
+ assert.ok(find('Neuroscience','Psychology').rank);
  assert.equal(find('climate science','Law').rank,0);
  assert.equal(find('geology','Nursing Sciences').rank,0);
  assert.equal(find('geology','Artificial Intelligence').rank,0);

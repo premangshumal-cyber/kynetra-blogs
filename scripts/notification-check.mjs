@@ -4,6 +4,7 @@ import {mkdtemp,open,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {testServer} from './test-server.mjs';
+import {changeTerm,saveNotice} from '../lib/opportunities.js';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--disable-dev-shm-usage']});
 const server=await testServer(),tmp=await mkdtemp(join(tmpdir(),'kynetra-pdf-'));
 try{
@@ -38,5 +39,41 @@ try{
  await studio.getByRole('button',{name:'Apply to selection'}).click();
  await studio.locator('#notice-list .tag').filter({hasText:'Closed'}).waitFor();
  await reader.goto(server.url+'/archive');await reader.getByRole('link',{name:'Isolated doctoral fellowship'}).waitFor();
+
+ // Test the actual public finder and main search with published fixtures.
+ const term=async(kind,name)=>(await server.db.transaction(q=>changeTerm(q,{kind,name}))).find(t=>t.kind===kind&&t.name===name).id;
+ const admin={id:null,role:'administrator'};
+ const climate=await term('subject','Climate Science'),atmosphere=await term('subject','Atmospheric Science'),earth=await term('subject','Earth Sciences'),ocean=await term('subject','Ocean Science'),law=await term('subject','Law'),nta=await term('institution','National Testing Agency');
+ const save=(title,terms,kind='project',metadata={})=>server.db.transaction(q=>saveNotice(q,{title,kind,description:'Official test notice.',source_url:'https://example.edu/test.pdf',state:'published',terms,metadata},admin));
+ await save('Climate Science example fellowship',[climate]);await save('Atmospheric Science example project',[atmosphere]);await save('Earth science example project',[earth]);await save('Ocean science example project',[ocean]);await save('Unrelated law example',[law]);
+ await save('National Testing Agency example examination',[nta],'exam',{exam_group:'other',exam_name:'Example examination'});
+ const searchReader=await browser.newPage({viewport:{width:1280,height:900}}),searchErrors=[];
+ searchReader.on('pageerror',e=>searchErrors.push(e.message));
+ await searchReader.goto(server.url+'/research-projects/');
+ const finder=searchReader.locator('#subject-filter');
+ await finder.fill('climate science');
+ await searchReader.waitForFunction(()=>document.querySelector('#subject-search-status')?.textContent.includes('matching subjects'));
+ const first=searchReader.locator('#subject-links li:not([hidden]) .subject-name').first();
+ assert.equal(await first.textContent(),'Climate Science');
+ const visibleNames=()=>searchReader.locator('#subject-links li:not([hidden]) .subject-name').allTextContents();
+ assert.ok((await visibleNames()).includes('Atmospheric Science'));assert.ok(!(await visibleNames()).includes('Law'));
+ await finder.fill('geology');
+ await searchReader.waitForFunction(()=>[...document.querySelectorAll('#subject-links li:not([hidden]) .subject-name')].some(x=>x.textContent==='Ocean Science'));
+ assert.ok((await visibleNames()).includes('Earth Sciences'));assert.ok(!(await visibleNames()).includes('Law'));
+ await finder.fill('');await searchReader.waitForFunction(()=>document.querySelectorAll('#subject-links li:not([hidden])').length>100);
+ await searchReader.goto(server.url);
+ const mainSearch=searchReader.locator('form.search');
+ assert.equal(await mainSearch.locator('[name=kind]').inputValue(),'');
+ await mainSearch.locator('[name=q]').fill('NTA');
+ await mainSearch.getByRole('button',{name:'Search',exact:true}).click();
+ await searchReader.getByRole('link',{name:/National Testing Agency example examination/}).waitFor();
+ await searchReader.goto(server.url+'/research-projects/?q=climate%20science');
+ const resultTitles=await searchReader.locator('.notice-entry .t').allTextContents();
+ assert.equal(resultTitles[0],'Climate Science example fellowship');assert.ok(resultTitles.includes('Atmospheric Science example project'));
+ assert.ok(await searchReader.getByText('Related subject match',{exact:true}).first().isVisible());
+ assert.ok(!(resultTitles.includes('Unrelated law example')));
+ await searchReader.close();assert.deepEqual(searchErrors,[]);
+ console.log('Smart search browser checks passed: subject aliases, related subjects, exact-first ranking, global acronym search and irrelevant result exclusion.');
+
  assert.deepEqual(errors,[]);console.log('Browser PDF upload, extraction, search, publish, archive and mobile layout passed.');
 }finally{await browser.close();await server.close();await rm(tmp,{recursive:true,force:true})}
