@@ -25,6 +25,7 @@ export function readerHandler({db=database()}={}){
    if(route==='/sitemap.xml'||route==='/feed.xml'){
     const rss=route==='/feed.xml',xml=await (rss?feed(db):sitemap(db));
     res.setHeader('Cache-Control','public, max-age=0, must-revalidate');
+    res.setHeader('Vercel-CDN-Cache-Control','public, s-maxage=30');
     return send(200,xml,rss?'application/rss+xml':'application/xml');
    }
    const result=isPortal(route)?await portal(db,route,req.query):await support(db,route);
