@@ -43,7 +43,7 @@ export function notices({guard,status,role,navigate}){
   $('notice-org').value=org; p.replaceChildren();
   const add=(cls,text)=>{const d=document.createElement('div');d.className=cls;d.textContent=text;p.append(d)};
   add('t',title||'Notification title');add('o',org||'Institute or organisation');add('m',[region||'All India',...subs].join(' · '));add('d',closes?'Last date '+closes:'No last date yet');
-  $('exam-fields').hidden=!['exam','admit','merit'].includes(kind);$('eligibility-editor').hidden=!applicationKinds.includes(kind);
+  $('exam-fields').hidden=false;$('eligibility-editor').hidden=!applicationKinds.includes(kind);
   const data=capture(),meta=metadata(data),out=$('notice-search-preview');
   out.replaceChildren();
   const line=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;out.append(el)};

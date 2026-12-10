@@ -34,6 +34,7 @@ test('public exam and document routes; persisted rules, subject tags, privacy, s
   for(const path of ['/exams/','/exams/gate/','/exams/net/','/exams/cuet/','/admit-cards/','/merit-lists/'])assert.equal((await fetch(url+path)).status,200,path);
   const detail=await (await fetch(url+noticePath(n))).text();assert.match(detail,/Your eligibility/);assert.match(detail,/Eligibility criteria/);assert.match(detail,/eligibility-client\.js/);assert.match(detail,/Others — enter manually/);assert.doesNotMatch(detail,/"@type":"JobPosting"/);
   assert.match(await (await fetch(url+'/exams/gate/')).text(),/Example GATE exam/);assert.doesNotMatch(await (await fetch(url+'/exams/net/')).text(),/Example GATE exam/);
+  const related=await save({...record,title:'Example GATE linked recruitment',kind:'central',metadata:{exam_group:'gate'},terms:[]});assert.match(await (await fetch(url+'/central-government-jobs/?exam_group=gate')).text(),/Example GATE linked recruitment/);
   const doc=await save({...record,title:'Example merit list',kind:'merit',metadata:{exam_group:'gate'},terms:[]});const html=await (await fetch(url+noticePath(await get(doc.id)))).text();assert.match(html,/not a new application/);assert.doesNotMatch(html,/id="eligibility-form"/);
   await save({...n,source_url:'https://example.edu/revised.pdf',terms:n.terms});const changed=await get(id);assert.equal(changed.metadata.eligibility.complete,false);
   assert.match(await (await fetch(url+noticePath(changed))).text(),/Further validation needed/);
