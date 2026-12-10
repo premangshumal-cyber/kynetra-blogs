@@ -27,7 +27,7 @@ export function notices({guard,status,role,navigate}){
   active=n;form.reset();virtualOther=!!n.include_others;$('match-result').textContent='';
   for(const [k,v] of Object.entries({searchTitle:'title',searchDescription:'description',verified:'verified',reference:'reference',application:'application',amendment:'amendment',other_subjects:'other_subjects'}))field(k).value=n.metadata?.[v]||'';
   for(const k of ['title','description','source_url','opens','closes','region','extracted_text'])field(k).value=n[k]||'';
-  field('kind').value=n.kind||'phd';field('exam_group').value=n.metadata?.exam_group||'';field('exam_name').value=n.metadata?.exam_name||'';eligibility.load(n.metadata?.eligibility);field('state').value=n.state||'draft';field('publish_at').value=time(n.publish_at);
+  field('kind').value=n.kind||'phd';field('exam_group').value=n.metadata?.exam_group||'';field('exam_name').value=n.metadata?.exam_name||'';field('exam_stage').value=n.metadata?.exam_stage||'application';eligibility.load(n.metadata?.eligibility);field('state').value=n.state||'draft';field('publish_at').value=time(n.publish_at);
   const selected=new Set((n.terms||[]).map(t=>typeof t==='object'?t.id:t));for(const o of field('terms').options)o.selected=selected.has(Number(o.value));
   $('notice-pdf-name').textContent=n.pdf?'Official PDF attached':'';
   $('notice-delete').hidden=!n.id||role()!=='administrator';
@@ -35,7 +35,7 @@ export function notices({guard,status,role,navigate}){
  }
  function capture(){
   const data=Object.fromEntries(new FormData(form));
-  return {metadata:{title:data.searchTitle,description:data.searchDescription,reference:data.reference,application:data.application,amendment:data.amendment,verified:data.verified,other_subjects:data.other_subjects,exam_group:data.exam_group,exam_name:data.exam_name,eligibility:applicationKinds.includes(data.kind)?eligibility.capture():null},eligibility_reconfirmed:field('eligibility_reconfirmed').checked,id:active.id,revision:active.revision||0,title:data.title,description:data.description,kind:data.kind,region:data.region,opens:data.opens,closes:data.closes,source_url:data.source_url,state:field('state').value,publish_at:data.publish_at?new Date(data.publish_at+':00+05:30').toISOString():null,terms:[...field('terms').selectedOptions].map(o=>Number(o.value)),include_others:virtualOther||!!data.other_subjects?.trim(),pdf:active.pdf||'',extracted_text:data.extracted_text};
+  return {metadata:{title:data.searchTitle,description:data.searchDescription,reference:data.reference,application:data.application,amendment:data.amendment,verified:data.verified,other_subjects:data.other_subjects,exam_group:data.exam_group,exam_name:data.exam_name,exam_stage:data.kind==='exam'?data.exam_stage:'',eligibility:applicationKinds.includes(data.kind)?eligibility.capture():null},eligibility_reconfirmed:field('eligibility_reconfirmed').checked,id:active.id,revision:active.revision||0,title:data.title,description:data.description,kind:data.kind,region:data.region,opens:data.opens,closes:data.closes,source_url:data.source_url,state:field('state').value,publish_at:data.publish_at?new Date(data.publish_at+':00+05:30').toISOString():null,terms:[...field('terms').selectedOptions].map(o=>Number(o.value)),include_others:virtualOther||!!data.other_subjects?.trim(),pdf:active.pdf||'',extracted_text:data.extracted_text};
  }
  function preview(){
   const p=$('notice-preview'),list=$('notice-checklist'),title=field('title').value,kind=field('kind').value,region=field('region').value,closes=field('closes').value,opens=field('opens').value;
@@ -43,7 +43,7 @@ export function notices({guard,status,role,navigate}){
   $('notice-org').value=org; p.replaceChildren();
   const add=(cls,text)=>{const d=document.createElement('div');d.className=cls;d.textContent=text;p.append(d)};
   add('t',title||'Notification title');add('o',org||'Institute or organisation');add('m',[region||'All India',...subs].join(' · '));add('d',closes?'Last date '+closes:'No last date yet');
-  $('exam-fields').hidden=false;$('eligibility-editor').hidden=!applicationKinds.includes(kind);
+  $('exam-fields').hidden=false;$('exam-stage-label').hidden=kind!=='exam';$('eligibility-editor').hidden=!applicationKinds.includes(kind);
   const data=capture(),meta=metadata(data),out=$('notice-search-preview');
   out.replaceChildren();
   const line=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;out.append(el)};

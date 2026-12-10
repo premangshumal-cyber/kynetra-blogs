@@ -36,6 +36,8 @@ test('public exam and document routes; persisted rules, subject tags, privacy, s
   assert.match(await (await fetch(url+'/exams/gate/')).text(),/Example GATE exam/);assert.doesNotMatch(await (await fetch(url+'/exams/net/')).text(),/Example GATE exam/);
   const related=await save({...record,title:'Example GATE linked recruitment',kind:'central',metadata:{exam_group:'gate'},terms:[]});assert.match(await (await fetch(url+'/central-government-jobs/?exam_group=gate')).text(),/Example GATE linked recruitment/);
   const doc=await save({...record,title:'Example merit list',kind:'merit',metadata:{exam_group:'gate'},terms:[]});const html=await (await fetch(url+noticePath(await get(doc.id)))).text();assert.match(html,/not a new application/);assert.doesNotMatch(html,/id="eligibility-form"/);
+  const expired=await save({...record,title:'Example closed merit list',kind:'merit',closes:'2000-01-01',metadata:{exam_group:'gate'},terms:[]});assert.match(await (await fetch(url+'/merit-lists/')).text(),/Example closed merit list/);
+  const update=await save({...record,title:'Example schedule',metadata:{...record.metadata,exam_stage:'schedule'}});const schedule=await (await fetch(url+noticePath(await get(update.id)))).text();assert.match(schedule,/Exam update/);assert.match(schedule,/not an application form/);
   await save({...n,source_url:'https://example.edu/revised.pdf',terms:n.terms});const changed=await get(id);assert.equal(changed.metadata.eligibility.complete,false);
   assert.match(await (await fetch(url+noticePath(changed))).text(),/Further validation needed/);
   const draft=await save({...record,title:'Private example exam',state:'draft'});assert.equal((await fetch(url+'/notification/'+draft.id)).status,404);
