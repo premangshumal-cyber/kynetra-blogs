@@ -155,3 +155,29 @@ footer .wrap{align-items:baseline}
 @media(max-width:560px){:root{--portal-gutter:16px;--portal-gap:18px}.intro{padding-top:20px}.search{grid-template-columns:minmax(0,1fr) 96px;gap:8px;margin:14px 0}.search [name=kind],.search [name=q]{grid-column:1/-1}.search .btn{padding-inline:8px}.tabs{margin-top:16px}.row{grid-template-columns:minmax(0,1fr);padding:14px;gap:4px}.d{text-align:left}.notice-actions.compact{padding:0 14px 12px}.subj .in{padding-inline:12px}footer .r{margin-left:0}.logo{min-width:0}.themebtn{white-space:nowrap}}
 @media print{.wrap{max-width:none;padding:0}.layout.withsub,.art{display:block}.subj{display:none}}
 .subject-match-label{font-size:11px;color:var(--mute);display:block;flex-basis:100%}.subject-match-label[hidden]{display:none}.subj li a:has(.subject-match-label:not([hidden])){flex-wrap:wrap}.search-match-label{display:block;font-size:12px;color:var(--mute);margin:2px 0}.subj li[hidden]{display:none}
+
+
+/* Detail-only card layout; preserve dynamic content and existing controls. */
+body[data-page="notice-detail"] .art{grid-template-columns:minmax(0,2.1fr) minmax(300px,1fr);gap:20px;padding:8px 0 18px}
+body[data-page="notice-detail"] .art article{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,1.6vw,26px)}
+body[data-page="notice-detail"] .art h1{font-size:clamp(26px,2.25vw,36px);margin:8px 0 10px}
+body[data-page="notice-detail"] .art article>.body{max-width:none;font:400 17px/1.55 var(--sans)}
+body[data-page="notice-detail"] .deadline{border:1px solid color-mix(in srgb,var(--warn) 35%,var(--line));border-radius:6px;color:var(--warn);font-weight:600;margin:14px 0}
+body[data-page="notice-detail"] .tag{border-radius:6px;padding:3px 12px}
+body[data-page="notice-detail"] .tag.n{background:color-mix(in srgb,var(--brand) 12%,var(--surface));color:var(--brand);border:0}
+body[data-page="notice-detail"] .notice-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+body[data-page="notice-detail"] .notice-action{padding:10px 16px;border-radius:7px}
+body[data-page="notice-detail"] .notice-action.missing{padding:0}
+body[data-page="notice-detail"] .side{border-radius:12px;overflow:hidden;margin-bottom:16px}
+body[data-page="notice-detail"] .side h2{background:color-mix(in srgb,var(--brand) 8%,var(--surface));font:600 21px/1.3 var(--serif);padding:12px 16px}
+body[data-page="notice-detail"] .art aside dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+body[data-page="notice-detail"] .art aside dt{font-size:15px;font-weight:600;color:var(--ink)}
+body[data-page="notice-detail"] .art aside dd{font-size:15px;font-weight:400}
+body[data-page="notice-detail"] .elig-check{margin-top:18px;background:color-mix(in srgb,var(--brand) 4%,var(--surface))}
+body[data-page="notice-detail"] .elig-pad{font-size:15px}
+body[data-page="notice-detail"] .elig-pad select{border-radius:6px}
+body[data-page="notice-detail"] #eligibility-result[data-result="pass"]{background:var(--okbg);color:var(--ok);border-radius:8px;padding:12px}
+body[data-page="notice-detail"] section[aria-label="Related opportunities"]{margin-bottom:24px}
+body[data-page="notice-detail"] section[aria-label="Related opportunities"] p{display:inline-flex;vertical-align:top;width:calc((100% - 36px)/3);margin:12px 12px 0 0;padding:14px;border:1px solid var(--line);border-radius:8px}
+@media(max-width:880px){body[data-page="notice-detail"] .art{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){body[data-page="notice-detail"] .notice-actions{display:grid;grid-template-columns:minmax(0,1fr)}body[data-page="notice-detail"] section[aria-label="Related opportunities"] p{display:flex;width:100%;margin-right:0}}
