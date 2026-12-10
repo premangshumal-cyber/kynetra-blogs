@@ -15,7 +15,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node scripts/performance-baseline.mjs > performance-baseline.json
+      - run: node scripts/performance-baseline.mjs | tee performance-baseline.json
+        shell: bash
       - uses: actions/upload-artifact@v4
         if: always()
         with:
