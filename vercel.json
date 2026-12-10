@@ -8,11 +8,11 @@
       "destination": "/api/reader?route=notice/:slug"
     },
     {
-      "source": "/:cat(phd-admissions|research-projects|central-government-jobs|state-government-jobs)/:facet/",
+      "source": "/:cat(phd-admissions|research-projects|central-government-jobs|state-government-jobs|exams|admit-cards|merit-lists)/:facet/",
       "destination": "/api/reader?route=:cat/:facet"
     },
     {
-      "source": "/:cat(phd-admissions|research-projects|central-government-jobs|state-government-jobs)/",
+      "source": "/:cat(phd-admissions|research-projects|central-government-jobs|state-government-jobs|exams|admit-cards|merit-lists)/",
       "destination": "/api/reader?route=:cat"
     },
     {
@@ -40,11 +40,11 @@
       "destination": "/api/reader?route=notice/:slug"
     },
     {
-      "source": "/:cat(phd-admissions|research-projects|central-government-jobs|state-government-jobs)/:facet",
+      "source": "/:cat(phd-admissions|research-projects|central-government-jobs|state-government-jobs|exams|admit-cards|merit-lists)/:facet",
       "destination": "/api/reader?route=:cat/:facet"
     },
     {
-      "source": "/:cat(phd-admissions|research-projects|central-government-jobs|state-government-jobs)",
+      "source": "/:cat(phd-admissions|research-projects|central-government-jobs|state-government-jobs|exams|admit-cards|merit-lists)",
       "destination": "/api/reader?route=:cat"
     },
     {

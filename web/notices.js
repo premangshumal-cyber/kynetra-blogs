@@ -1,3 +1,5 @@
+import {createEligibilityEditor} from './eligibility-editor.js';
+import {applicationKinds,validateEligibility} from '../lib/eligibility.js';
 import {csvRows} from './search-data.js';
 import {jobFacts,metadata,kinds,regions,termKinds} from '../lib/academic.js';
 import {originalFile,transfer} from './uploads.js';
@@ -14,6 +16,7 @@ function download(data,name){
 export function notices({guard,status,role,navigate}){
  let active={},terms=[],page=1,loading=false,items=[],virtualOther=false;
  const form=$('notice-form'),field=k=>form.elements.namedItem(k);
+ const eligibility=createEligibilityEditor(form);
  const noticeStatus=s=>{$('notice-message').textContent=s;status(s)};
  field('kind').replaceChildren(...Object.entries(kinds).map(([v,n])=>option(v,n)));
  field('region').replaceChildren(option('','All India'),...regions.map(r=>option(r,r)));
@@ -24,7 +27,7 @@ export function notices({guard,status,role,navigate}){
   active=n;form.reset();virtualOther=!!n.include_others;$('match-result').textContent='';
   for(const [k,v] of Object.entries({searchTitle:'title',searchDescription:'description',verified:'verified',reference:'reference',application:'application',amendment:'amendment',other_subjects:'other_subjects'}))field(k).value=n.metadata?.[v]||'';
   for(const k of ['title','description','source_url','opens','closes','region','extracted_text'])field(k).value=n[k]||'';
-  field('kind').value=n.kind||'phd';field('state').value=n.state||'draft';field('publish_at').value=time(n.publish_at);
+  field('kind').value=n.kind||'phd';field('exam_group').value=n.metadata?.exam_group||'';field('exam_name').value=n.metadata?.exam_name||'';eligibility.load(n.metadata?.eligibility);field('state').value=n.state||'draft';field('publish_at').value=time(n.publish_at);
   const selected=new Set((n.terms||[]).map(t=>typeof t==='object'?t.id:t));for(const o of field('terms').options)o.selected=selected.has(Number(o.value));
   $('notice-pdf-name').textContent=n.pdf?'Official PDF attached':'';
   $('notice-delete').hidden=!n.id||role()!=='administrator';
@@ -32,7 +35,7 @@ export function notices({guard,status,role,navigate}){
  }
  function capture(){
   const data=Object.fromEntries(new FormData(form));
-  return {metadata:{title:data.searchTitle,description:data.searchDescription,reference:data.reference,application:data.application,amendment:data.amendment,verified:data.verified,other_subjects:data.other_subjects},id:active.id,revision:active.revision||0,title:data.title,description:data.description,kind:data.kind,region:data.region,opens:data.opens,closes:data.closes,source_url:data.source_url,state:field('state').value,publish_at:data.publish_at?new Date(data.publish_at+':00+05:30').toISOString():null,terms:[...field('terms').selectedOptions].map(o=>Number(o.value)),include_others:virtualOther||!!data.other_subjects?.trim(),pdf:active.pdf||'',extracted_text:data.extracted_text};
+  return {metadata:{title:data.searchTitle,description:data.searchDescription,reference:data.reference,application:data.application,amendment:data.amendment,verified:data.verified,other_subjects:data.other_subjects,exam_group:data.exam_group,exam_name:data.exam_name,eligibility:applicationKinds.includes(data.kind)?eligibility.capture():null},id:active.id,revision:active.revision||0,title:data.title,description:data.description,kind:data.kind,region:data.region,opens:data.opens,closes:data.closes,source_url:data.source_url,state:field('state').value,publish_at:data.publish_at?new Date(data.publish_at+':00+05:30').toISOString():null,terms:[...field('terms').selectedOptions].map(o=>Number(o.value)),include_others:virtualOther||!!data.other_subjects?.trim(),pdf:active.pdf||'',extracted_text:data.extracted_text};
  }
  function preview(){
   const p=$('notice-preview'),list=$('notice-checklist'),title=field('title').value,kind=field('kind').value,region=field('region').value,closes=field('closes').value,opens=field('opens').value;
@@ -40,6 +43,7 @@ export function notices({guard,status,role,navigate}){
   $('notice-org').value=org; p.replaceChildren();
   const add=(cls,text)=>{const d=document.createElement('div');d.className=cls;d.textContent=text;p.append(d)};
   add('t',title||'Notification title');add('o',org||'Institute or organisation');add('m',[region||'All India',...subs].join(' · '));add('d',closes?'Last date '+closes:'No last date yet');
+  $('exam-fields').hidden=!['exam','admit','merit'].includes(kind);$('eligibility-editor').hidden=!applicationKinds.includes(kind);
   const data=capture(),meta=metadata(data),out=$('notice-search-preview');
   out.replaceChildren();
   const line=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;out.append(el)};
@@ -50,11 +54,13 @@ export function notices({guard,status,role,navigate}){
   line('p',data.state==='draft'||data.state==='deleted'?'Private':data.publish_at&&Date.parse(data.publish_at)>Date.now()?'Private until release':'Eligible for crawling after save. Indexing is not guaranteed.');
   const facts=jobFacts({...data,terms:selected,status:data.state==='published'&&(!data.publish_at||Date.parse(data.publish_at)<=Date.now())?'open':'unreleased'});
   line('p',kind==='phd'?'Article markup for doctoral admissions.':facts.eligible?'Eligible for JobPosting markup. Verify the employer and official dates.':'WebPage markup. JobPosting needs '+facts.missing.join(', ')+'.');
-  if(kind!=='phd')line('small','Only for an individual verified vacancy, include separate lines in the description for “Original posting date: YYYY-MM-DD”, “Job location: City” and “Single job posting: yes”.');
+  if(['project','central','state'].includes(kind))line('small','Only for an individual verified vacancy, include separate lines in the description for “Original posting date: YYYY-MM-DD”, “Job location: City” and “Single job posting: yes”.');
   if(meta.title.length>80||meta.description.length>180)line('p','Long search text may be shortened. Consider a more concise summary.');
   const checks=[['Title',!!title.trim()],['Description',!!field('description').value.trim()],['Last date',!!closes],['Dates in order',!opens||!closes||opens<=closes],['Website or PDF attached',!!(field('source_url').value.trim()||active.pdf)],['Checked against the source',$('notice-verified').checked]];
   if(kind==='phd'||kind==='project')checks.splice(3,0,['Subject tags',!!subs.length]);
   checks.splice(1,0,['Institute or organisation',!!org]);
+  if(applicationKinds.includes(kind))checks.push(['Official eligibility fully reviewed',!!data.metadata.eligibility?.verified&&!!data.metadata.eligibility?.complete]);
+  if(kind==='exam')checks.push(['Examination group',!!data.metadata.exam_group]);
   list.replaceChildren(...checks.map(([label,ok])=>{const li=document.createElement('li'),i=document.createElement('i');li.className=ok?'y':'';i.textContent=ok?'✓':'○';li.append(i,label);return li}));
   $('notice-publish').disabled=!title.trim()||!field('description').value.trim()||!(field('source_url').value.trim()||active.pdf)||!$('notice-verified').checked||(!!opens&&!!closes&&opens>closes);
  }
@@ -155,10 +161,11 @@ export function notices({guard,status,role,navigate}){
  });
  form.oninput=()=>{$('match-result').textContent='';preview()};form.onchange=preview;
  form.onsubmit=guard(async ev=>{ev.preventDefault();if(loading)return;
+  if(field('kind').value==='exam'&&!field('exam_group').value)throw Error('Choose the examination family.');
   if(ev.submitter?.id==='notice-draft')field('state').value='draft';
   if(ev.submitter?.id==='notice-publish'){if(!$('notice-verified').checked)throw Error('Check the official source before publishing.');field('state').value='published'}
   if(field('state').value==='published'&&!$('notice-verified').checked)throw Error('Check the official source before publishing.');
-  const data=capture(),saved=await request('save',{notice:data});showList();await refresh();noticeStatus(data.state==='published'?'Notification published or scheduled.':'Notification saved.');
+  const data=capture();if(data.metadata.eligibility)validateEligibility(data.metadata.eligibility);const saved=await request('save',{notice:data});showList();await refresh();noticeStatus(data.state==='published'?'Notification published or scheduled.':'Notification saved.');
  });
  $('notice-delete').onclick=guard(async()=>{if(confirm('Move this notification into deleted records?')){await request('save',{notice:{...capture(),state:'deleted'}});showList();await refresh();noticeStatus('Notification deleted.')}});
  $('notice-duplicate').onclick=()=>edit({...capture(),id:undefined,revision:0,title:field('title').value+' (copy)',state:'draft',publish_at:null,terms:[...field('terms').selectedOptions].map(o=>terms.find(t=>t.id===Number(o.value))).filter(Boolean)});

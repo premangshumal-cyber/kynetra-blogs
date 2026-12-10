@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS opportunity_terms (
 CREATE UNIQUE INDEX IF NOT EXISTS opportunity_term_names ON opportunity_terms(kind,lower(name));
 CREATE TABLE IF NOT EXISTS opportunities (
  id uuid PRIMARY KEY, revision integer NOT NULL DEFAULT 1, owner_id text,
- title text NOT NULL, kind text NOT NULL CHECK(kind IN ('phd','project','central','state')),
+ title text NOT NULL, kind text NOT NULL CHECK(kind IN ('phd','project','central','state','exam','admit','merit')),
  region text NOT NULL DEFAULT '', description text NOT NULL, source_url text NOT NULL DEFAULT '',
  pdf text NOT NULL DEFAULT '', extracted_text text NOT NULL DEFAULT '',
  opens date, closes date, publish_at timestamptz,
@@ -72,3 +72,7 @@ CREATE TABLE IF NOT EXISTS enquiries (
  document jsonb NOT NULL, resolved boolean NOT NULL DEFAULT false
 );
 CREATE INDEX IF NOT EXISTS enquiries_queue ON enquiries(resolved,created_at DESC);
+
+-- Permit additional notice categories on existing databases.
+ALTER TABLE opportunities DROP CONSTRAINT IF EXISTS opportunities_kind_check;
+ALTER TABLE opportunities ADD CONSTRAINT opportunities_kind_check CHECK(kind IN ('phd','project','central','state','exam','admit','merit'));

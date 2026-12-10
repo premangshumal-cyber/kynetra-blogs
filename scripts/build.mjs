@@ -12,7 +12,7 @@ for(const [pkg,weight,out]of [['spectral',600,'spectral'],['work-sans',400,'work
 await build({entryPoints:['lib/content.js'],bundle:true,platform:'node',format:'cjs',target:'node22',outfile:'lib/content.bundle.cjs'});
 const {errorPage}=await import('../lib/support.js');
 await writeFile('public/404.html',errorPage(404));
-await build({external:['/pdf-extract.js','/article-editor.js'],entryPoints:{'article-editor':'web/editor.js','pdf-extract':'web/pdf-extract.js','studio-client':'studio-client.js','import-worker':'web/import-worker.js'},outdir:'public',bundle:true,format:'esm',platform:'browser',target:'es2022',minify:true,legalComments:'eof'});
+await build({external:['/pdf-extract.js','/article-editor.js'],entryPoints:{'eligibility-client':'web/eligibility-client.js','article-editor':'web/editor.js','pdf-extract':'web/pdf-extract.js','studio-client':'studio-client.js','import-worker':'web/import-worker.js'},outdir:'public',bundle:true,format:'esm',platform:'browser',target:'es2022',minify:true,legalComments:'eof'});
 for(const dir of ['cmaps','standard_fonts'])await cp('node_modules/pdfjs-dist/'+dir,'public/pdf-assets/'+dir,{recursive:true});
 await copyFile('node_modules/pdfjs-dist/build/pdf.worker.min.mjs','public/pdf-worker.js');
 await writeFile('public/editor.css',(await readFile('node_modules/prosemirror-view/style/prosemirror.css','utf8'))+'\n'+await readFile('node_modules/prosemirror-tables/style/tables.css','utf8'));
