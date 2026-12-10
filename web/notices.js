@@ -1,5 +1,6 @@
 import {createEligibilityEditor} from './eligibility-editor.js';
 import {canonicalSubject} from '../lib/subject-aliases.js';
+import {searchPlan,subjectMatch} from '../lib/search-vocabulary.js';
 import {applicationKinds,validateEligibility} from '../lib/eligibility.js';
 import {csvRows} from './search-data.js';
 import {jobFacts,metadata,kinds,regions,termKinds} from '../lib/academic.js';
@@ -76,9 +77,10 @@ export function notices({guard,status,role,navigate}){
   const available=terms.filter(t=>t.kind==='subject').sort((a,b)=>(a.name==='Others')-(b.name==='Others')||a.name.localeCompare(b.name));
   if(!available.some(t=>t.name==='Others'))available.push({id:null,name:'Others',kind:'subject'});
   const render=(id,list,searchId)=>{
-   const target=$(id),search=$(searchId).value.trim().toLowerCase();target.replaceChildren();
+   const target=$(id),search=$(searchId).value.trim(),plan=searchPlan(search);target.replaceChildren();
+   if(search)list=[...list].sort((a,b)=>subjectMatch(b.name,plan).rank-subjectMatch(a.name,plan).rank||a.name.localeCompare(b.name));
    for(const t of list){
-    if(search&&!t.name.toLowerCase().includes(search))continue;
+    if(search&&!subjectMatch(t.name,plan).rank)continue;
     const label=document.createElement('label'),check=document.createElement('input'),name=document.createElement('span');
     check.type='checkbox';check.checked=t.id===null?virtualOther:!!byId.get(t.id)?.selected;
     if(t.kind==='subject'&&t.name==='Others'&&field('other_subjects').value.trim())check.checked=true;

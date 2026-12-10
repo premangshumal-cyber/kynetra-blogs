@@ -27,7 +27,7 @@ document.getElementById('comment-form')?.addEventListener('submit',async event=>
  try{const data=new FormData(form);const r=await fetch('/api/management',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'comment',id:document.querySelector('[data-story]').dataset.story,name:data.get('name'),message:data.get('message')})});const result=await r.json();if(!r.ok)throw Error(result.error);form.reset();note.textContent='Received for editorial review.'}catch(e){note.textContent=e.message}finally{send.disabled=false}
 });
 
-const subjectFilter=byId('subject-filter');if(subjectFilter){subjectFilter.addEventListener('input',()=>{const q=subjectFilter.value.trim().toLowerCase();for(const li of document.querySelectorAll('#subject-links li'))li.hidden=!!q&&!li.textContent.toLowerCase().includes(q)});if(matchMedia('(max-width:860px)').matches)subjectFilter.closest('details').open=false}
+// Subject discovery is handled by the shared subject-finder module.
 const saveNotice=byId('save-notice');if(saveNotice){const key='kynetra-notice:'+location.pathname;const refresh=()=>{const saved=!!localStorage.getItem(key);saveNotice.textContent=saved?'Saved':'Save for later';saveNotice.setAttribute('aria-pressed',String(saved))};saveNotice.onclick=()=>{if(localStorage.getItem(key))localStorage.removeItem(key);else localStorage.setItem(key,document.title);refresh()};refresh()}
 const enquiry=byId('enquiry');
 if(enquiry){
