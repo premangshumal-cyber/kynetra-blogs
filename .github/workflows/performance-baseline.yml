@@ -1,6 +1,9 @@
 name: Public performance baseline
 on:
   workflow_dispatch:
+  push:
+    branches: [infra/performance-upgrade]
+    paths: ['scripts/performance-baseline.mjs', '.github/workflows/performance-baseline.yml']
 permissions:
   contents: read
 jobs:
