@@ -75,5 +75,31 @@ try{
  await searchReader.close();assert.deepEqual(searchErrors,[]);
  console.log('Smart search browser checks passed: subject aliases, related subjects, exact-first ranking, global acronym search and irrelevant result exclusion.');
 
+
+ // Desktop and mobile portal geometry: use the viewport, keep shared edges,
+ // preserve readable details and ensure search controls never overflow.
+ const layoutReader=await browser.newPage();
+ for(const width of [320,390,768,1024,1280,1440,1536,1920]){
+  await layoutReader.setViewportSize({width,height:900});
+  await layoutReader.goto(server.url+'/research-projects/');
+  const m=await layoutReader.evaluate(()=>{
+   const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,right:r.right,w:r.width,y:r.y}};
+   const controls=[...document.querySelectorAll('form.search > *')].map(x=>{const r=x.getBoundingClientRect();return {x:r.x,right:r.right,y:r.y,h:r.height}});
+   return {header:rect('header .logo'),main:rect('.intro'),form:rect('form.search'),layout:rect('.layout'),footer:rect('footer .wrap > span'),sidebar:rect('.subj'),list:rect('.layout > :last-child'),controls,overflow:document.documentElement.scrollWidth-innerWidth,viewport:innerWidth};
+  });
+  assert.ok(m.overflow<=1,'Horizontal overflow at '+width+': '+JSON.stringify(m));
+  assert.ok(Math.abs(m.header.x-m.main.x)<=1&&Math.abs(m.footer.x-m.main.x)<=1,'Shared left alignment at '+width);
+  assert.ok(Math.abs(m.form.x-m.main.x)<=1&&Math.abs(m.form.right-m.main.right)<=1,'Search alignment at '+width);
+  assert.ok(Math.abs(m.layout.right-m.main.right)<=1,'List alignment at '+width);
+  assert.ok(m.controls.every(c=>c.x>=m.main.x-1&&c.right<=m.main.right+1),'Search controls within shell at '+width);
+  if(width>=1280){
+   assert.ok(m.main.w>=Math.min(width,1680)-65,'Desktop shell too narrow at '+width);
+   assert.ok(m.list.x>m.sidebar.right&&m.list.w>m.sidebar.w*2,'Desktop sidebar/list proportions at '+width);
+   assert.ok(m.controls.every(c=>Math.abs(c.y-m.controls[0].y)<=1&&Math.abs(c.h-44)<=1),'Desktop search control alignment at '+width);
+  }
+  console.log('Portal layout '+width+'px: '+Math.round(m.main.w)+'px content; '+Math.round(m.main.x)+'px gutter; overflow '+m.overflow);
+ }
+ await layoutReader.close();
+
  assert.deepEqual(errors,[]);console.log('Browser PDF upload, extraction, search, publish, archive and mobile layout passed.');
 }finally{await browser.close();await server.close();await rm(tmp,{recursive:true,force:true})}
