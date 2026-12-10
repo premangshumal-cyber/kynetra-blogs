@@ -42,6 +42,7 @@ test('public exam and document routes; persisted rules, subject tags, privacy, s
   assert.doesNotMatch(await (await fetch(url+noticePath(changed))).text(),/id="your-eligibility"/);
   await save({...changed,metadata:{...changed.metadata,eligibility:{...config,enabled:false}},eligibility_reconfirmed:true,terms:changed.terms});assert.doesNotMatch(await (await fetch(url+noticePath(await get(id)))).text(),/id="your-eligibility"/);
   await save({...await get(id),metadata:{...changed.metadata,eligibility:config},eligibility_reconfirmed:true,terms:changed.terms});assert.match(await (await fetch(url+noticePath(await get(id)))).text(),/id="your-eligibility"/);
+  const shown=await get(id);await save({...shown,metadata:{...shown.metadata,eligibility:{...shown.metadata.eligibility,enabled:false}},terms:shown.terms});const hidden=await get(id);assert.equal(hidden.metadata.eligibility.verified,true);assert.equal(hidden.metadata.eligibility.enabled,false);assert.doesNotMatch(await (await fetch(url+noticePath(hidden))).text(),/id="your-eligibility"/);
   const draft=await save({...record,title:'Private example exam',state:'draft'});assert.equal((await fetch(url+'/notification/'+draft.id)).status,404);
   assert.equal((await fetch(url+'/eligibility-client.js')).status,200);
  }finally{await server.close()}

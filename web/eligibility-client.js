@@ -5,7 +5,7 @@ if(form){
  const button=form.querySelector('button[type=submit]');button.disabled=false;
  const get=name=>form.elements.namedItem(name)?.value||'';
  const sync=()=>{const selector=form.elements.namedItem('pathway_choice');const selected=selector?selector.value:'0';for(const block of form.querySelectorAll('[data-pathway-index]'))block.hidden=block.dataset.pathwayIndex!==selected;button.disabled=selected==='';for(const label of form.querySelectorAll('[data-other]'))label.hidden=get('subject_'+label.dataset.other)!=='__other__'};
- form.addEventListener('change',sync);sync();
+ form.addEventListener('change',()=>{sync();document.getElementById('eligibility-result').replaceChildren()});sync();
  form.addEventListener('submit',ev=>{
   ev.preventDefault();
   const answers=config.pathways.map((p,i)=>({subject:get('subject_'+i)==='__other__'?get('other_'+i):get('subject_'+i),criteria:p.criteria.map((r,j)=>get('c_'+i+'_'+j))}));

@@ -59,7 +59,7 @@ export function notices({guard,status,role,navigate}){
   const checks=[['Title',!!title.trim()],['Description',!!field('description').value.trim()],['Last date',!!closes],['Dates in order',!opens||!closes||opens<=closes],['Website or PDF attached',!!(field('source_url').value.trim()||active.pdf)],['Checked against the source',$('notice-verified').checked]];
   if(kind==='phd'||kind==='project')checks.splice(3,0,['Subject tags',!!subs.length]);
   checks.splice(1,0,['Institute or organisation',!!org]);
-  if(applicationKinds.includes(kind))checks.push(['Official eligibility fully reviewed',!!data.metadata.eligibility?.verified&&!!data.metadata.eligibility?.complete]);
+  if(applicationKinds.includes(kind))checks.push(['Official eligibility fully reviewed',!!data.metadata.eligibility?.verified&&!!data.metadata.eligibility?.complete],['Public questionnaire '+(data.metadata.eligibility?.enabled?'enabled':'hidden'),!data.metadata.eligibility?.enabled||!!data.metadata.eligibility?.verified&&!!data.metadata.eligibility?.complete]);
   if(kind==='exam')checks.push(['Examination group',!!data.metadata.exam_group]);
   list.replaceChildren(...checks.map(([label,ok])=>{const li=document.createElement('li'),i=document.createElement('i');li.className=ok?'y':'';i.textContent=ok?'✓':'○';li.append(i,label);return li}));
   $('notice-publish').disabled=!title.trim()||!field('description').value.trim()||!(field('source_url').value.trim()||active.pdf)||!$('notice-verified').checked||(!!opens&&!!closes&&opens>closes);
