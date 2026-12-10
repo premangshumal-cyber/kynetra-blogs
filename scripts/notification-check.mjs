@@ -89,11 +89,11 @@ try{
   });
   assert.ok(m.overflow<=1,'Horizontal overflow at '+width+': '+JSON.stringify(m));
   assert.ok(Math.abs(m.header.x-m.main.x)<=1&&Math.abs(m.footer.x-m.main.x)<=1,'Shared left alignment at '+width);
-  assert.ok(Math.abs(m.form.x-m.main.x)<=1&&Math.abs(m.form.w-Math.min(m.main.w,1080))<=1,'Search alignment at '+width);
+  assert.ok(Math.abs(m.form.x-m.main.x)<=1&&Math.abs(m.form.w-m.main.w)<=1,'Search alignment at '+width);
   assert.ok(Math.abs(m.layout.right-m.main.right)<=1,'List alignment at '+width);
   assert.ok(m.controls.every(c=>c.x>=m.main.x-1&&c.right<=m.main.right+1),'Search controls within shell at '+width);
   if(width>=1280){
-   assert.ok(Math.abs(m.main.w-(Math.min(width,1360)-2*Math.min(32,width*.024)))<=1,'Desktop shell too narrow at '+width);
+   assert.ok(Math.abs(m.main.w-(Math.min(width,1920)-2*Math.max(16,Math.min(32,width*.018))))<=1,'Desktop shell too narrow at '+width);
    assert.ok(m.list.x>m.sidebar.right&&m.list.w>m.sidebar.w*2,'Desktop sidebar/list proportions at '+width);
    assert.ok(m.controls.every(c=>Math.abs(c.y-m.controls[0].y)<=1&&Math.abs(c.h-44)<=1),'Desktop search control alignment at '+width);
   }
