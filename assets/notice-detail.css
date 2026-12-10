@@ -181,3 +181,10 @@ body[data-page="notice-detail"] section[aria-label="Related opportunities"]{marg
 body[data-page="notice-detail"] section[aria-label="Related opportunities"] p{display:inline-flex;vertical-align:top;width:calc((100% - 36px)/3);margin:12px 12px 0 0;padding:14px;border:1px solid var(--line);border-radius:8px}
 @media(max-width:880px){body[data-page="notice-detail"] .art{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){body[data-page="notice-detail"] .notice-actions{display:grid;grid-template-columns:minmax(0,1fr)}body[data-page="notice-detail"] section[aria-label="Related opportunities"] p{display:flex;width:100%;margin-right:0}}
+
+/* Restore reference key facts: stacked labels and values, with natural wrapping. */
+body[data-page="notice-detail"] .art aside dl div{display:block;padding:8px 0;border-bottom:1px dotted var(--line)}
+body[data-page="notice-detail"] .art aside dl div:last-child{border:0}
+body[data-page="notice-detail"] .art aside dt{font-size:14px;color:var(--mute);font-weight:400}
+body[data-page="notice-detail"] .art aside dd{margin:0;font-weight:600;font-size:inherit}
+body[data-page="notice-detail"] #eligibility-criteria{margin-top:20px}
