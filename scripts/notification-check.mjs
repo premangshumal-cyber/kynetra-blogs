@@ -115,7 +115,9 @@ try{
   const card=page.locator('.notice-entry').filter({hasText:'Experience test recruitment'}).first();
   await card.waitFor();
   const target=await card.locator('a.t').getAttribute('href');
-  await card.locator('.d').click();
+  await card.locator('.d').scrollIntoViewIfNeeded();
+  const tile=await card.locator('.d').boundingBox();assert.ok(tile);
+  await page.mouse.click(tile.x+tile.width/2,tile.y+tile.height/2);
   await page.waitForURL('**'+target);
   await page.locator('.on-this-page a[href="#key-facts"]').waitFor();
   assert.equal(await page.locator('#sticky-deadline').count(),1);
