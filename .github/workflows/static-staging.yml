@@ -1,8 +1,12 @@
-name: Publish Kynetra staging
+name: Publish Kynetra staging (explicitly enabled)
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '12 */2 * * *'
+  push:
+    branches: ['integration/infra-experience']
+    paths:
+      - 'scripts/publish-staging.mjs'
+      - 'scripts/pages-upload.mjs'
+      - '.github/workflows/static-staging.yml'
 permissions:
   contents: read
 concurrency:
@@ -10,7 +14,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: github.event_name == 'schedule' || github.ref == 'refs/heads/infra/performance-upgrade'
+    # Do not start the old two-hour schedule when this file eventually lands on main.
+    # A protected staging environment and explicit repository opt-in are required.
+    if: github.ref == 'refs/heads/integration/infra-experience' && vars.KYNETRA_STAGING_PUBLISH_ENABLED == 'true'
     environment: kynetra-infra-staging
     timeout-minutes: 18
     runs-on: ubuntu-latest
@@ -18,17 +24,17 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          ref: infra/performance-upgrade
+          ref: ${{ github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
-      - run: npm ci && npm run build && node --test tests/static-search.test.js
+      - run: npm ci && npm run build && node --test tests/static-search.test.js tests/staging-target.test.js tests/static-release-integration.test.js
       - name: Generate and verify staging publication
         run: node scripts/publish-staging.mjs
         env:
           KYNETRA_PUBLISH_DATABASE_URL: ${{ secrets.KYNETRA_PUBLISH_DATABASE_URL }}
           KYNETRA_STAGE_PREVIEW_BYPASS: ${{ secrets.KYNETRA_STAGE_PREVIEW_BYPASS }}
-          KYNETRA_PUBLISH_REF: infra/performance-upgrade
+          KYNETRA_PUBLISH_REF: integration/infra-experience
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

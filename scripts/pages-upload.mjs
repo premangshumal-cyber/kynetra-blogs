@@ -2,10 +2,12 @@ import {readFile,readdir,writeFile} from 'node:fs/promises';
 import {resolve,relative,extname,join} from 'node:path';
 import {blake3} from '@noble/hashes/blake3.js';
 import {createHash} from 'node:crypto';
+import {stagingRef} from '../lib/staging-target.js';
 const [dir,receipt]=process.argv.slice(2);
 if(!dir)throw Error('Specify a verified static release directory');
 const root=resolve(dir),api='https://api.cloudflare.com/client/v4';
 const project='kynetra-infra-staging';
+const branch=stagingRef(process.env.KYNETRA_PUBLISH_REF??(process.env.GITHUB_ACTIONS==='true'?undefined:'infra/performance-upgrade'),process.env.GITHUB_ACTIONS==='true'?process.env.GITHUB_REF_NAME:undefined);
 const account=process.env.CLOUDFLARE_ACCOUNT_ID;
 const control=process.env.CLOUDFLARE_API_TOKEN;
 const projectPath='/accounts/'+account+'/pages/projects/'+project;
@@ -19,6 +21,12 @@ async function request(path,token,body,method='POST'){
   const data=await r.json();if(!data.success)throw Error('Provider rejected '+path);
   return data.result;
  }
+}
+// Direct deployment must also verify the isolated project, even outside the publisher.
+if(!receipt){
+ if(!account||!control)throw Error('Staging deployment control access is unavailable');
+ const info=await request(projectPath,control,undefined,'GET');
+ if(info.name!==project||!Array.isArray(info.domains)||info.domains.some(d=>!d.endsWith('.pages.dev')))throw Error('Refuse deployment outside the isolated pages.dev staging project');
 }
 let jwt=process.env.CLOUDFLARE_PAGES_UPLOAD_JWT;
 if(!jwt){if(!account||!control)throw Error('Staging Pages access is unavailable');jwt=(await request(projectPath+'/upload-token',control,undefined,'GET')).jwt}
@@ -50,7 +58,7 @@ await flush();
 await request('/pages/assets/upsert-hashes',jwt,{hashes:[...byHash.keys()]});
 if(receipt){await writeFile(receipt,JSON.stringify(manifest));console.log(JSON.stringify({files:Object.keys(manifest).length,uploaded:missing.length}));}
 else{
- const data=new FormData();data.set('manifest',JSON.stringify(manifest));data.set('branch','infra/performance-upgrade');data.set('commit_hash',process.env.GITHUB_SHA||createHash('sha1').update(JSON.stringify(manifest)).digest('hex'));
+ const data=new FormData();data.set('manifest',JSON.stringify(manifest));data.set('branch',branch);data.set('commit_hash',process.env.GITHUB_SHA||createHash('sha1').update(JSON.stringify(manifest)).digest('hex'));
  for(const name of special){try{const b=await readFile(join(root,name));data.set(name,new Blob([b],{type:name==='_worker.js'?'application/javascript+module':name==='_routes.json'?'application/json':'text/plain'}),name)}catch(e){if(e.code!=='ENOENT')throw e}}
  const result=await request(projectPath+'/deployments',control,data);
  if(!result.id||!result.url)throw Error('Missing staging deployment receipt');
