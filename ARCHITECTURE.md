@@ -35,3 +35,9 @@ The search dashboard reads public records and aggregate counts. Search Console C
 Cloudflare serves 623 HTML files and 115 public JSON projections in the 774-file release. Six minified public scripts and styles have content-based URLs and immutable browser caching. The public URL of each notice and PDF is preserved. HTML responses revalidate in the browser and carry a 30-second shared lifetime, a 15-second revalidation window and a 60-second error allowance. Filtered listings use request-specific HTML and have a private cache policy. Direct public access to internal projections returns 404.
 
 Studio uses the protected Vercel branch preview and its own staging database. Same-origin public form POSTs pass through a small Pages action handler using a separate limited database role. Search, reading and PDF downloads use only static assets. The final 60-second outage exercise omitted all database and Studio bindings.
+
+## 12 December 2026 — production readiness audit
+
+Production still uses Vercel SSR and the existing Neon database. The integrated static candidate preserves current experience assets. Ordinary HTML still invokes the Pages Worker via `/*`; query-bearing existing URLs and private-route guards prevent a blanket path exclusion. A production static-first routing design and hosted acceptance are mandatory before cutover.
+
+[DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)

@@ -32,3 +32,9 @@ Active development covers Kynetra Academic & Careers, browser-based Kynetra Stud
 - Deliver unsigned preview installers while code signing requires an external certificate. No hosting upgrade, domain transfer or DNS change is part of this revision.
 
 For the final release, minify six public script/style assets into content-hashed paths while preserving their original URLs. This permits long browser caching for immutable files and short shared caching for editable HTML. A full repeat of the public screenshot comparison passed. Batch the existing public detail projection once per build because 106 individual reads produced identical results and unnecessary round trips.
+
+## 12 December 2026 — production readiness audit
+
+Use the integrated branch, not the stale infrastructure-only branch. Keep production and all existing DNS records unchanged until the authoritative zones and mail destination are reconciled. Do not treat expanded wildcard scans as explicit records. The two-hour staging schedule is withheld; the integrated publisher now requires an explicit opt-in, matching ref and isolated Pages project.
+
+[DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)

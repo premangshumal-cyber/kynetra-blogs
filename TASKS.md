@@ -37,3 +37,9 @@ The final hosted crawl returned HTTP 200 for all 106 notification URLs and for t
 - `3cc8b12` preserved PDF range handling when the asset stream omitted its size and restricted new staging media reads to the staging system. Six hosted full-file and range checks passed.
 - `8947e22` removed per-notice detail SQL during generation, shipped six SHA-256-named public assets, and bounded shared HTML cache lifetimes.
 - `9dd9555` restored a missing nationwide facet reached from two notices. Every new release checks generated local HTML and media links before publication. The 622 existing HTML files, 115 public JSON projections, PDFs and fingerprinted assets are byte-identical to the tested predecessor.
+
+## 12 December 2026 — production readiness audit
+
+Current audit: production READY on 4648a0c; PR #22 integration candidate, latest operational code 15a3f0d. Prior integrated run 48850788102: 51/51 tests, browsers, static release and withdrawal fixture. Fresh DNS audit run 48852948329: eight mixed authoritative nameservers, Cloudflare REFUSED, Google vs Zoho MX conflict, Vercel wildcard confirmed. Production All India route 404 (preview 200), PDF Range returned 200 instead of 206; other sampled live routes OK. Staging/production content delta identified. Staging publisher now fails closed without explicit opt-in. Cloudflare/registrar admin access, full DNS exports, intended email service, fresh recovery point, hosted integrated Cloudflare acceptance, production cache/performance, provider quotas and production deployment remain open. See docs/PRODUCTION_READINESS.md.
+
+[DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)

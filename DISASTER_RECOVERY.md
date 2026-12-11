@@ -17,3 +17,9 @@ Preserve the original Vercel deployment and DNS records through cutover. Use the
 The separate encrypted infrastructure inventory records provider project and branch identifiers, runtime flags, binding names, production rollback deployment, observed DNS answers and the staged release descriptor. The owner's key decrypted this third archive and all four file checksums matched on extraction. Its SHA-256 is a074bd6b53da66e777dc2cb2712de9ce3f67ab6a527ebfcfebf0714df9b5106f. Registrar-authoritative zone contents and secret values must be reconciled independently before a production migration.
 
 A second restore used a new native PostgreSQL 17.12 instance bound to loopback. It decrypted the independently saved application packets with the owner's key and verified all 22 tables and 1,158 rows, per-table SHA-256, sequence states, columns, indexes and constraints. The destination had no existing application data or provider credentials.
+
+## 12 December 2026 — production readiness audit
+
+Historical encrypted recovery packet digest and restore evidence were re-read, not re-executed. The actual private archive and recovery identity are not available in this session. Fresh encrypted backup, full DNS exports and independent validation are still required; preserve the recovery clone and original deployment. Do not use mixed delegation as the desired rollback configuration; capture exact prior state and a reconciled known-good provider configuration separately.
+
+[DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)

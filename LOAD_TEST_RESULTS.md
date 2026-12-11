@@ -25,3 +25,9 @@ The intermediate staging candidate completed 925 requests with zero failures. It
 | Static, 4 clients | 500 | 319.9 | 10.11 | 28.98 | 34.83 |
 
 All 925 final candidate requests returned successfully. The three reported runs show material variance across host conditions. A separate paced 60.18-second run sent 240 requests through the final Worker with only the static asset binding. All passed, including the homepage, archive, feed, sitemap, search, mobile API and a partial PDF. Full-handler p95 was 19.35 ms in that in-process exercise. Longer sustained traffic and geographically distributed tests remain open. No production stress traffic was generated.
+
+## 12 December 2026 — production readiness audit
+
+No new production stress traffic was generated. The audit made a bounded set of public DNS and HTTP requests. Existing local 925-request run and 100-client spike remain historical evidence; no new sustained or geographical load result is claimed.
+
+[DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)

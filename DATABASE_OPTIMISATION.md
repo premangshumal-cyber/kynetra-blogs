@@ -9,3 +9,9 @@ The existing serverless client reuses connections, caps its pool at two, sets a 
 Production schema and data were not modified. The infrastructure staging role is restricted to reads and writes in the separate staging database.
 
 The final public build loaded all visible notice details in one query and reused each row for the existing HTML renderer and mobile projection. For the same 106 notices the distinct SQL count fell from 154 to 49 (68% fewer). All 115 generated public JSON projections remained byte-identical. Production indexes and schema were preserved.
+
+## 12 December 2026 — production readiness audit
+
+Read-only Neon checks returned PostgreSQL 17.12, 22 tables, 36 indexes in both production and staging, and 40 production constraints. Both contain 106 published IDs, none missing/extra. Publication timestamps differ for 103 records and eligibility_review metadata differs for 11; titles, descriptions, official URLs, PDF IDs and terms matched. Production has 4 verified-document rows vs 3 staging; both have one published notice referring to an unverified local PDF ID. Reconcile before a fresh release; no production SQL writes or schema changes.
+
+[DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)

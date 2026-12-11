@@ -13,3 +13,9 @@ The staging action credential has zero SELECT privileges on the inbox and Studio
 The cross-provider staging form rehearsal returned 201 and read back exactly one synthetic enquiry from the isolated database. The final hosted private-draft and direct index probes returned 404. The protected Studio entry page returned 200 via authenticated Vercel transport. A hosted administrator edit through the scheduled publisher remains open.
 
 The final native PostgreSQL test suite passed all 50 tests. Two independent Chromium workflows also exercised Studio publication, private draft visibility, PDF upload and extraction, archived listings, ad controls, contact submission, revisions, SEO and snapshots against isolated fixtures.
+
+## 12 December 2026 — production readiness audit
+
+Public audit contains no secret values and redacts TXT content and SOA contact values in current script. Parent delegation includes two Cloudflare servers that refuse queries, and BigRock/Vercel serve different zones. Do not change delegation until reconciled. Current Vercel preview uses a sensitive, branch-scoped read-only staging database binding; existing Studio write credentials are not copied. Protected environment and explicit publisher opt-in required; no production secrets retrieved or modified. Branch protection administration unavailable.
+
+[DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)

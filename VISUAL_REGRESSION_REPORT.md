@@ -11,3 +11,9 @@ Reproduce with scripts/verify-static-local.mjs and scripts/static-acceptance.mjs
 The final minified release at 8947e22 passed a fresh set of 92 public comparisons with zero changed PNGs. All 622 generated HTML files were also compared against the preceding release after normalizing only the six fingerprinted script and stylesheet URLs. All matched. The protected Studio sign-in returned HTTP 200 through authenticated Vercel transport.
 
 The nationwide route fix added one HTML document and modified the Worker and release descriptor. Every previously captured page and asset was byte-identical. Independent browser workflows passed publication, archive, ad, contact, PDF and SEO interactions.
+
+## 12 December 2026 — production readiness audit
+
+Historical 92 public + 12 Studio screenshot pairs were re-read from repository evidence. Integrated CI browser checks passed on the prior code candidate; full current-main vs integrated Cloudflare-hosted screenshot comparison remains open. No visual redesign was introduced by the audit or staging guards.
+
+[DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)

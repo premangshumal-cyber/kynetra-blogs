@@ -24,3 +24,9 @@ The release also preserves combined row/column spans during Word import. Large l
 ## Final staging verification · 11 December 2026
 
 Verified independent database, private Blob and configuration restores. Added isolated public form handling, protected Studio routing, validated single-range PDF streaming and immutable public scripts/styles. Batching reduced public generation from 154 SQL queries to 49. The release now also preserves the nationwide jobs facet and validates internal links before publication. The final candidate passed 50 automated tests and 92 public screenshot comparisons. The Studio comparison passed 12 pairs. TASKS.md records open production gates.
+
+## 12 December 2026 — production readiness audit
+
+Added read-only parent/authoritative DNS and HTTPS audit scripts/workflow; verified mixed delegation, Vercel wildcard and mail inconsistency; fixed staging publisher branch/ref metadata and added fail-closed staging target checks. These changes are on the integration candidate, not production.
+
+[DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)
