@@ -23,3 +23,11 @@ Development branch `infra/performance-upgrade` continues from `664a28d`. Product
 - Created a separate Free Neon staging project. Seeded 106 public notices, 265 used terms, 719 links and three verified document references. Verified zero copied Studio sessions and zero copied enquiries. The Vercel infrastructure branch received a dedicated restricted database binding and independent Studio authentication.
 - Full unit suite after range and mobile fixes: 45 passed, one skipped (native PostgreSQL driver fixture), zero failures. Dependency audit passed for the tested production lockfile.
 - Still pending: native private object recovery, staging write/publish round trip, host-level PDF/mobile/Studio retest, recurring publication activation, account-wide quota alerts, India edge metrics and production sign-off.
+
+## Latest verification
+
+Private recovery now covers 17 production/recovery Blob objects (27,112,893 bytes) in an independent encrypted packet. A separate local disk restore verified every path and SHA-256 with the owner's recovery identity. The temporary writer login was retired. All 92 public and 12 Studio screenshot pairs matched.
+
+The separate staging database received a public-action role. SQL privilege checks confirmed it cannot read Studio sessions or enquiries, or edit notices. It can insert a new enquiry. The edge enforces same-origin JSON submissions, a 24 KiB body limit, an isolate-local burst guard and existing database-backed submission quotas. The staging configuration keeps this credential server-side.
+
+The initial Pages release has been superseded for PDF and mobile compatibility. Recheck the final staged revision before migration. Keep the workflow on the infrastructure branch until authorised to register scheduling on the default branch.

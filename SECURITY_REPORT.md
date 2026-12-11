@@ -7,3 +7,5 @@ The original Studio protects session cookies with Secure, HttpOnly and SameSite=
 For a credential incident revoke the affected scoped provider credential, change its deployment binding, invalidate affected Studio sessions under authorised incident procedures, rebuild from a reviewed branch and verify an isolated sign-in before routing traffic. Do not publish session records, dumps, private keys or provider tokens in release logs.
 
 Pending checks include hosted authenticated Studio actions, production-safe form relay, provider-wide quota enforcement and post-cutover response headers. Passing the checks above is not a full penetration test.
+
+The staging action credential has zero SELECT privileges on the inbox and Studio sessions, zero UPDATE privileges on opportunities, and only the required INSERT columns for enquiries. The action gateway rejects cross-origin submissions, non-JSON payloads, administrative action names and oversized bodies before opening a database connection. Staging has its own limited-rate buckets. Blob recovery runs only for an explicitly pinned preview commit. The ephemeral recovery role has been disabled.

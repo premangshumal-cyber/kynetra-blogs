@@ -11,3 +11,7 @@ The authorised target is the GitHub branch infra/performance-upgrade and the iso
 7. After an approved migration verify HTTPS, apex and www redirects, indexed notice URLs, robots, canonical tags, feed, public PDFs, Studio sign-in, search and email DNS. Monitor resource usage and error rate. Roll routing back to the recorded Vercel destination for a material regression. Preserve all production data and both deployments throughout.
 
 The staging noindex header must not be used in production. The current staging publisher limits itself to a pages.dev-only project. GitHub scheduled workflows execute from the default branch. Registering a workflow file only on a development branch does not activate its schedule.
+
+## Observed DNS baseline
+
+A recursive DNS lookup returned four BigRock nameservers for kynetra.in, one A, two MX, one apex TXT, three CAA, zero AAAA and zero DS answers. The www CNAME resolves separately. Vercel reports an externally managed domain that passes its configuration check. Cloudflare's connected account returned zero exact-name zones. A recursive lookup is not an authoritative zone-file export. Obtain the registrar's complete export, including any DKIM selectors and service subdomains, before proposing delegation. Keep mail records and the Vercel rollback target in that diff.

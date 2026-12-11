@@ -1,3 +1,4 @@
+import {publicAction} from './public-actions.js';
 import {serveMedia} from './media.js';
 import {mobileResponse} from './mobile.js';
 import {isPortal} from '../lib/seo.js';
@@ -13,6 +14,7 @@ export default {async fetch(req,env){
   if(!env.STUDIO_ORIGIN)return new Response('Staging Studio is unavailable.',{status:503,headers:{'Cache-Control':'no-store'}});
   return Response.redirect(new URL(path,env.STUDIO_ORIGIN),302);
  }
+ if(path==='/api/management')return publicAction(req,env);
  if(!['GET','HEAD'].includes(req.method))return new Response(null,{status:405,headers:getOnly});
  const missing=()=>new Response(null,{status:404,headers:{'Cache-Control':'no-store','X-Robots-Tag':'noindex'}});
  if(url.searchParams.has('preview')||path.startsWith('/_data')||path.startsWith('/draft')||path.startsWith('/preview'))return missing();

@@ -101,7 +101,7 @@ export async function createRelease(db,out,{getMedia,includeEmptyFacets=true}={}
  const config=JSON.parse(await readFile('vercel.json','utf8'));
  const headers=config.headers[0].headers.map(h=>'  '+h.key+': '+h.value).join('\n');
  await put('_headers','/*\n'+headers+'\n  Cache-Control: public, max-age=0, must-revalidate\n  X-Robots-Tag: noindex, nofollow\n');
- const worker=await build({entryPoints:['edge/worker.js'],bundle:true,format:'esm',platform:'neutral',plugins:[{name:'server-imports',setup(b){b.onResolve({filter:/^node:/},args=>({path:args.path,external:true,sideEffects:false}))}}],minify:true,write:false});
+ const worker=await build({entryPoints:['edge/worker.js'],bundle:true,format:'esm',platform:'browser',conditions:['worker','browser'],plugins:[{name:'server-imports',setup(b){b.onResolve({filter:/^node:/},args=>({path:args.path,external:true,sideEffects:false}))}}],minify:true,write:false});
  if(/from[\s]*["']node:/.test(worker.outputFiles[0].text))throw Error('Public Worker imports a server-only module');
  await put('_worker.js',worker.outputFiles[0].contents);
  const revision=hash(JSON.stringify(files));
