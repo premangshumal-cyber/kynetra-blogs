@@ -10,7 +10,9 @@ function dig(name,type,server){
    records:output.split('\n').filter(l=>l&&!l.startsWith(';')).map(l=>{
     const p=l.trim().split(/\s+/);
     // TXT strings can contain domain verification values; do not print them.
-    return p[3]==='TXT'?[...p.slice(0,4),'[redacted TXT value]'].join(' '):l;
+    if(p[3]==='TXT')return [...p.slice(0,4),'[redacted TXT value]'].join(' ');
+    if(p[3]==='SOA')return [...p.slice(0,5),'[redacted RNAME]',...p.slice(6)].join(' ');
+    return l;
    })};
  }catch(e){return {status:'QUERY_FAILED',records:[]}}
 }
@@ -22,6 +24,13 @@ const probes=[[domain,'NS'],[domain,'A'],[domain,'AAAA'],[domain,'MX'],[domain,'
 const nonce=randomBytes(10).toString('hex');
 for(const label of ['audit-'+nonce,'audit2-'+nonce,'admin','api','app','cdn'])for(const type of ['A','AAAA','CNAME'])probes.push([label+'.'+domain,type]);
 for(const [name,type] of probes)console.log('DNS '+JSON.stringify({name,type,...dig(name+'.',type)}));
+// Inspect each delegated authoritative server rather than combining different zones' answers.
+const delegated=[...new Set(delegation.flatMap(d=>d.result.records.map(l=>l.trim().split(/\s+/)).filter(p=>p[0]===domain+'.'&&p[3]==='NS').map(p=>p[4])))];
+for(const server of delegated){
+ for(const [name,type] of [[domain,'SOA'],[domain,'NS'],[domain,'A'],[domain,'MX'],[domain,'TXT'],['www.'+domain,'CNAME'],['_dmarc.'+domain,'TXT'],['audit-'+nonce+'.'+domain,'A'],['admin.'+domain,'A']]){
+  console.log('AUTH '+JSON.stringify({server,name,type,...dig(name+'.',type,server)}));
+ }
+}
 // Check only GET/HEAD endpoints, with small bounded response bodies; never authenticate or submit forms.
 const paths=['/','/notifications?q=NTA','/research-projects/','/state-government-jobs/all-india/','/archive/','/studio','/sitemap.xml','/robots.txt','/feed.xml'];
 async function probe(url,init={}){
