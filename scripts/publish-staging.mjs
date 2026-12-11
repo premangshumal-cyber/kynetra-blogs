@@ -4,9 +4,10 @@ import {tmpdir} from 'node:os';
 import {execFileSync} from 'node:child_process';
 import {database} from '../lib/database.js';
 import {createRelease} from './static-release.mjs';
-import {stagingRef} from '../lib/staging-target.js';
+import {stagingRef,stagingStudioOrigin} from '../lib/staging-target.js';
 const project='kynetra-infra-staging';
-stagingRef(process.env.KYNETRA_PUBLISH_REF,process.env.GITHUB_ACTIONS==='true'?process.env.GITHUB_REF_NAME:undefined);
+const publishRef=stagingRef(process.env.KYNETRA_PUBLISH_REF,process.env.GITHUB_ACTIONS==='true'?process.env.GITHUB_REF_NAME:undefined);
+const studioOrigin=stagingStudioOrigin(publishRef);
 const {CLOUDFLARE_ACCOUNT_ID:account,CLOUDFLARE_API_TOKEN:token,KYNETRA_PUBLISH_DATABASE_URL:url}=process.env;
 if(!account||!token||!url)throw Error('Missing staging publishing bindings');
 const base='https://api.cloudflare.com/client/v4/accounts/'+account+'/pages/projects/'+project;
@@ -32,7 +33,7 @@ async function stagingMedia(id) {
  let response = await fetch(existing, {redirect: 'error', signal: AbortSignal.timeout(30000)});
  if (response.status === 404) {
   await response.body?.cancel();
-  const studio = new URL('https://kynetra-blogs-git-infra-performance-upgrade-premangshu.vercel.app/api/media');
+  const studio = new URL('/api/media',studioOrigin);
   studio.searchParams.set('id', id);
   const bypass = process.env.KYNETRA_STAGE_PREVIEW_BYPASS;
   const headers = bypass ? {'x-vercel-protection-bypass': bypass} : {};
