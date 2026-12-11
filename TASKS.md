@@ -1,33 +1,39 @@
 # Kynetra infrastructure upgrade
 
-Development branch `infra/performance-upgrade` continues from `664a28d`. Production rollback reference at inspection was `c94cfd4`. The master specification has 24 sections.
+## Release status · 11 December 2026
 
-| Workstream | Verified evidence and remaining work |
+[Cloudflare staging deployment](https://c82a5721.kynetra-infra-staging.pages.dev) · [source commit](https://github.com/premangshumal-cyber/kynetra-blogs/commit/9dd9555b99dc836bc3b2df5965b850e2ed069dda)
+
+Cloudflare reported a successful deployment of commit `9dd9555`. Its hosted release record matched local revision `0ed0339edb199bed2b1ce287a0ad19e0b61682cb06c13b25c91555a0adf626b3`. The branch continues from the preceding infrastructure work at `664a28d`. Production traffic still enters Vercel. The audited apex alias pointed to `dpl_AgbDSbFBKNJYeTu4BSZCfJ3yErJg`.
+
+| Workstream | Implemented and verified | Outstanding evidence or action |
+|---|---|---|
+| Access and cost | Verified write access to the development branch, deployment to the isolated Pages project, protected Vercel preview access and Neon administration. Used existing accounts and free plans. | Account-wide usage alerts and a monthly cost statement covering all providers. Commercial eligibility for an ad-supported Vercel Hobby backend. |
+| Recovery | Restored an independent encrypted export into both PGlite and a fresh native PostgreSQL 17.12 cluster. Both verified 22 tables and 1,158 rows. Verified row digests, 85 columns, 36 indexes, 40 constraints and four sequences. Restored all 17 private objects (27,112,893 bytes) with the owner's recovery key. Restored the encrypted provider and DNS inventory and checked its four files. | Reconcile a fresh recovery point at cutover. Registrar account settings, provider secrets and a full authoritative DNS export require separate handling. |
+| Static site, search and archives | 774 release files with 106 notices. Search, multi-subject filtering, listings, archived notices, detail pages and mobile projections use public assets. Repeated SQL was coalesced and detail reads were batched. Build queries fell from 154 to 49. | Normal static HTML reflects the last successful publication. Its deadline transition depends on recurring regeneration. |
+| CDN and PDFs | Hosted homepage, search, archive, feed, sitemap and mobile list returned 200. Mobile ETag revalidation returned 304. Three public PDFs passed SHA-256 and exact 64-byte HTTP 206 tests at both the legacy and content-addressed URLs. Verified HTML shared-cache headers and year-long immutable caching on a fingerprinted stylesheet. | Representative cold/warm edge hit rate, compression by client and India-origin field measurements. |
+| Studio and public forms | Pages redirects Studio to the protected Vercel branch preview. Authenticated Vercel transport reached its sign-in page. The Vercel seed log verified three public document references. A synthetic hosted enquiry returned 201 and matched exactly one row in isolated Neon. | A signed-in hosted edit through unattended deployment, followed by a hosted withdrawal. |
+| Publishing and failure handling | Staging-only pipeline has locking, batched regeneration, content-addressed upload, monthly budget reserve, checksum validation and deployment readback. On an isolated database copy a title correction and archive reached the release. Withdrawal removed the notice from search, detail projection and sitemap. A checksum failure left the previous successful revision intact. | Configure the protected Actions environment and register its schedule on the default branch. The current GitHub connection can update source but does not expose secret administration. The CLI has no authenticated GitHub session. Scheduled checks run every two hours once activated. Administrator notification and the maximum publishing delay still require live acceptance. |
+| Safety and database | 50 automated tests passed with PostgreSQL 17.12, zero failures and zero skips. Verified private-route responses, restricted form privileges, rate and body controls. Read-only query analysis on isolated data found no justified new index for the measured query. | Monitor the deployed workload before changing production index or quota settings. |
+| Visual and functional parity | 92 public and 12 Studio screenshot pairs matched. The final asset-versioning build matched all 92 public pairs. All 622 HTML artifacts matched the prior release after normalizing the six fingerprinted asset URLs. All 115 public JSON projections were byte-identical. | Browser rehearsals passed PDF upload/extraction, publication, archive, ads, contact, revisions and SEO. Live ad scheduling, a complete authenticated staging publishing cycle, redirects on the production domain and post-cutover verification. |
+| Performance | Local static reads improved in three paired runs. Final 100-client spike served 300 requests without an HTTP failure. The candidate also served 240 requests over 60 seconds with only static assets available. Lighthouse scored 98 mobile and 85 desktop in the final trial. | Desktop target is 95. Field INP, sub-200 ms cached TTFB, a 99% hit rate and million-visitor capacity are unproven. |
+| Migration | Recorded the Vercel rollback destination, current delegation and observed DNS records. Pages staging carries no production domain. Load was exercised only in isolation. | Obtain complete registrar export, verify email records and provider terms, reconcile content, then request explicit approval for the exact production DNS diff and final migration. Destructive database operations also require explicit approval. |
+
+The final hosted crawl returned HTTP 200 for all 106 notification URLs and for the repaired nationwide listing. The hosted sitemap matched the generated XML byte-for-byte. [Machine-readable verification results](docs/infra-staging-acceptance.json)
+
+## Reports
+
+| Area | Reports |
 |---|---|
-| Resource access | GitHub reports push/admin on this repository. Anonymous Git fetch works. Vercel lists kynetra.in on kynetra-blogs and an SSO-protected preview. Neon reports ADMIN on kynetra-production, Free organisation, 22 application tables. Cloudflare lists the account, zero matching zones and zero existing Pages projects. |
-| Baseline | Original build succeeded. Node tests passed 42, skipped one driver test without a PostgreSQL listener. Production sitemap has 106 notice URLs. Browser baselines in progress. |
-| Recovery | Isolated Neon recovery branch created from production at LSN 0/2724B68. Independent encrypted export, clean restore and private Blob inventory need verification. |
-| Public delivery | Static HTML, feeds, sitemap, search, PDF integrity and cache rules in progress. |
-| Publishing | Verify batching, archive transitions, correction/withdrawal, last-known-good failure recovery and Studio workflow. |
-| Database | Verify plans and index costs on isolated data. |
-| Security and cost | Verify public projections, private bypass, quota gates, provider plans and current commercial terms. |
-| Acceptance | Verify visual parity, staged URLs, SEO, controlled local performance, release documents and rollback. |
-| Production | Explicit approval required for DNS changes, destructive database operations and final migration. |
+| Implementation | [Architecture](ARCHITECTURE.md), [decisions](DECISIONS.md), [changelog](CHANGELOG.md) |
+| Measurement | [Performance](PERFORMANCE_REPORT.md), [scalability](SCALABILITY_REPORT.md), [controlled load](LOAD_TEST_RESULTS.md), [visual regression](VISUAL_REGRESSION_REPORT.md) |
+| Operations | [Free-tier limits](FREE_TIER_LIMITS.md), [database optimisation](DATABASE_OPTIMISATION.md), [security](SECURITY_REPORT.md), [deployment and rollback](DEPLOYMENT_GUIDE.md), [disaster recovery](DISASTER_RECOVERY.md) |
 
-## Verified checkpoint · 11 December 2026
+## Checkpoint history
 
-- Production clone restored into a new local database with all 22 tables, 1,158 rows, indexes, constraints and sequence values checked. Independent encrypted archive and separate owner recovery identity saved. Three published PDFs were verified byte-for-byte.
-- First Pages staging deployment succeeded. Revision cd1cd5e3d462ac320e18101cac44cfd0e878f8ccde77bfdb02dd84f52fb19b2a produced 661 files and 106 notices. Hosted homepage, search, archive and feeds returned 200. Hosted sitemap matched the generated XML byte-for-byte. Direct draft and internal index probes returned 404.
-- The first hosted test exposed three gaps: Studio returned 503, the mobile API returned 404 and PDF ranges returned whole files. Branch fixes and staged retesting are in progress.
-- First local visual comparison passed all 92 paired screenshots. Sequential full-response median was 29.64 ms before and 4.11 ms after. The 100-client local spike finished 300 requests without HTTP failures. Desktop Lighthouse scored 79, mobile 96. See the individual reports for conditions and limits.
-- Created a separate Free Neon staging project. Seeded 106 public notices, 265 used terms, 719 links and three verified document references. Verified zero copied Studio sessions and zero copied enquiries. The Vercel infrastructure branch received a dedicated restricted database binding and independent Studio authentication.
-- Full unit suite after range and mobile fixes: 45 passed, one skipped (native PostgreSQL driver fixture), zero failures. Dependency audit passed for the tested production lockfile.
-- Still pending: native private object recovery, staging write/publish round trip, host-level PDF/mobile/Studio retest, recurring publication activation, account-wide quota alerts, India edge metrics and production sign-off.
-
-## Latest verification
-
-Private recovery now covers 17 production/recovery Blob objects (27,112,893 bytes) in an independent encrypted packet. A separate local disk restore verified every path and SHA-256 with the owner's recovery identity. The temporary writer login was retired. All 92 public and 12 Studio screenshot pairs matched.
-
-The separate staging database received a public-action role. SQL privilege checks confirmed it cannot read Studio sessions or enquiries, or edit notices. It can insert a new enquiry. The edge enforces same-origin JSON submissions, a 24 KiB body limit, an isolate-local burst guard and existing database-backed submission quotas. The staging configuration keeps this credential server-side.
-
-The initial Pages release has been superseded for PDF and mobile compatibility. Recheck the final staged revision before migration. Keep the workflow on the infrastructure branch until authorised to register scheduling on the default branch.
+- `bec0ce2` added the static generator and search. The first Pages release exposed missing Studio routing, missing mobile compatibility and whole-file responses to PDF range requests.
+- `8c1bc01` recorded independent logical restoration, public parity and the first 12 reports. It added staging publication, mobile projections and byte-range support.
+- `c108cba` connected isolated public form writes and verified independent private-object restoration. A hosted crawl of all 106 notice URLs succeeded.
+- `3cc8b12` preserved PDF range handling when the asset stream omitted its size and restricted new staging media reads to the staging system. Six hosted full-file and range checks passed.
+- `8947e22` removed per-notice detail SQL during generation, shipped six SHA-256-named public assets, and bounded shared HTML cache lifetimes.
+- `9dd9555` restored a missing nationwide facet reached from two notices. Every new release checks generated local HTML and media links before publication. The 622 existing HTML files, 115 public JSON projections, PDFs and fingerprinted assets are byte-identical to the tested predecessor.

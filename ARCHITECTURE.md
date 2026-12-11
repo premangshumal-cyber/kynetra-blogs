@@ -29,3 +29,9 @@ Notice URLs end with the record UUID. A changed title preserves resolution and e
 Versioned editorial pages use plain text, a draft, a published document and up to twenty prior versions. Missing published content falls back to reviewed application text. Enquiries require same-origin submission, input validation, consent and rate limits. Only administrators can read or change the inbox. Publishing recovery excludes private correspondence. Owners should separately define retention and recovery requirements for enquiries.
 
 The search dashboard reads public records and aggregate counts. Search Console CSV analysis runs locally in the Studio tab with no tokens or exports copied to the server. A browser session with Google does not provide a persistent Search Console integration.
+
+## Final staging delivery
+
+Cloudflare serves 623 HTML files and 115 public JSON projections in the 774-file release. Six minified public scripts and styles have content-based URLs and immutable browser caching. The public URL of each notice and PDF is preserved. HTML responses revalidate in the browser and carry a 30-second shared lifetime, a 15-second revalidation window and a 60-second error allowance. Filtered listings use request-specific HTML and have a private cache policy. Direct public access to internal projections returns 404.
+
+Studio uses the protected Vercel branch preview and its own staging database. Same-origin public form POSTs pass through a small Pages action handler using a separate limited database role. Search, reading and PDF downloads use only static assets. The final 60-second outage exercise omitted all database and Studio bindings.

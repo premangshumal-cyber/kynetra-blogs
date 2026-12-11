@@ -9,3 +9,7 @@ For a credential incident revoke the affected scoped provider credential, change
 Pending checks include hosted authenticated Studio actions, production-safe form relay, provider-wide quota enforcement and post-cutover response headers. Passing the checks above is not a full penetration test.
 
 The staging action credential has zero SELECT privileges on the inbox and Studio sessions, zero UPDATE privileges on opportunities, and only the required INSERT columns for enquiries. The action gateway rejects cross-origin submissions, non-JSON payloads, administrative action names and oversized bodies before opening a database connection. Staging has its own limited-rate buckets. Blob recovery runs only for an explicitly pinned preview commit. The ephemeral recovery role has been disabled.
+
+The cross-provider staging form rehearsal returned 201 and read back exactly one synthetic enquiry from the isolated database. The final hosted private-draft and direct index probes returned 404. The protected Studio entry page returned 200 via authenticated Vercel transport. A hosted administrator edit through the scheduled publisher remains open.
+
+The final native PostgreSQL test suite passed all 50 tests. Two independent Chromium workflows also exercised Studio publication, private draft visibility, PDF upload and extraction, archived listings, ad controls, contact submission, revisions, SEO and snapshots against isolated fixtures.

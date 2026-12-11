@@ -2,7 +2,7 @@
 
 ## 11 December 2026 · infrastructure staging
 
-- Retain the existing HTML renderer and stylesheet bytes. Exact before/after screenshots can then test the infrastructure change independently from a redesign.
+- Retain the existing HTML renderer, source stylesheets and compatibility URLs. Exact before/after screenshots can then test the infrastructure change independently from a redesign.
 - Use Pages assets for public HTML and already-public local PDFs. Regenerate an allowlist from rendered public content and reject mismatched SHA-256 hashes. This avoids a new chargeable storage product.
 - Keep search indexes in category shards at the edge. A search request transfers rendered results to the visitor. Private Studio tables, sessions and editorial correspondence stay outside the release.
 - Use a separate staging database populated from published content. Keep the recovery clone separate from the Studio writable database.
@@ -30,3 +30,5 @@ Active development covers Kynetra Academic & Careers, browser-based Kynetra Stud
 - Use a restrained journal masthead, self-hosted Spectral and Work Sans, system-script fallbacks, editorial rules and real article content. All homepage listings come from published records.
 - Use sortable metadata, text search, real UTC aggregate activity and opt-in measurement. No unique visitor or revenue estimate is generated.
 - Deliver unsigned preview installers while code signing requires an external certificate. No hosting upgrade, domain transfer or DNS change is part of this revision.
+
+For the final release, minify six public script/style assets into content-hashed paths while preserving their original URLs. This permits long browser caching for immutable files and short shared caching for editable HTML. A full repeat of the public screenshot comparison passed. Batch the existing public detail projection once per build because 106 individual reads produced identical results and unnecessary round trips.

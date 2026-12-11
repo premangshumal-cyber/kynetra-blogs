@@ -15,3 +15,11 @@ The staging noindex header must not be used in production. The current staging p
 ## Observed DNS baseline
 
 A recursive DNS lookup returned four BigRock nameservers for kynetra.in, one A, two MX, one apex TXT, three CAA, zero AAAA and zero DS answers. The www CNAME resolves separately. Vercel reports an externally managed domain that passes its configuration check. Cloudflare's connected account returned zero exact-name zones. A recursive lookup is not an authoritative zone-file export. Obtain the registrar's complete export, including any DKIM selectors and service subdomains, before proposing delegation. Keep mail records and the Vercel rollback target in that diff.
+
+## Staging acceptance and rollback record
+
+The verified [immutable staging deployment](https://c82a5721.kynetra-infra-staging.pages.dev) corresponds to 9dd9555. Its release revision is 0ed0339edb199bed2b1ce287a0ad19e0b61682cb06c13b25c91555a0adf626b3. The Vercel apex inspection identified dpl_AgbDSbFBKNJYeTu4BSZCfJ3yErJg as the production rollback deployment. Recheck both IDs and ownership immediately before cutover.
+
+The staging publisher needs a read-only staging database connection, Pages deployment permission, Cloudflare account ID and a staging-only Vercel preview bypass for newly uploaded protected media. Put those bindings in the protected kynetra-infra-staging Actions environment. Existing public files are reused from staging. An actual unattended run and a signed-in edit/withdraw cycle are still outstanding. The configured two-hour interval may delay deadline and editorial updates by a full interval plus build time. Evaluate that delay before cutover.
+
+The recovery rehearsal corrected a title, archived the notice, rebuilt, withdrew it and verified its absence from the sitemap and public detail index. It also injected invalid PDF bytes and verified that the failed build left the preceding revision available.

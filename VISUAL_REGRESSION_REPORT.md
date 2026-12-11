@@ -7,3 +7,7 @@ The 23 routes covered home, notifications, search, archive, seven category listi
 The separate production capture attempt produced 47 PNGs. Some navigation requests failed, so those captures are partial. The 92 paired comparisons use deterministic local content. A separate isolated Studio comparison matched all 12 pairs across the sign-in screen, signed-in notification list and editor. It covered both viewports and themes. The most recent rerun of the public build also matched all 92 pairs. Hosted cross-provider sign-in and publication are separate functional checks.
 
 Reproduce with scripts/verify-static-local.mjs and scripts/static-acceptance.mjs, using the original checkout and a clean, securely restored dataset. Keep the browser, data snapshot, viewport and color scheme fixed.
+
+The final minified release at 8947e22 passed a fresh set of 92 public comparisons with zero changed PNGs. All 622 generated HTML files were also compared against the preceding release after normalizing only the six fingerprinted script and stylesheet URLs. All matched. The protected Studio sign-in returned HTTP 200 through authenticated Vercel transport.
+
+The nationwide route fix added one HTML document and modified the Worker and release descriptor. Every previously captured page and asset was byte-identical. Independent browser workflows passed publication, archive, ad, contact, PDF and SEO interactions.

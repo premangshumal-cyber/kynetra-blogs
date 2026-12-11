@@ -7,3 +7,5 @@ An EXPLAIN ANALYZE with BUFFERS on the isolated branch selected visible, open Ph
 The existing serverless client reuses connections, caps its pool at two, sets a 10-second connection timeout and disables prepared statements for compatibility. The publisher takes a read-only repeatable-read transaction and sets a 15-second per-statement limit. Duplicate SQL with the same bound parameters is coalesced during a build. The first full snapshot used 154 distinct queries. Category and subject counts come from the public projection. The static serving path does not connect to Neon. Large detail batches and progressively larger shards should be remeasured as the dataset grows.
 
 Production schema and data were not modified. The infrastructure staging role is restricted to reads and writes in the separate staging database.
+
+The final public build loaded all visible notice details in one query and reused each row for the existing HTML renderer and mobile projection. For the same 106 notices the distinct SQL count fell from 154 to 49 (68% fewer). All 115 generated public JSON projections remained byte-identical. Production indexes and schema were preserved.

@@ -20,3 +20,7 @@ Added a publish-time static generator, named public route coverage, category sea
 c86d7e9 added imported-title handling, heading styles, save validation and unsaved export. The older published content and its private legacy key are retained for recovery.
 
 The release also preserves combined row/column spans during Word import. Large legacy saves now use the strong storage validator. PostgreSQL retains article, campaign and theme documents as JSON objects across real client connections. Production migration verifies an immutable backup and uses a conditional write to protect concurrent editorial changes.
+
+## Final staging verification · 11 December 2026
+
+Verified independent database, private Blob and configuration restores. Added isolated public form handling, protected Studio routing, validated single-range PDF streaming and immutable public scripts/styles. Batching reduced public generation from 154 SQL queries to 49. The release now also preserves the nationwide jobs facet and validates internal links before publication. The final candidate passed 50 automated tests and 92 public screenshot comparisons. The Studio comparison passed 12 pairs. TASKS.md records open production gates.

@@ -10,6 +10,10 @@ The second independent archive contains 17 objects totalling 27,112,893 original
 
 Restore the owner’s saved packet directly with node scripts/restore-objects.mjs ENCRYPTED_PACKET RECOVERY_KEY NEW_LOCAL_DIRECTORY. This path needs no provider connection. The public website cannot serve the backup. Future captures must produce a new independently verified recovery point before cutover.
 
-The repository also includes scripts/disaster-recovery.mjs for a native pg_dump plus private Vercel Blob capture and a clean pg_restore drill. These require an appropriately scoped backup runtime and a separate empty destination store. A successful local logical restore does not verify native roles, grants, private object bytes or a full PostgreSQL 17 production recovery.
+The repository also includes scripts/disaster-recovery.mjs for a native pg_dump plus private Vercel Blob capture and a clean pg_restore drill. These require an appropriately scoped backup runtime and a separate empty destination store. The logical restore covered application data and catalogue objects. Native cluster roles, grants and an actual full-cluster PostgreSQL 17 failover remain unverified. The independent object restore above covered the private Blob bytes.
 
 Preserve the original Vercel deployment and DNS records through cutover. Use the previous successful static deployment if a new release is incomplete. Freeze publication and reconcile media inventories before requesting any production migration or destructive restoration.
+
+The separate encrypted infrastructure inventory records provider project and branch identifiers, runtime flags, binding names, production rollback deployment, observed DNS answers and the staged release descriptor. The owner's key decrypted this third archive and all four file checksums matched on extraction. Its SHA-256 is a074bd6b53da66e777dc2cb2712de9ce3f67ab6a527ebfcfebf0714df9b5106f. Registrar-authoritative zone contents and secret values must be reconciled independently before a production migration.
+
+A second restore used a new native PostgreSQL 17.12 instance bound to loopback. It decrypted the independently saved application packets with the owner's key and verified all 22 tables and 1,158 rows, per-table SHA-256, sequence states, columns, indexes and constraints. The destination had no existing application data or provider credentials.

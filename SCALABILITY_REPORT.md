@@ -11,3 +11,5 @@ The first snapshot contains 106 notices, 661 build files and three verified publ
 | 1,000,000 | 33,333 | 333 |
 
 The arithmetic excludes subresources, PDF transfers, repeated searches and geographically cold edges. The 99% hit assumption requires live evidence. At 100 clients the local candidate completed 259.1 requests/s with p95 of 952.56 ms. No higher concurrency was exercised. A 25 MiB file-size limit can block a future release. Anonymous queries that enter the Worker still consume request and CPU allowances. Keep the last good release available on publish failure.
+
+The final candidate contains 774 files. Its measured 100-client local spike served 199.7 requests/s with p95 of 1.28 s and zero failures. A previous candidate reached 337.9 requests/s under different host conditions. Either figure is specific to a short local run. A static-assets-only test sustained four reads/s for one minute without a database. Worker daily allowances and cache behavior remain material limits in the larger scenarios above.

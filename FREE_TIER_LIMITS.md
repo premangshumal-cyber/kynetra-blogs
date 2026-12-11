@@ -12,3 +12,7 @@
 At quota pressure suspend staging regeneration first, keep the last verified release, and preserve reading and downloads. The project-specific deployment counter does not cover other Pages projects, Worker CPU, GitHub minutes or Neon egress. Provider-wide warnings and the monthly invoice still require verification.
 
 Sources: [Pages limits](https://developers.cloudflare.com/pages/platform/limits/), [Workers limits](https://developers.cloudflare.com/workers/platform/limits/), [Cloudflare terms](https://www.cloudflare.com/terms/), [Neon pricing](https://neon.com/pricing), [Vercel fair use](https://vercel.com/docs/limits/fair-use-guidelines), [GitHub Actions billing](https://docs.github.com/en/actions/concepts/billing-and-usage).
+
+The account lookup reported Vercel Hobby. No plan, subscription or spend limit was raised. The billing endpoint did not return an invoice or cost statement. The final release used 774 files, including three verified PDFs totalling 2,595,400 bytes. File reads and searches completed with Neon disconnected. This reduces exposure to database compute charges, while Pages Functions invocations and account-wide usage still need monitoring.
+
+The Cloudflare account returned zero configured notification policies. Its seven-day Workers traffic alert view had no complete daily observations or suggested threshold. No provider email alert is active. A recipient and threshold must be saved in the account before relying on such a notification.
