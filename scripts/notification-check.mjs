@@ -108,7 +108,7 @@ try{
  const context=await browser.newContext({viewport:{width:375,height:720},reducedMotion:'reduce'});
  try{
   const page=await context.newPage(),experienceErrors=[];page.on('pageerror',e=>experienceErrors.push(e.message));
-  await page.goto(server.url+'/notifications');
+  await page.goto(server.url+'/notifications?kind=central');
   await page.evaluate(()=>navigator.serviceWorker.ready);
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await page.reload();
@@ -132,7 +132,7 @@ try{
   await page.reload();
   await page.getByText(/Offline saved copy/).waitFor();
   await context.setOffline(false);
-  await page.goto(server.url+'/notifications');
+  await page.goto(server.url+'/notifications?kind=central');
   await page.evaluate(()=>{window.__experienceNavigationMarker=1});
   await page.locator('form.search [name=q]').fill('Experience test recruitment');
   await page.locator('form.search button').click();
@@ -143,7 +143,7 @@ try{
  }finally{await context.close()}
  const noJs=await browser.newContext({javaScriptEnabled:false,viewport:{width:720,height:800}});
  try{
-  const page=await noJs.newPage();await page.goto(server.url+'/notifications');
+  const page=await noJs.newPage();await page.goto(server.url+'/notifications?kind=central');
   await page.locator('form.search [name=q]').fill('Experience test recruitment');
   await page.locator('form.search button').click();
   await page.locator('.notice-entry a.t').filter({hasText:'Experience test recruitment'}).waitFor();
