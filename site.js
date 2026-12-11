@@ -133,3 +133,8 @@ document.addEventListener('submit',async event=>{
  finally{clearTimeout(timeout);searchPending=false;form.removeAttribute('aria-busy');if(button){button.textContent=oldLabel;button.disabled=false}}
 });
 addEventListener('popstate',()=>{if(['/notifications','/archive'].includes(listRoute(location.pathname)))location.reload()});
+
+// Reuse the existing root worker rather than registering a competing one.
+if('serviceWorker' in navigator&&location.hostname==='kynetra.in'&&document.body.hasAttribute('data-portal')){
+ navigator.serviceWorker.register('/studio-sw.js').catch(()=>{});
+}
