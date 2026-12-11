@@ -31,10 +31,10 @@ header.site .wrap{display:flex;align-items:center;gap:28px;height:64px}
 .logo small{font-weight:400;color:var(--mute);font-size:14px;padding-left:10px;border-left:1px solid var(--line)}
 header.site nav{display:flex;gap:4px;margin-left:auto}
 header.site nav a{color:var(--ink);text-decoration:none;padding:8px 14px;border-radius:999px;font-size:16px}
-header.site nav a:hover{background:var(--tint)}
+@media(hover:hover){header.site nav a:hover{background:var(--tint)}}
 header.site nav a[aria-current]{background:var(--tint);color:var(--brand);font-weight:600}
 .themebtn{font-size:14px;background:none;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}
-.themebtn:hover{background:var(--tint)}
+@media(hover:hover){.themebtn:hover{background:var(--tint)}}
 
 /* hero */
 .hero{background:radial-gradient(circle at 85% 0%,rgba(120,150,255,.35),transparent 45%),linear-gradient(135deg,#0c1850 0%,#1b3597 60%,#2b52cf 100%);color:#fff;padding:22px 0 60px;position:relative;overflow:hidden}
@@ -47,7 +47,7 @@ header.site nav a[aria-current]{background:var(--tint);color:var(--brand);font-w
 .searchbar select,.searchbar input{font:inherit;font-size:16px;height:44px;width:100%;min-width:0;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .searchbar input:focus,.searchbar select:focus{border-color:var(--brand);background:var(--surface)}
 .searchbar .btn{height:44px;padding:0 30px;border:0;border-radius:10px;background:var(--brand);color:var(--brand-ink);font-weight:700;font-size:16px;cursor:pointer}
-.searchbar .btn:hover{filter:brightness(1.1)}
+@media(hover:hover){.searchbar .btn:hover{filter:brightness(1.1)}}
 
 /* browse */
 .browse{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,3fr);gap:16px;margin:-34px 0 18px;position:relative}
@@ -57,7 +57,7 @@ header.site nav a[aria-current]{background:var(--tint);color:var(--brand);font-w
 .cats.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .cats.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cat{display:flex;flex-direction:row;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);background:var(--bg);min-width:0;transition:border-color .15s,background .15s}
-.cat:hover{border-color:var(--brand);background:var(--tint)}
+@media(hover:hover){.cat:hover{border-color:var(--brand);background:var(--tint)}}
 .cat-ico{width:34px;height:34px;border-radius:9px;background:var(--tint);color:var(--brand);display:grid;place-items:center;flex:none}
 .cat-ico svg{width:19px;height:19px}
 .cat-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -79,7 +79,7 @@ section.soon{background:var(--surface);border:1px solid var(--line);border-radiu
 .soon-head small{color:var(--mute);font-size:14.5px}
 .soon-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .soon-card{display:flex;flex-direction:column;gap:5px;padding:10px 14px;border:1px solid var(--line);border-left:5px solid var(--amber-bar);border-radius:10px;background:var(--bg);text-decoration:none;color:var(--ink);min-width:0}
-.soon-card:hover{outline:1px solid var(--brand);background:var(--tint)}
+@media(hover:hover){.soon-card:hover{outline:1px solid var(--brand);background:var(--tint)}}
 .soon-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .soon-cat{font-size:13.5px;color:var(--mute)}
 .soon-status{font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--amber-bg);color:var(--amber)}
@@ -108,7 +108,7 @@ section.soon{background:var(--surface);border:1px solid var(--line);border-radiu
 .subj ul{list-style:none;margin:0;padding:0}
 .subj li[hidden]{display:none}
 .subj li a{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 9px;border-radius:8px;font-size:15px;min-height:36px;text-decoration:none;color:var(--ink)}
-.subj li a:hover{background:var(--tint)}
+@media(hover:hover){.subj li a:hover{background:var(--tint)}}
 .subj li a .subject-name{min-width:0;overflow-wrap:anywhere}
 .subj li a .subject-count{flex:none;min-width:26px;text-align:center;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--brand);padding:2px 7px;background:var(--tint);border-radius:999px}
 .subj li a.zero{color:var(--mute)}
@@ -129,7 +129,7 @@ section.soon{background:var(--surface);border:1px solid var(--line);border-radiu
 .facet-label{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px;margin-right:6px}
 .facet-label svg{width:17px;height:17px;color:var(--brand)}
 .exam-facets a{padding:6px 14px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;background:var(--bg);font-size:15px}
-.exam-facets a:hover{border-color:var(--brand);color:var(--brand)}
+@media(hover:hover){.exam-facets a:hover{border-color:var(--brand);color:var(--brand)}}
 .exam-facets a[aria-current]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);font-weight:600}
 
 /* notice cards */
@@ -161,13 +161,13 @@ section.soon{background:var(--surface);border:1px solid var(--line);border-radiu
 .chip{font-size:13.5px;line-height:1.3;padding:3px 10px;border-radius:999px;background:var(--tint);color:var(--brand);border:1px solid transparent}
 .chip[hidden]{display:none}
 .chip.more{cursor:pointer;background:transparent;border-color:var(--brand);font-weight:600}
-.chip.more:hover{background:var(--tint)}
+@media(hover:hover){.chip.more:hover{background:var(--tint)}}
 
 .notice-actions{display:flex;flex-wrap:wrap;gap:8px;padding:6px 18px 16px calc(18px + 112px + 18px)}
 .notice-action{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--brand);font-weight:600;font-size:14.5px;text-decoration:none;position:relative}
-.notice-action:hover{border-color:var(--brand);background:var(--tint)}
+@media(hover:hover){.notice-action:hover{border-color:var(--brand);background:var(--tint)}}
 .notice-action.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
-.notice-action.primary:hover{filter:brightness(1.1);background:var(--brand)}
+@media(hover:hover){.notice-action.primary:hover{filter:brightness(1.1);background:var(--brand)}}
 .notice-action.missing{padding:0;border-style:dashed;color:var(--mute);font-weight:500}
 .notice-action.missing summary{display:flex;align-items:center;min-height:38px;padding:8px 16px;cursor:pointer;list-style:none}
 .notice-action.missing summary::-webkit-details-marker{display:none}
