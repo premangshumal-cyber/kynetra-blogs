@@ -20,14 +20,19 @@ const parent=dig('in.','NS');
 const parentNs=parent.records.map(l=>l.trim().split(/\s+/)).filter(p=>p[3]==='NS'&&p[0]==='in.').map(p=>p[4]);
 const delegation=parentNs.slice(0,2).map(ns=>({server:ns,result:dig(domain+'.','NS',ns)}));
 console.log('PARENT_DELEGATION '+JSON.stringify(delegation));
+for(const server of parentNs.slice(0,2))console.log('PARENT_DS '+JSON.stringify({server,...dig(domain+'.','DS',server)}));
 const probes=[[domain,'NS'],[domain,'A'],[domain,'AAAA'],[domain,'MX'],[domain,'TXT'],[domain,'CAA'],[domain,'DS'],['www.'+domain,'CNAME'],['www.'+domain,'A'],['_dmarc.'+domain,'TXT'],['autodiscover.'+domain,'CNAME']];
 const nonce=randomBytes(10).toString('hex');
 for(const label of ['audit-'+nonce,'audit2-'+nonce,'admin','api','app','cdn'])for(const type of ['A','AAAA','CNAME'])probes.push([label+'.'+domain,type]);
 for(const [name,type] of probes)console.log('DNS '+JSON.stringify({name,type,...dig(name+'.',type)}));
 // Inspect each delegated authoritative server rather than combining different zones' answers.
 const delegated=[...new Set(delegation.flatMap(d=>d.result.records.map(l=>l.trim().split(/\s+/)).filter(p=>p[0]===domain+'.'&&p[3]==='NS').map(p=>p[4])))];
+const expected=['kolton.ns.cloudflare.com.','sonia.ns.cloudflare.com.'];
+const observed=delegated.map(s=>s.toLowerCase()).sort();
+const consistent=delegation.length===2&&delegation.every(d=>JSON.stringify(d.result.records.map(l=>l.trim().split(/\s+/)).filter(p=>p[0]===domain+'.'&&p[3]==='NS').map(p=>p[4].toLowerCase()).sort())===JSON.stringify(expected));
+console.log('DELEGATION_CHECK '+JSON.stringify({expected,observed,consistent}));
 for(const server of delegated){
- for(const [name,type] of [[domain,'SOA'],[domain,'NS'],[domain,'A'],[domain,'MX'],[domain,'TXT'],['www.'+domain,'CNAME'],['_dmarc.'+domain,'TXT'],['audit-'+nonce+'.'+domain,'A'],['admin.'+domain,'A']]){
+ for(const [name,type] of [[domain,'SOA'],[domain,'NS'],[domain,'A'],[domain,'MX'],[domain,'TXT'],[domain,'CAA'],['www.'+domain,'CNAME'],['*.'+domain,'CNAME'],['_domainconnect.'+domain,'CNAME'],['zb31165457.'+domain,'CNAME'],['xdqedhmgtzwd.'+domain,'CNAME'],['titan1._domainkey.'+domain,'TXT'],['_dmarc.'+domain,'TXT'],['audit-'+nonce+'.'+domain,'A'],['admin.'+domain,'A']]){
   console.log('AUTH '+JSON.stringify({server,name,type,...dig(name+'.',type,server)}));
  }
 }
