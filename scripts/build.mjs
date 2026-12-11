@@ -5,6 +5,7 @@ await mkdir('public/fonts',{recursive:true});
 for(const file of ['site.js','style.css','studio.html','studio-ui.css','brand.svg','social-card.png','robots.txt','version.json'])await copyFile(file,'public/'+file);
 await mkdir('public/assets',{recursive:true});
 await copyFile('assets/theme.css','public/assets/theme.css');
+await copyFile('assets/experience.css','public/assets/experience.css');
 await copyFile('assets/notice-detail.css','public/assets/notice-detail.css');
 await import('./brand-assets.mjs');
 
