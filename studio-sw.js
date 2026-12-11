@@ -25,7 +25,7 @@ self.addEventListener('fetch',event=>{
   event.respondWith(publicNavigation(event.request));return;
  }
  if(PUBLIC_SHELL.includes(u.pathname)&&!u.search){
-  event.respondWith((async()=>{const cache=await caches.open(PUBLIC_VERSION);return (await cache.match(event.request))||fetch(event.request)})());return;
+  event.respondWith((async()=>{const cache=await caches.open(PUBLIC_VERSION);try{const response=await fetch(event.request);if(response.ok&&!response.redirected)try{await cache.put(event.request,response.clone())}catch{}return response}catch(error){const cached=(await cache.match(event.request))||(await (await caches.open(VERSION)).match(u.pathname));if(cached)return cached;throw error}})());return;
  }
  if(['/article-editor.js','/import-worker.js'].includes(u.pathname)){event.respondWith(caches.open(VERSION).then(async cache=>{const stored=await cache.match(u.pathname);if(stored)return stored;const result=await fetch(event.request);if(result.ok)await cache.put(u.pathname,result.clone());return result}));return}
  if(SHELL.includes(u.pathname)){event.respondWith(caches.open(VERSION).then(async c=>{const stored=await c.match(u.pathname);if(stored)return stored;const result=await fetch(event.request);if(result.ok&&!result.redirected)try{await c.put(u.pathname,result.clone())}catch{}return result}));return}
