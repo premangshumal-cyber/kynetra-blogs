@@ -1,0 +1,25 @@
+/* Shared interaction refinements; existing page-specific design tokens remain authoritative. */
+@media(prefers-reduced-motion:no-preference){
+ html{scroll-behavior:smooth}
+ body{transition:background-color .2s ease,color .2s ease}
+}
+html{scroll-padding-top:90px}
+.experience-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.skip:focus{z-index:100}
+#back-to-top{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:50;min-height:44px;padding:.6rem 1rem;border:1px solid var(--brand);border-radius:10px;background:var(--brand);color:var(--brand-ink,var(--on-brand,#fff));font:inherit;cursor:pointer}
+#back-to-top[hidden],.sticky-deadline[hidden]{display:none!important}
+#back-to-top:focus-visible,.notice-entry:focus-within{outline:3px solid var(--accent,var(--brand));outline-offset:3px}
+button:active:not(:disabled){box-shadow:inset 0 0 0 1px currentColor}
+.notice-entry[data-notice-card]{cursor:pointer}
+@media(hover:hover){.notice-entry[data-notice-card]:hover{outline:1px solid var(--brand);outline-offset:1px}}
+.notice-entry .notice-actions{cursor:default}
+.on-this-page{margin:0 0 16px;padding:12px 14px;background:var(--surface,var(--paper));border:1px solid var(--line,var(--rule));border-radius:10px}
+.on-this-page div{display:flex;flex-wrap:wrap;gap:4px 16px}
+.on-this-page a{display:inline-flex;align-items:center;min-height:44px;color:var(--brand)}
+.sticky-deadline{position:fixed;z-index:40;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:8px 16px;flex-wrap:wrap;background:var(--surface,var(--paper));border-top:1px solid var(--line,var(--rule));padding:10px 112px calc(10px + env(safe-area-inset-bottom,0px)) 16px;box-shadow:0 -2px 8px rgba(0,0,0,.08)}
+.sticky-deadline span{font-weight:600}
+.sticky-deadline .btn{min-height:44px;padding:0 16px}
+.has-quick-actions footer{padding-bottom:120px}
+.image-download{display:block;margin-top:8px;min-height:44px}
+@media(max-width:600px){.sticky-deadline{padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));justify-content:flex-start}.sticky-deadline span{flex-basis:100%}.sticky-deadline .btn{flex:1 1 auto}.has-quick-actions #back-to-top{bottom:calc(116px + env(safe-area-inset-bottom,0px))}}
+@media print{#back-to-top,.sticky-deadline,.on-this-page{display:none!important}}
