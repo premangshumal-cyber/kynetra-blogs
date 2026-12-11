@@ -185,5 +185,5 @@ const palette=()=>{const q=$('command-query').value.toLowerCase();$('command-res
 $('commands').onclick=()=>{$('palette').showModal();palette();$('command-query').focus()};$('command-query').oninput=palette;
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$('workspace').hidden){e.preventDefault();$('commands').click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&current){e.preventDefault();guard(()=>save('draft'))()}});
 const modules=management({guard,status,button,download,enter});
-if('serviceWorker'in navigator)navigator.serviceWorker.register('/studio-sw.js').catch(()=>status('Offline application caching unavailable in this browser.'));
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/studio-sw.js').then(()=>navigator.serviceWorker.ready).then(reg=>reg.active?.postMessage({type:'PREPARE_STUDIO'})).catch(()=>status('Offline application caching unavailable in this browser.'));
 api('list',{summaries:true}).then(async data=>{state=data;await enter(true)}).catch(()=>{});
