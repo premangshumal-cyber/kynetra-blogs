@@ -1,12 +1,13 @@
 import {mkdir,readFile,writeFile,readdir,rename,mkdtemp} from 'node:fs/promises';
 import {join,dirname,resolve} from 'node:path';
 import {createHash} from 'node:crypto';
-import {build} from 'esbuild';
+import {build,transform} from 'esbuild';
+import {versionedHtml} from '../lib/versioned-assets.js';
 import {portal,listingContext} from '../lib/portal.js';
 import {sitemap,isPortal,origin,categories,noticePath,categoryPath,subjects} from '../lib/seo.js';
 import {support,feed} from '../lib/support.js';
 import {detail} from '../lib/public-notice-view.js';
-import {getNotice,visible} from '../lib/opportunities.js';
+import {publishedDetailMap,visible} from '../lib/opportunities.js';
 import {searchPage} from '../lib/static-search.js';
 import {normalizeSearch} from '../lib/search-vocabulary.js';
 import {regions} from '../lib/academic.js';
@@ -35,6 +36,18 @@ export async function createRelease(db,out,{getMedia,includeEmptyFacets=true}={}
   await mkdir(join(root,dirname(path)),{recursive:true});
   await writeFile(join(root,path),bytes);files[path]=hash(bytes);
  }
+ const assetNames=['404.html','brand.svg','social-card.png','site.webmanifest','version.json','robots.txt','site.js','subject-finder.js','eligibility-client.js','style.css','assets/theme.css','assets/notice-detail.css','favicon.ico','favicon.svg','favicon-32.png','apple-touch-icon.png','icon-192.png','icon-512.png'];
+ const versions={};
+ for(const name of [...assetNames,...(await readdir('public/fonts')).map(f=>'fonts/'+f)]) {
+  const bytes=await readFile('public/'+name);
+  await put(name,bytes);
+  if(!/\.(css|js)$/.test(name)) continue;
+  const loader=name.endsWith('.css')?'css':'js';
+  const {code}=await transform(bytes.toString('utf8'),{loader,minify:true,target:'es2022',legalComments:'eof'});
+  const versioned='immutable/'+hash(code)+'/'+name.split('/').pop();
+  versions['/'+name]='/'+versioned;
+  await put(versioned,code);
+ }
  const xml=await sitemap(snapshot);
  await put('sitemap.xml',xml);await put('feed.xml',await feed(snapshot));
  const routes=new Set(['/','/notifications','/archive','/search',...Object.keys(categories).map(k=>categoryPath(k))]);
@@ -44,6 +57,7 @@ export async function createRelease(db,out,{getMedia,includeEmptyFacets=true}={}
   routes.add(u.pathname);
  }
  const ctx=await listingContext(snapshot);
+ const publishedDetails=await publishedDetailMap(snapshot.query);
  if(includeEmptyFacets){
   const names=new Set([...subjects,...ctx.terms.filter(t=>t.kind==='subject').map(t=>t.name)]);
   for(const kind of ['phd','project'])for(const name of names)routes.add(categoryPath(kind,name));
@@ -71,15 +85,15 @@ export async function createRelease(db,out,{getMedia,includeEmptyFacets=true}={}
  }
  await put('_data/context.json',JSON.stringify(ctx));await put('_data/notices.json',JSON.stringify(redirects));
  for(const path of new Set([...routes].map(p=>p.replace(/\/+$/,'')||'/'))){
-  const page=!isPortal(path)?await support(snapshot,path):path.startsWith('/notice/')?await portal(snapshot,path):{body:await searchPage(path,{},key=>shards.get(key))};
+  const page=!isPortal(path)?await support(snapshot,path):path.startsWith('/notice/')?await portal(snapshot,path,{},publishedDetails):{body:await searchPage(path,{},key=>shards.get(key))};
   if(!page.body)throw Error('Expected public HTML at '+path);
   for(const match of page.body.matchAll(/(?:href|src)="\/api\/media\?id=([a-f0-9]{64}\.(?:pdf|png|jpg|webp|gif))"/g))media.add(match[1]);
   if(path.startsWith('/notice/')){
-   const n=await getNotice(snapshot.query,path.slice(-36));
+   const n=publishedDetails.get(path.slice(-36));
    await put('_data/item-'+n.id+'.json',JSON.stringify(detail(n)));
   }
   const name=path==='/'?'index.html':path.slice(1)+'/index.html';
-  await put(name,page.body);
+  await put(name,versionedHtml(page.body,versions));
  }
  const getPublic=getMedia??(async id=>{
   const res=await fetch(origin+'/api/media?id='+id,{redirect:'error',signal:AbortSignal.timeout(45000)});
@@ -96,14 +110,12 @@ export async function createRelease(db,out,{getMedia,includeEmptyFacets=true}={}
   await put('media/'+id,data);
   mediaSizes[id]=data.byteLength;
  }
- const assetNames=['404.html','brand.svg','social-card.png','site.webmanifest','version.json','robots.txt','site.js','subject-finder.js','eligibility-client.js','style.css','assets/theme.css','assets/notice-detail.css','favicon.ico','favicon.svg','favicon-32.png','apple-touch-icon.png','icon-192.png','icon-512.png'];
- for(const name of [...assetNames,...(await readdir('public/fonts')).map(f=>'fonts/'+f)])await put(name,await readFile('public/'+name));
  // Static assets bypass the Worker. Query-bearing listing paths are routed through it for no-JavaScript search.
- await put('_routes.json',JSON.stringify({version:1,include:['/*'],exclude:['/assets/*','/fonts/*','/*.js','/*.png','/*.ico','/*.svg','/*.woff2','/feed.xml','/sitemap.xml']}));
+ await put('_routes.json',JSON.stringify({version:1,include:['/*'],exclude:['/immutable/*','/assets/*','/fonts/*','/*.js','/*.png','/*.ico','/*.svg','/*.woff2','/feed.xml','/sitemap.xml']}));
  const config=JSON.parse(await readFile('vercel.json','utf8'));
  const headers=config.headers[0].headers.map(h=>'  '+h.key+': '+h.value).join('\n');
- await put('_headers','/*\n'+headers+'\n  Cache-Control: public, max-age=0, must-revalidate\n  X-Robots-Tag: noindex, nofollow\n');
- const worker=await build({entryPoints:['edge/worker.js'],bundle:true,format:'esm',platform:'browser',define:{KYNETRA_PUBLIC_MEDIA_SIZES:JSON.stringify(mediaSizes)},conditions:['worker','browser'],plugins:[{name:'server-imports',setup(b){b.onResolve({filter:/^node:/},args=>({path:args.path,external:true,sideEffects:false}))}}],minify:true,write:false});
+ await put('_headers','/*\n'+headers+'\n  X-Robots-Tag: noindex, nofollow\n/immutable/*\n  Cache-Control: public, max-age=31536000, immutable\n');
+ const worker=await build({entryPoints:['edge/worker.js'],bundle:true,format:'esm',platform:'browser',define:{KYNETRA_ASSET_VERSIONS:JSON.stringify(versions),KYNETRA_PUBLIC_MEDIA_SIZES:JSON.stringify(mediaSizes)},conditions:['worker','browser'],plugins:[{name:'server-imports',setup(b){b.onResolve({filter:/^node:/},args=>({path:args.path,external:true,sideEffects:false}))}}],minify:true,write:false});
  if(/from[\s]*["']node:/.test(worker.outputFiles[0].text))throw Error('Public Worker imports a server-only module');
  await put('_worker.js',worker.outputFiles[0].contents);
  const revision=hash(JSON.stringify(files));

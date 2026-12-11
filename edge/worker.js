@@ -1,12 +1,22 @@
+import {versionedHtml} from '../lib/versioned-assets.js';
 import {publicAction} from './public-actions.js';
 import {serveMedia} from './media.js';
 import {mobileResponse} from './mobile.js';
 import {isPortal} from '../lib/seo.js';
 import {searchPage} from '../lib/static-search.js';
 
+const versions=typeof KYNETRA_ASSET_VERSIONS==='undefined'?{}:KYNETRA_ASSET_VERSIONS;
 const mediaSizes=typeof KYNETRA_PUBLIC_MEDIA_SIZES==='undefined'?{}:KYNETRA_PUBLIC_MEDIA_SIZES;
 const getOnly={'Allow':'GET, HEAD','Cache-Control':'no-store'};
 const queryKeys=new Set(['kind','region','subject','subject_name','q','institution','qualification','category','page','exam_group','recruitment_group','archive']);
+async function staticPage(request,assets){
+ const response=await assets.fetch(request);
+ if(!response.ok||!response.headers.get('Content-Type')?.startsWith('text/html'))return response;
+ const headers=new Headers(response.headers);
+ headers.set('Cache-Control','public, max-age=0, must-revalidate');
+ headers.set('CDN-Cache-Control','public, max-age=30, stale-while-revalidate=15, stale-if-error=60');
+ return new Response(response.body,{status:response.status,headers});
+}
 const media=/^[a-f0-9]{64}\.(pdf|png|jpg|webp|gif)$/;
 export default {async fetch(req,env){
  const url=new URL(req.url),path=url.pathname.replace(/\/+$/,'')||'/';
@@ -33,7 +43,7 @@ export default {async fetch(req,env){
  }
  if(path.startsWith('/api/'))return missing();
  if(/^\/(notification|notice)\//.test(path)){
-  if(path.startsWith('/notice/')){const existing=await env.ASSETS.fetch(req);if(existing.status!==404)return existing}
+  if(path.startsWith('/notice/')){const existing=await staticPage(req,env.ASSETS);if(existing.status!==404)return existing}
   const id=path.slice(-36),map=await load('notices');
   if(!Object.hasOwn(map,id))return missing();
   if(path!==map[id].replace(/\/$/,''))return Response.redirect(new URL(map[id],url),308);
@@ -42,9 +52,9 @@ export default {async fetch(req,env){
   const input=Object.fromEntries([...url.searchParams].filter(([k])=>queryKeys.has(k)));
   try{
    const html=await searchPage(path,input,load);
-   return new Response(req.method==='HEAD'?null:html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','X-Robots-Tag':'noindex, follow','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}});
+   return new Response(req.method==='HEAD'?null:versionedHtml(html,versions),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','X-Robots-Tag':'noindex, follow','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}});
   }catch(e){return new Response(null,{status:e.httpStatus||503,headers:{'Cache-Control':'no-store'}})}
  }
  if(path==='/articles')return new Response(null,{status:410,headers:{'Cache-Control':'no-store'}});
- return env.ASSETS.fetch(req);
+ return staticPage(req,env.ASSETS);
 }};
