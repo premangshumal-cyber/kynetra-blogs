@@ -18,7 +18,7 @@ test('integrated static release: immutable assets, public PDF ranges, search, pr
   const id=createHash('sha256').update(pdf).digest('hex')+'.pdf';
   await s.db.query('INSERT INTO verified_documents VALUES($1)',[id]);
   const term=(await s.db.transaction(q=>changeTerm(q,{kind:'subject',name:'Atmospheric Science'}))).find(t=>t.kind==='subject'&&t.name==='Atmospheric Science').id;
-  const fixture={title:'Synthetic atmospheric fellowship',kind:'project',description:'Isolated fixture for static release.',source_url:'https://example.edu/notice',pdf,state:'published',terms:[term]};
+  const fixture={title:'Synthetic atmospheric fellowship',kind:'project',description:'Isolated fixture for static release.',source_url:'https://example.edu/notice',pdf:id,state:'published',terms:[term]};
   const published=await s.db.transaction(q=>saveNotice(q,fixture,admin));
   const draft=await s.db.transaction(q=>saveNotice(q,{...fixture,title:'Private synthetic draft',state:'draft',pdf:''},admin));
   const getMedia=async key=>{assert.equal(key,id);return pdf};
