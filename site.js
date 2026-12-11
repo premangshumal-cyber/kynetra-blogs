@@ -47,7 +47,8 @@ if(enquiry){
  };
 }
 
-for(const button of document.querySelectorAll('button[data-extra]')){
+function initializeExtraChips(scope=document){
+ for(const button of scope.querySelectorAll('button[data-extra]')){
  const chips=byId(button.getAttribute('aria-controls'));
  function expand(open){
   chips.hidden=!open;
@@ -58,6 +59,8 @@ for(const button of document.querySelectorAll('button[data-extra]')){
  button.hidden=false;
  button.addEventListener('click',()=>expand(chips.hidden));
 }
+}
+initializeExtraChips();
 
 document.addEventListener('keydown',event=>{
  if(event.key!=='Escape')return;
@@ -93,3 +96,40 @@ document.addEventListener('click',event=>{
  if(!card||event.target.closest('a,button,input,select,textarea,summary,details,label,[contenteditable],[role=button],.notice-actions')||String(window.getSelection()).trim())return;
  const title=card.querySelector('a.t[href]');if(title)location.assign(title.href);
 });
+
+// Progressive SSR search: only replace uncomplicated listing pages.
+// Pages with subject-finder, campaign observers or a different route use the ordinary GET.
+const listRoute=path=>path.replace(/\/$/,'');
+let searchPending=false;
+document.addEventListener('submit',async event=>{
+ const form=event.target;
+ if(!(form instanceof HTMLFormElement)||!form.matches('form.search[role="search"]')||event.defaultPrevented)return;
+ if(!['/notifications','/archive'].includes(listRoute(location.pathname))||document.querySelector('#subject-filter,[data-campaign]'))return;
+ const target=new URL(form.action,location.href);
+ if(target.origin!==location.origin||listRoute(target.pathname)!==listRoute(location.pathname))return;
+ target.search=new URLSearchParams(new FormData(form)).toString();
+ if(['phd','project'].includes(target.searchParams.get('kind')))return;
+ if(searchPending){event.preventDefault();return}
+ event.preventDefault();searchPending=true;
+ const button=form.querySelector('button[type="submit"],button:not([type])'),oldLabel=button?.textContent;
+ if(button){button.textContent='Searching…';button.disabled=true}
+ form.setAttribute('aria-busy','true');
+ const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),10000);
+ try{
+  const response=await fetch(target,{signal:abort.signal,headers:{Accept:'text/html'},credentials:'same-origin'});
+  if(!response.ok||!response.headers.get('content-type')?.includes('text/html'))throw Error('Expected listing HTML');
+  const finalUrl=new URL(response.url);
+  if(finalUrl.origin!==location.origin||listRoute(finalUrl.pathname)!==listRoute(target.pathname))throw Error('Different destination');
+  const doc=new DOMParser().parseFromString(await response.text(),'text/html'),next=doc.querySelector('main#main'),main=byId('main');
+  if(!main||!next||!next.querySelector('.list')||doc.querySelector('#subject-filter,[data-campaign]'))throw Error('Requires full page navigation');
+  const headSelectors=['link[rel="canonical"]','meta[name="description"]','meta[name="robots"]','meta[name^="twitter:"]','meta[property^="og:"]','script[type="application/ld+json"]'];
+  history.pushState({kynetraSearch:true},'',target.href);
+  for(const selector of headSelectors){for(const node of document.head.querySelectorAll(selector))node.remove();for(const node of doc.head.querySelectorAll(selector))document.head.append(document.importNode(node,true))}
+  document.title=doc.title;main.replaceChildren(...Array.from(next.childNodes,node=>document.importNode(node,true)));
+  initializeExtraChips(main);
+  const heading=main.querySelector('.sechead h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start',behavior:reduceMotion()?'instant':'smooth'})}
+  scheduleScrollControls();
+ }catch{location.assign(target.href)}
+ finally{clearTimeout(timeout);searchPending=false;form.removeAttribute('aria-busy');if(button){button.textContent=oldLabel;button.disabled=false}}
+});
+addEventListener('popstate',()=>{if(['/notifications','/archive'].includes(listRoute(location.pathname)))location.reload()});
