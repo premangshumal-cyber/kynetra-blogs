@@ -136,7 +136,7 @@ try{
   await page.evaluate(()=>{window.__experienceNavigationMarker=1});
   await page.locator('form.search [name=q]').fill('Experience test recruitment');
   await page.locator('form.search button').click();
-  await page.waitForURL('**/notifications?**');
+  await page.waitForFunction(()=>new URLSearchParams(location.search).get('q')==='Experience test recruitment'&&!document.querySelector('form.search[aria-busy=true]'));
   await page.locator('.notice-entry a.t').filter({hasText:'Experience test recruitment'}).waitFor();
   assert.equal(await page.evaluate(()=>window.__experienceNavigationMarker),1,'Search should enhance uncomplicated listings without full navigation');
   assert.deepEqual(experienceErrors,[]);
