@@ -98,16 +98,16 @@ document.addEventListener('click',event=>{
  const title=card.querySelector('a.t[href]');if(title)location.assign(title.href);
 });
 
-// Progressive SSR search: only replace uncomplicated listing pages.
-// Pages with subject-finder, campaign observers or a different route use the ordinary GET.
+// Progressive SSR search: replace complete listing content when no new module
+// or advertisement observer is required. Complex destinations retain ordinary GET.
 const listRoute=path=>path.replace(/\/$/,'');
-let searchPending=false;
+let searchPending=false,enhancedNavigation=false;
 document.addEventListener('submit',async event=>{
  const form=event.target;
  if(!(form instanceof HTMLFormElement)||!form.matches('form.search[role="search"]')||event.defaultPrevented)return;
- if(!['/notifications','/archive'].includes(listRoute(location.pathname))||document.querySelector('#subject-filter,[data-campaign]'))return;
+ if(!document.body.hasAttribute('data-portal')||!document.querySelector('main#main .list')||document.querySelector('[data-campaign]'))return;
  const target=new URL(form.action,location.href);
- if(target.origin!==location.origin||listRoute(target.pathname)!==listRoute(location.pathname))return;
+ if(target.origin!==location.origin||!['/notifications','/archive'].includes(listRoute(target.pathname)))return;
  target.search=new URLSearchParams(new FormData(form)).toString();
  if(['phd','project'].includes(target.searchParams.get('kind')))return;
  if(searchPending){event.preventDefault();return}
@@ -124,7 +124,7 @@ document.addEventListener('submit',async event=>{
   const doc=new DOMParser().parseFromString(await response.text(),'text/html'),next=doc.querySelector('main#main'),main=byId('main');
   if(!main||!next||!next.querySelector('.list')||doc.querySelector('#subject-filter,[data-campaign]'))throw Error('Requires full page navigation');
   const headSelectors=['link[rel="canonical"]','meta[name="description"]','meta[name="robots"]','meta[name^="twitter:"]','meta[property^="og:"]','script[type="application/ld+json"]'];
-  history.pushState({kynetraSearch:true},'',target.href);
+  history.pushState({kynetraSearch:true},'',target.href);enhancedNavigation=true;
   for(const selector of headSelectors){for(const node of document.head.querySelectorAll(selector))node.remove();for(const node of doc.head.querySelectorAll(selector))document.head.append(document.importNode(node,true))}
   document.title=doc.title;main.replaceChildren(...Array.from(next.childNodes,node=>document.importNode(node,true)));
   initializeExtraChips(main);
@@ -133,7 +133,7 @@ document.addEventListener('submit',async event=>{
  }catch{location.assign(target.href)}
  finally{clearTimeout(timeout);searchPending=false;form.removeAttribute('aria-busy');if(button){button.textContent=oldLabel;button.disabled=false}}
 });
-addEventListener('popstate',()=>{if(['/notifications','/archive'].includes(listRoute(location.pathname)))location.reload()});
+addEventListener('popstate',()=>{if(enhancedNavigation)location.reload()});
 
 // Reuse the existing root worker rather than registering a competing one.
 if('serviceWorker' in navigator&&(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname))&&document.body.hasAttribute('data-portal')){
