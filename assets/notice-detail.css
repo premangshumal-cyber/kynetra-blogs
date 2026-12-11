@@ -31,10 +31,10 @@ header.site .wrap{display:flex;align-items:center;gap:28px;height:64px}
 .logo small{font-weight:400;color:var(--mute);font-size:14px;padding-left:10px;border-left:1px solid var(--line)}
 header.site nav{display:flex;gap:4px;margin-left:auto}
 header.site nav a{color:var(--ink);text-decoration:none;padding:8px 14px;border-radius:999px;font-size:16px}
-header.site nav a:hover{background:var(--tint)}
+@media(hover:hover){header.site nav a:hover{background:var(--tint)}}
 header.site nav a[aria-current]{background:var(--tint);color:var(--brand);font-weight:600}
 .themebtn{font-size:14px;background:none;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}
-.themebtn:hover{background:var(--tint)}
+@media(hover:hover){.themebtn:hover{background:var(--tint)}}
 
 /* hero */
 .hero{background:radial-gradient(circle at 85% 0%,rgba(120,150,255,.35),transparent 45%),linear-gradient(135deg,#0c1850 0%,#1b3597 60%,#2b52cf 100%);color:#fff;padding:22px 0 60px;position:relative;overflow:hidden}
@@ -47,13 +47,13 @@ header.site nav a[aria-current]{background:var(--tint);color:var(--brand);font-w
 .searchbar select,.searchbar input{font:inherit;font-size:16px;height:44px;width:100%;min-width:0;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .searchbar input:focus,.searchbar select:focus{border-color:var(--brand);background:var(--surface)}
 .searchbar .btn{height:44px;padding:0 30px;border:0;border-radius:10px;background:var(--brand);color:var(--brand-ink);font-weight:700;font-size:16px;cursor:pointer}
-.searchbar .btn:hover{filter:brightness(1.1)}
+@media(hover:hover){.searchbar .btn:hover{filter:brightness(1.1)}}
 
 .notice-actions{display:flex;flex-wrap:wrap;gap:8px;padding:6px 18px 16px calc(18px + 112px + 18px)}
 .notice-action{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--brand);font-weight:600;font-size:14.5px;text-decoration:none;position:relative}
-.notice-action:hover{border-color:var(--brand);background:var(--tint)}
+@media(hover:hover){.notice-action:hover{border-color:var(--brand);background:var(--tint)}}
 .notice-action.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
-.notice-action.primary:hover{filter:brightness(1.1);background:var(--brand)}
+@media(hover:hover){.notice-action.primary:hover{filter:brightness(1.1);background:var(--brand)}}
 .notice-action.missing{padding:0;border-style:dashed;color:var(--mute);font-weight:500}
 .notice-action.missing summary{display:flex;align-items:center;min-height:38px;padding:8px 16px;cursor:pointer;list-style:none}
 .notice-action.missing summary::-webkit-details-marker{display:none}
@@ -68,7 +68,7 @@ footer a{color:var(--mute)}footer a:hover{color:var(--brand)}footer .r{margin-le
 .hero.slim{padding:20px 0 74px}
 .crumb{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:14.5px;color:#c9d4fa;margin:0 0 14px;padding:0}
 .crumb a{color:#fff;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.35)}
-.crumb a:hover{border-bottom-color:#fff}
+@media(hover:hover){.crumb a:hover{border-bottom-color:#fff}}
 .crumb .sep{opacity:.6}
 .crumb .cur{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60ch}
 .hero.slim .tags{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
@@ -143,7 +143,7 @@ dd.pill.closed{background:#e6e8f0;color:#444b66}
 .btn{display:inline-flex;align-items:center;justify-content:center;font:700 16px var(--sans);background:var(--brand);color:var(--brand-ink);border:1px solid var(--brand);border-radius:10px;padding:0 24px;min-height:46px;cursor:pointer;text-decoration:none;max-width:100%}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 .btn.alt{background:var(--surface);color:var(--brand)}
-.btn.alt:hover{background:var(--tint)}
+@media(hover:hover){.btn.alt:hover{background:var(--tint)}}
 #eligibility-form .btn{margin-top:6px}
 #eligibility-result:not(:empty){border-radius:12px;background:var(--tint);margin-top:16px;padding:14px 16px}
 #eligibility-result h3{margin:0 0 8px;font-size:18px}
@@ -164,11 +164,11 @@ dd.pill.closed{background:#e6e8f0;color:#444b66}
 .topic-chips{display:flex;flex-wrap:wrap;gap:8px}
 .topic-chips a{display:inline-flex;align-items:center;gap:7px;padding:7px 15px 7px 11px;border-radius:999px;background:var(--tint);color:var(--brand);text-decoration:none;font-size:15px;font-weight:600;border:1px solid transparent}
 .topic-chips a svg{width:16px;height:16px;flex:none}
-.topic-chips a:hover{border-color:var(--brand);background:var(--surface)}
+@media(hover:hover){.topic-chips a:hover{border-color:var(--brand);background:var(--surface)}}
 .similar-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .sim-card{display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);text-decoration:none;min-width:0;position:relative;overflow:hidden}
 .sim-card::before{content:"";position:absolute;left:0;top:0;right:0;height:4px;background:linear-gradient(90deg,var(--brand),#5f86f0)}
-.sim-card:hover{border-color:var(--brand);background:var(--surface);box-shadow:var(--shadow)}
+@media(hover:hover){.sim-card:hover{border-color:var(--brand);background:var(--surface);box-shadow:var(--shadow)}}
 .sim-top{display:flex;align-items:center;gap:10px;margin-top:4px}
 .sim-top .ico{width:34px;height:34px}
 .sim-top .ico svg{width:18px;height:18px}

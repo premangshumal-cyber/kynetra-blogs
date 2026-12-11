@@ -5,6 +5,7 @@ import {noticeCard,urgency,categories,searchForm} from '../lib/portal-components
 import {noticeActions} from '../lib/portal.js';
 import {errorPage} from '../lib/support.js';
 import {testServer} from '../scripts/test-server.mjs';
+import {splitInteractionCss} from '../scripts/experience-css.mjs';
 
 test('application deadlines follow IST dates and preserve non-application status',()=>{
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -34,7 +35,13 @@ test('the public theme is built, served and shared with generated errors',async(
  try{
   const css=await fetch(s.url+'/assets/theme.css');
   assert.equal(css.status,200);
-  assert.equal(await css.text(),await readFile(new URL('../assets/theme.css',import.meta.url),'utf8'));
+  const source=await readFile(new URL('../assets/theme.css',import.meta.url),'utf8');
+  const split=splitInteractionCss(source);
+  assert.equal(await css.text(),split.critical);
+  const deferred=await fetch(s.url+'/assets/theme.interaction.css');
+  assert.equal(deferred.status,200);assert.equal(await deferred.text(),split.deferred);
+  assert.match(split.deferred,/@media\(hover:hover\)/);
+  assert.equal((await fetch(s.url+'/assets/experience.css')).status,200);
   for(const path of ['/','/notifications?q=missing','/archive/','/about','/contact','/privacy','/not-a-page']){
    const response=await fetch(s.url+path);
    assert.equal(response.status,path==='/not-a-page'?404:200,path);
@@ -42,6 +49,7 @@ test('the public theme is built, served and shared with generated errors',async(
    assert.equal(html.split('href="/assets/theme.css"').length,2,path);
    assert.doesNotMatch(html,/href="\/style.css"/);
    assert.match(html,/class="skip"/);
+   assert.match(html,/data-kynetra-deferred/);assert.match(html,/href="\/assets\/experience.css"/);
    if(path.includes('q='))assert.match(html,/Clear the filters/);
    if(path==='/contact')assert.match(html,/id="response"/);
   }
