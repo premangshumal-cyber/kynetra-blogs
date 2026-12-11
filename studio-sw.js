@@ -1,6 +1,6 @@
 const VERSION='kynetra-studio-__BUILD__';
 const PUBLIC_VERSION='kynetra-public-__BUILD__';
-const PUBLIC_SHELL=['/site.js','/assets/theme.css','/assets/notice-detail.css','/assets/experience.css','/brand.svg','/social-card.png','/site.webmanifest'];
+const PUBLIC_SHELL=['/site.js','/assets/theme.css','/assets/notice-detail.css','/assets/experience.css','/assets/theme.interaction.css','/assets/notice-detail.interaction.css','/brand.svg','/social-card.png','/site.webmanifest'];
 const PAGE_LIMIT=32,MAX_AGE=24*60*60*1000;
 const publicRoute=path=>/^(?:\/|\/(?:notifications|archive|phd-admissions|research-projects|central-government-jobs|state-government-jobs|exams|admit-cards|merit-lists)(?:\/[^/]+)?\/?|\/(?:notice|notification)\/[^/]+\/?)$/.test(path);
 const SHELL=['/studio','/studio-client.js','/studio-ui.css','/editor.css','/style.css','/brand.svg','/fonts/spectral.woff2','/fonts/work.woff2'];
