@@ -101,5 +101,58 @@ try{
  }
  await layoutReader.close();
 
+ // Additive public experience: card activation, TOC, scroll controls, search,
+ // no-JS fallback and offline reading in a fresh browser context.
+ const tomorrow=new Date(Date.now()+3*86400000).toISOString().slice(0,10);
+ await server.db.transaction(q=>saveNotice(q,{title:'Experience test recruitment',kind:'central',description:Array.from({length:28},(_,i)=>'Public notice paragraph '+i+' with verified official application information.').join('\n\n'),source_url:'https://example.edu/apply',closes:tomorrow,state:'published',terms:[],metadata:{}},admin));
+ const context=await browser.newContext({viewport:{width:375,height:720},reducedMotion:'reduce'});
+ try{
+  const page=await context.newPage(),experienceErrors=[];page.on('pageerror',e=>experienceErrors.push(e.message));
+  await page.goto(server.url+'/notifications?kind=central');
+  await page.evaluate(()=>navigator.serviceWorker.ready);
+  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  await page.reload();
+  const card=page.locator('.notice-entry').filter({hasText:'Experience test recruitment'}).first();
+  await card.waitFor();
+  const target=await card.locator('a.t').getAttribute('href');
+  await card.locator('.d').scrollIntoViewIfNeeded();
+  const tile=await card.locator('.d').boundingBox();assert.ok(tile);
+  await page.mouse.click(tile.x+tile.width/2,tile.y+tile.height/2);
+  await page.waitForURL('**'+target);
+  await page.locator('.on-this-page a[href="#key-facts"]').waitFor();
+  assert.equal(await page.locator('#sticky-deadline').count(),1);
+  await page.evaluate(()=>window.scrollTo(0,Math.min(700,document.documentElement.scrollHeight-innerHeight)));
+  await page.locator('#back-to-top').waitFor({state:'visible'});
+  await page.locator('#sticky-deadline').waitFor({state:'visible'});
+  assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollBehavior),'auto');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.locator('#back-to-top').click();
+  await page.waitForFunction(()=>scrollY===0);
+  await page.locator('#sticky-deadline').waitFor({state:'hidden'});
+  await page.reload();
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByText(/Offline saved copy/).waitFor();
+  await context.setOffline(false);
+  await page.goto(server.url+'/notifications?kind=central');
+  await page.evaluate(()=>{window.__experienceNavigationMarker=1});
+  await page.locator('form.search [name=q]').fill('Experience test recruitment');
+  await page.locator('form.search button').click();
+  await page.waitForFunction(()=>new URLSearchParams(location.search).get('q')==='Experience test recruitment'&&!document.querySelector('form.search[aria-busy=true]'));
+  await page.locator('.notice-entry a.t').filter({hasText:'Experience test recruitment'}).waitFor();
+  assert.equal(await page.evaluate(()=>window.__experienceNavigationMarker),1,'Search should enhance uncomplicated listings without full navigation');
+  assert.deepEqual(experienceErrors,[]);
+ }finally{await context.close()}
+ const noJs=await browser.newContext({javaScriptEnabled:false,viewport:{width:720,height:800}});
+ try{
+  const page=await noJs.newPage();await page.goto(server.url+'/notifications?kind=central');
+  await page.locator('form.search [name=q]').fill('Experience test recruitment');
+  await page.locator('form.search button').click();
+  await page.locator('.notice-entry a.t').filter({hasText:'Experience test recruitment'}).waitFor();
+  await page.locator('.notice-entry a.t').filter({hasText:'Experience test recruitment'}).click();
+  await page.locator('.on-this-page a[href="#key-facts"]').waitFor();
+ }finally{await noJs.close()}
+ console.log('Experience checks passed: reduced motion, scrolling, full-card navigation, sticky CTA, progressive search, offline copy and no-JS fallback.');
+
  assert.deepEqual(errors,[]);console.log('Browser PDF upload, extraction, search, publish, archive and mobile layout passed.');
 }finally{await browser.close();await server.close();await rm(tmp,{recursive:true,force:true})}

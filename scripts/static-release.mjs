@@ -37,7 +37,7 @@ export async function createRelease(db,out,{getMedia,includeEmptyFacets=true}={}
   await mkdir(join(root,dirname(path)),{recursive:true});
   await writeFile(join(root,path),bytes);files[path]=hash(bytes);
  }
- const assetNames=['404.html','brand.svg','social-card.png','site.webmanifest','version.json','robots.txt','site.js','subject-finder.js','eligibility-client.js','style.css','assets/theme.css','assets/notice-detail.css','favicon.ico','favicon.svg','favicon-32.png','apple-touch-icon.png','icon-192.png','icon-512.png'];
+ const assetNames=['404.html','brand.svg','social-card.png','site.webmanifest','version.json','robots.txt','site.js','subject-finder.js','eligibility-client.js','style.css','assets/theme.css','assets/notice-detail.css','assets/experience.css','assets/theme.interaction.css','assets/notice-detail.interaction.css','favicon.ico','favicon.svg','favicon-32.png','apple-touch-icon.png','icon-192.png','icon-512.png'];
  const versions={};
  for(const name of [...assetNames,...(await readdir('public/fonts')).map(f=>'fonts/'+f)]) {
   const bytes=await readFile('public/'+name);
@@ -49,6 +49,12 @@ export async function createRelease(db,out,{getMedia,includeEmptyFacets=true}={}
   versions['/'+name]='/'+versioned;
   await put(versioned,code);
  }
+ // Keep the worker at the root for the registered public scope. Never fingerprint its URL.
+ const publicShell=['/site.js','/style.css','/assets/theme.css','/assets/notice-detail.css','/assets/experience.css','/assets/theme.interaction.css','/assets/notice-detail.interaction.css'];
+ const serviceWorker=await readFile('public/studio-sw.js','utf8');
+ const marker='const IMMUTABLE_PUBLIC_SHELL=[];';
+ if(!serviceWorker.includes(marker))throw Error('Missing public service worker manifest marker');
+ await put('studio-sw.js',serviceWorker.replace(marker,'const IMMUTABLE_PUBLIC_SHELL='+JSON.stringify(publicShell.map(p=>versions[p]).filter(Boolean))+';'));
  const xml=await sitemap(snapshot);
  await put('sitemap.xml',xml);await put('feed.xml',await feed(snapshot));
  const routes=new Set(['/','/notifications','/archive','/search',...Object.keys(categories).map(k=>categoryPath(k))]);

@@ -1,5 +1,6 @@
 const byId=id=>document.getElementById(id);
 const root=document.documentElement;
+for(const link of document.querySelectorAll('link[data-kynetra-deferred]'))link.media='all';
 function applyTheme(value){root.dataset.theme=value;const button=byId('theme');if(button){button.title='Colour theme: '+value;if(document.body.hasAttribute('data-portal'))button.textContent=value==='dark'||(value==='system'&&matchMedia('(prefers-color-scheme:dark)').matches)?'Light mode':'Dark mode'}}
 applyTheme(localStorage.getItem('kynetra-theme')||'system');
 byId('theme')?.addEventListener('click',()=>{const modes=['system','light','dark'];const value=document.body.hasAttribute('data-portal')?(root.dataset.theme==='dark'||(root.dataset.theme==='system'&&matchMedia('(prefers-color-scheme:dark)').matches)?'light':'dark'):modes[(modes.indexOf(root.dataset.theme)+1)%3];localStorage.setItem('kynetra-theme',value);applyTheme(value)});
@@ -10,8 +11,10 @@ if(byId('bookmark')){
  const key='kynetra-bookmark:'+location.pathname,btn=byId('bookmark');
  const update=()=>{btn.textContent=localStorage.getItem(key)?'Remove bookmark':'Bookmark';btn.setAttribute('aria-pressed',String(!!localStorage.getItem(key)))};
  btn.onclick=()=>{if(localStorage.getItem(key))localStorage.removeItem(key);else localStorage.setItem(key,document.title);update()};update();
- const progress=()=>{const remaining=document.documentElement.scrollHeight-innerHeight;byId('reading').value=remaining>0?Math.min(100,100*scrollY/remaining):100};addEventListener('scroll',progress,{passive:true});progress();
- for(const img of byId('body').querySelectorAll('img')){img.loading='lazy';img.tabIndex=0;img.setAttribute('role','button');const show=()=>{const dialog=document.createElement('dialog'),large=img.cloneNode(),close=document.createElement('button');close.textContent='Close image';close.onclick=()=>dialog.close();large.removeAttribute('role');dialog.append(close,large);document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal()};img.onclick=show;img.onkeydown=e=>{if(e.key==='Enter')show()}}
+ const milestone=byId('reading-milestone');let announced=0;
+ const progress=()=>{const remaining=document.documentElement.scrollHeight-innerHeight,percent=remaining>0?Math.min(100,100*scrollY/remaining):0;byId('reading').value=percent;const crossed=[25,50,75].filter(v=>v<=percent).pop()||0;if(crossed>announced){announced=crossed;if(milestone)milestone.textContent=crossed+'% of the page read'}};
+ addEventListener('scroll',progress,{passive:true});addEventListener('resize',progress,{passive:true});progress();
+ for(const img of byId('body').querySelectorAll('img')){img.loading='lazy';img.decoding='async';img.tabIndex=0;img.setAttribute('role','button');const show=()=>{const dialog=document.createElement('dialog'),large=img.cloneNode(),close=document.createElement('button');close.textContent='Close image';close.onclick=()=>dialog.close();large.removeAttribute('role');large.removeAttribute('tabindex');large.loading='eager';const dl=document.createElement('a');dl.textContent='Download image';dl.download='';dl.href=img.currentSrc||img.src;dl.className='image-download';dialog.setAttribute('aria-label','Image preview');dialog.append(close,large,dl);document.body.append(dialog);dialog.onclose=()=>{dialog.remove();img.focus({preventScroll:true})};dialog.showModal()};img.onclick=show;img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show()}}}
 }
 
 if(document.querySelector('meta[name="kynetra-counts"]')&&navigator.doNotTrack!=='1'&&!navigator.globalPrivacyControl){
@@ -45,7 +48,8 @@ if(enquiry){
  };
 }
 
-for(const button of document.querySelectorAll('button[data-extra]')){
+function initializeExtraChips(scope=document){
+ for(const button of scope.querySelectorAll('button[data-extra]')){
  const chips=byId(button.getAttribute('aria-controls'));
  function expand(open){
   chips.hidden=!open;
@@ -56,9 +60,82 @@ for(const button of document.querySelectorAll('button[data-extra]')){
  button.hidden=false;
  button.addEventListener('click',()=>expand(chips.hidden));
 }
+}
+initializeExtraChips();
 
 document.addEventListener('keydown',event=>{
  if(event.key!=='Escape')return;
  const details=document.activeElement?.closest('.notice-action.missing[open]');
  if(details){details.open=false;details.querySelector('summary').focus()}
 });
+
+
+// Public interaction enhancements. Keep ordinary links and forms as the baseline.
+const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const btt=document.createElement('button');
+btt.id='back-to-top';btt.type='button';btt.hidden=true;btt.textContent='↑ Top';
+btt.setAttribute('aria-label','Back to top');document.body.append(btt);
+const quick=byId('sticky-deadline');
+const updateScrollControls=()=>{
+ btt.hidden=scrollY<400;
+ if(quick){const hero=document.querySelector('.hero.slim'),header=document.querySelector('header.site');
+  quick.hidden=!hero||hero.getBoundingClientRect().bottom>(header?.getBoundingClientRect().bottom||0);
+  document.body.classList.toggle('has-quick-actions',!quick.hidden);
+ }
+};
+let scrollFrame=0;
+const scheduleScrollControls=()=>{if(!scrollFrame)scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;updateScrollControls()})};
+addEventListener('scroll',scheduleScrollControls,{passive:true});
+addEventListener('resize',scheduleScrollControls,{passive:true});updateScrollControls();
+btt.addEventListener('click',()=>{
+ const main=byId('main');if(main){main.setAttribute('tabindex','-1');main.focus({preventScroll:true})}
+ window.scrollTo({top:0,behavior:reduceMotion()?'instant':'smooth'});
+});
+document.addEventListener('click',event=>{
+ if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+ const card=event.target.closest('.notice-entry');
+ if(!card||event.target.closest('a,button,input,select,textarea,summary,details,label,[contenteditable],[role=button],.notice-actions')||String(window.getSelection()).trim())return;
+ const title=card.querySelector('a.t[href]');if(title)location.assign(title.href);
+});
+
+// Progressive SSR search: replace complete listing content when no new module
+// or advertisement observer is required. Complex destinations retain ordinary GET.
+const listRoute=path=>path.replace(/\/$/,'');
+let searchPending=false,enhancedNavigation=false;
+document.addEventListener('submit',async event=>{
+ const form=event.target;
+ if(!(form instanceof HTMLFormElement)||!form.matches('form.search[role="search"]')||event.defaultPrevented)return;
+ if(!document.body.hasAttribute('data-portal')||!document.querySelector('main#main .list')||document.querySelector('[data-campaign]'))return;
+ const target=new URL(form.action,location.href);
+ if(target.origin!==location.origin||!['/notifications','/archive'].includes(listRoute(target.pathname)))return;
+ target.search=new URLSearchParams(new FormData(form)).toString();
+ if(['phd','project'].includes(target.searchParams.get('kind')))return;
+ if(searchPending){event.preventDefault();return}
+ event.preventDefault();searchPending=true;
+ const button=form.querySelector('button[type="submit"],button:not([type])'),oldLabel=button?.textContent;
+ if(button){button.textContent='Searching…';button.disabled=true}
+ form.setAttribute('aria-busy','true');
+ const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),10000);
+ try{
+  const response=await fetch(target,{signal:abort.signal,headers:{Accept:'text/html'},credentials:'same-origin'});
+  if(!response.ok||!response.headers.get('content-type')?.includes('text/html'))throw Error('Expected listing HTML');
+  const finalUrl=new URL(response.url);
+  if(finalUrl.origin!==location.origin||listRoute(finalUrl.pathname)!==listRoute(target.pathname))throw Error('Different destination');
+  const doc=new DOMParser().parseFromString(await response.text(),'text/html'),next=doc.querySelector('main#main'),main=byId('main');
+  if(!main||!next||!next.querySelector('.list')||doc.querySelector('#subject-filter,[data-campaign]'))throw Error('Requires full page navigation');
+  const headSelectors=['link[rel="canonical"]','meta[name="description"]','meta[name="robots"]','meta[name^="twitter:"]','meta[property^="og:"]','script[type="application/ld+json"]'];
+  history.pushState({kynetraSearch:true},'',target.href);enhancedNavigation=true;
+  for(const selector of headSelectors){for(const node of document.head.querySelectorAll(selector))node.remove();for(const node of doc.head.querySelectorAll(selector))document.head.append(document.importNode(node,true))}
+  document.title=doc.title;main.replaceChildren(...Array.from(next.childNodes,node=>document.importNode(node,true)));
+  initializeExtraChips(main);
+  const heading=main.querySelector('.sechead h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start',behavior:reduceMotion()?'instant':'smooth'})}
+  scheduleScrollControls();
+ }catch{location.assign(target.href)}
+ finally{clearTimeout(timeout);searchPending=false;form.removeAttribute('aria-busy');if(button){button.textContent=oldLabel;button.disabled=false}}
+});
+addEventListener('popstate',()=>{if(enhancedNavigation)location.reload()});
+
+// Reuse the existing root worker rather than registering a competing one.
+if('serviceWorker' in navigator&&(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname))&&document.body.hasAttribute('data-portal')){
+ navigator.serviceWorker.register('/studio-sw.js').catch(()=>{});
+}
