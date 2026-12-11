@@ -15,4 +15,4 @@ Sources: [Pages limits](https://developers.cloudflare.com/pages/platform/limits/
 
 The account lookup reported Vercel Hobby. No plan, subscription or spend limit was raised. The billing endpoint did not return an invoice or cost statement. The final release used 774 files, including three verified PDFs totalling 2,595,400 bytes. File reads and searches completed with Neon disconnected. This reduces exposure to database compute charges, while Pages Functions invocations and account-wide usage still need monitoring.
 
-The Cloudflare account returned zero configured notification policies. Its seven-day Workers traffic alert view had no complete daily observations or suggested threshold. No provider email alert is active. A recipient and threshold must be saved in the account before relying on such a notification.
+Cloudflare confirmed that the owner saved an email alert for more than 50,000,000 Workers requests in a rolling seven-day period. A subsequent policy lookup verified that the alert is enabled. It provides a traffic notification. Daily free-tier usage and spending require separate monitoring.
