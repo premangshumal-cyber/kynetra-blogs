@@ -88,11 +88,13 @@ export async function createRelease(db,out,{getMedia,includeEmptyFacets=true}={}
   for await(const chunk of res.body){size+=chunk.length;if(size>25*1024*1024)throw Error('Public media exceeds Pages file limit');chunks.push(chunk)}
   return Buffer.concat(chunks);
  });
+ const mediaSizes={};
  for(const id of media){
   if(!allowedMedia.test(id))throw Error('Invalid public media identifier');
   const data=await getPublic(id);
   if(hash(data)!==id.split('.')[0])throw Error('Public asset checksum mismatch');
   await put('media/'+id,data);
+  mediaSizes[id]=data.byteLength;
  }
  const assetNames=['404.html','brand.svg','social-card.png','site.webmanifest','version.json','robots.txt','site.js','subject-finder.js','eligibility-client.js','style.css','assets/theme.css','assets/notice-detail.css','favicon.ico','favicon.svg','favicon-32.png','apple-touch-icon.png','icon-192.png','icon-512.png'];
  for(const name of [...assetNames,...(await readdir('public/fonts')).map(f=>'fonts/'+f)])await put(name,await readFile('public/'+name));
@@ -101,7 +103,7 @@ export async function createRelease(db,out,{getMedia,includeEmptyFacets=true}={}
  const config=JSON.parse(await readFile('vercel.json','utf8'));
  const headers=config.headers[0].headers.map(h=>'  '+h.key+': '+h.value).join('\n');
  await put('_headers','/*\n'+headers+'\n  Cache-Control: public, max-age=0, must-revalidate\n  X-Robots-Tag: noindex, nofollow\n');
- const worker=await build({entryPoints:['edge/worker.js'],bundle:true,format:'esm',platform:'browser',conditions:['worker','browser'],plugins:[{name:'server-imports',setup(b){b.onResolve({filter:/^node:/},args=>({path:args.path,external:true,sideEffects:false}))}}],minify:true,write:false});
+ const worker=await build({entryPoints:['edge/worker.js'],bundle:true,format:'esm',platform:'browser',define:{KYNETRA_PUBLIC_MEDIA_SIZES:JSON.stringify(mediaSizes)},conditions:['worker','browser'],plugins:[{name:'server-imports',setup(b){b.onResolve({filter:/^node:/},args=>({path:args.path,external:true,sideEffects:false}))}}],minify:true,write:false});
  if(/from[\s]*["']node:/.test(worker.outputFiles[0].text))throw Error('Public Worker imports a server-only module');
  await put('_worker.js',worker.outputFiles[0].contents);
  const revision=hash(JSON.stringify(files));

@@ -25,12 +25,34 @@ for(const threshold of [.5,.75,.9,.95])if(ratio>=threshold)console.log('::warnin
 if(count>=380)throw Error('Staging project has reached its deployment reserve');
 const parent=await mkdtemp(join(tmpdir(),'kynetra-stage-')),out=join(parent,'site');
 const db=database(url);
+// Reuse immutable public PDFs. Newly published files come from the isolated Studio.
+async function stagingMedia(id) {
+ const existing = new URL('/media/' + id, 'https://' + project + '.pages.dev');
+ let response = await fetch(existing, {redirect: 'error', signal: AbortSignal.timeout(30000)});
+ if (response.status === 404) {
+  await response.body?.cancel();
+  const studio = new URL('https://kynetra-blogs-git-infra-performance-upgrade-premangshu.vercel.app/api/media');
+  studio.searchParams.set('id', id);
+  const bypass = process.env.KYNETRA_STAGE_PREVIEW_BYPASS;
+  const headers = bypass ? {'x-vercel-protection-bypass': bypass} : {};
+  response = await fetch(studio, {headers, redirect: 'error', signal: AbortSignal.timeout(30000)});
+ }
+ if (response.status !== 200) throw Error('Published staging media unavailable: ' + id);
+ const chunks = [];
+ let size = 0;
+ for await (const part of response.body) {
+  size += part.length;
+  if (size > 25 * 1024 * 1024) throw Error('Staging media exceeds file budget');
+  chunks.push(part);
+ }
+ return Buffer.concat(chunks);
+}
 let summary;
 try{
  summary=await db.transaction(async query=>{
   await query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
   await query("SET LOCAL statement_timeout='15s'");
-  return createRelease({query},out);
+  return createRelease({query},out,{getMedia:stagingMedia});
  });
 }finally{await db.close()}
 const previous=await fetch('https://'+info.subdomain+'/_release.json',{signal:AbortSignal.timeout(15000)});

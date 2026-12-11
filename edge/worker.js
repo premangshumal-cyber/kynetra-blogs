@@ -4,6 +4,7 @@ import {mobileResponse} from './mobile.js';
 import {isPortal} from '../lib/seo.js';
 import {searchPage} from '../lib/static-search.js';
 
+const mediaSizes=typeof KYNETRA_PUBLIC_MEDIA_SIZES==='undefined'?{}:KYNETRA_PUBLIC_MEDIA_SIZES;
 const getOnly={'Allow':'GET, HEAD','Cache-Control':'no-store'};
 const queryKeys=new Set(['kind','region','subject','subject_name','q','institution','qualification','category','page','exam_group','recruitment_group','archive']);
 const media=/^[a-f0-9]{64}\.(pdf|png|jpg|webp|gif)$/;
@@ -23,12 +24,12 @@ export default {async fetch(req,env){
   if(!r.ok)throw Error('Index unavailable');return r.json();
  };
  if(path==='/api/public-notices')return mobileResponse(req,url,load);
- if(path.startsWith('/media/'))return media.test(path.slice(7))?serveMedia(req,env.ASSETS,url):missing();
+ if(path.startsWith('/media/'))return media.test(path.slice(7))?serveMedia(req,env.ASSETS,url,mediaSizes[path.slice(7)]):missing();
  if(path==='/api/media'){
   const id=url.searchParams.get('id')||'';
   if(!media.test(id))return missing();
   const u=new URL('/media/'+id,url);
-  return serveMedia(req,env.ASSETS,u);
+  return serveMedia(req,env.ASSETS,u,mediaSizes[id]);
  }
  if(path.startsWith('/api/'))return missing();
  if(/^\/(notification|notice)\//.test(path)){

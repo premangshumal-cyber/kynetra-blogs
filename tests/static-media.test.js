@@ -12,3 +12,14 @@ test('single, suffix and unsatisfiable ranges when storage ignores Range',async(
  const full=await serveMedia(new Request(url,{headers:{Range:'bytes=1-2','If-Range':'"different"'}}),assets,url);
  assert.equal(full.status,200);assert.equal(await full.text(),'%PDF-123456');
 });
+
+test('a streamed public asset with a verified build size supports ranges',async()=>{
+ const streamed={fetch:async request=>{
+  assert.equal(request.headers.get('Accept-Encoding'),'identity');
+  return new Response(bytes,{headers:{'Content-Type':'application/pdf'}});
+ }};
+ const result=await serveMedia(new Request(url,{headers:{Range:'bytes=2-4'}}),streamed,url,bytes.length);
+ assert.equal(result.status,206);
+ assert.equal(result.headers.get('Content-Range'),'bytes 2-4/11');
+ assert.equal(await result.text(),'DF-');
+});
