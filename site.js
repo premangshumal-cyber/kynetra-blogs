@@ -1,5 +1,6 @@
 const byId=id=>document.getElementById(id);
 const root=document.documentElement;
+for(const link of document.querySelectorAll('link[data-kynetra-deferred]'))link.media='all';
 function applyTheme(value){root.dataset.theme=value;const button=byId('theme');if(button){button.title='Colour theme: '+value;if(document.body.hasAttribute('data-portal'))button.textContent=value==='dark'||(value==='system'&&matchMedia('(prefers-color-scheme:dark)').matches)?'Light mode':'Dark mode'}}
 applyTheme(localStorage.getItem('kynetra-theme')||'system');
 byId('theme')?.addEventListener('click',()=>{const modes=['system','light','dark'];const value=document.body.hasAttribute('data-portal')?(root.dataset.theme==='dark'||(root.dataset.theme==='system'&&matchMedia('(prefers-color-scheme:dark)').matches)?'light':'dark'):modes[(modes.indexOf(root.dataset.theme)+1)%3];localStorage.setItem('kynetra-theme',value);applyTheme(value)});
@@ -135,6 +136,6 @@ document.addEventListener('submit',async event=>{
 addEventListener('popstate',()=>{if(['/notifications','/archive'].includes(listRoute(location.pathname)))location.reload()});
 
 // Reuse the existing root worker rather than registering a competing one.
-if('serviceWorker' in navigator&&location.hostname==='kynetra.in'&&document.body.hasAttribute('data-portal')){
+if('serviceWorker' in navigator&&(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname))&&document.body.hasAttribute('data-portal')){
  navigator.serviceWorker.register('/studio-sw.js').catch(()=>{});
 }
