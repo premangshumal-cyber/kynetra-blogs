@@ -1,0 +1,13 @@
+# Scalability report
+
+The first snapshot contains 106 notices, 661 build files and three verified public PDFs. Ordinary public pages read static assets. A filtered category query reads the context and that category’s shard. An all-category query can read all seven. Shard filtering is linear in the records scanned. PDF bandwidth and Worker invocations can become limiting before database compute.
+
+| Simultaneous visitors | Modeled requests/s at one navigation per visitor per 30 s | Origin misses/s at an assumed 99% hit rate |
+|---:|---:|---:|
+| 100 | 3.3 | 0.033 |
+| 1,000 | 33.3 | 0.33 |
+| 10,000 | 333 | 3.3 |
+| 100,000 | 3,333 | 33.3 |
+| 1,000,000 | 33,333 | 333 |
+
+The arithmetic excludes subresources, PDF transfers, repeated searches and geographically cold edges. The 99% hit assumption requires live evidence. At 100 clients the local candidate completed 259.1 requests/s with p95 of 952.56 ms. No higher concurrency was exercised. A 25 MiB file-size limit can block a future release. Anonymous queries that enter the Worker still consume request and CPU allowances. Keep the last good release available on publish failure.

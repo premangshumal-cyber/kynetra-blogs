@@ -1,0 +1,33 @@
+name: Publish Kynetra staging
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '12 */2 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: kynetra-pages-staging
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.event_name == 'schedule' || github.ref == 'refs/heads/infra/performance-upgrade'
+    environment: kynetra-infra-staging
+    timeout-minutes: 18
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: infra/performance-upgrade
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci && npm run build && node --test tests/static-search.test.js
+      - name: Generate and verify staging publication
+        run: node scripts/publish-staging.mjs
+        env:
+          KYNETRA_PUBLISH_DATABASE_URL: ${{ secrets.KYNETRA_PUBLISH_DATABASE_URL }}
+          KYNETRA_PUBLISH_REF: infra/performance-upgrade
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

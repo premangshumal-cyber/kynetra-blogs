@@ -1,5 +1,15 @@
 # Kynetra Academic & Careers architecture
 
+## Infrastructure staging
+
+Kynetra’s public staging site uses Cloudflare Pages. A release contains the original portal HTML, the sitemap and RSS feed, public media addressed by SHA-256, and search data split by category. The build uses the same templates as the Vercel reader. An isolated Neon database and a branch-scoped Vercel preview serve as the staging administration environment.
+
+The generator reads published and archived records inside a repeatable-read transaction. It omits future, deleted and draft records. It materializes populated and empty subject pages, regions, named institutions, category routes and individual notices. The edge serves ordinary routes from assets. Search reads public category shards and applies the existing synonym dictionary, filters, pagination and Kolkata calendar rules. Ordinary reads and searches require zero Neon connections. Static HTML reflects the last successful release. Scheduled publication and deadline transitions require a new release to refresh every HTML page.
+
+The staging project carries no production custom domain. See TASKS.md for the current release state and remaining checks.
+
+
+
 | Component | Responsibilities |
 |---|---|
 | Kynetra Academic & Careers | Public server-rendered notice discovery, official links, RSS, supporting pages and SEO |

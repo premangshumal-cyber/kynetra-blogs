@@ -1,0 +1,9 @@
+# Security report
+
+The staging release is built from explicitly visible notices. Public media are discovered from rendered links and copied only after validation against their content hash. A valid identifier alone does not expose a private object. Search projections omit Studio identities, session digests, enquiries and drafts. Recovery packets contain private records and are encrypted independently of the public deployment.
+
+The original Studio protects session cookies with Secure, HttpOnly and SameSite=Strict. Its authenticated actions use role checks, bound SQL parameters and origin checks where appropriate. The existing public CSP restricts script, frame and object sources. Pages includes nosniff and noindex on staging. Dynamic HTML and private responses have explicit cache policies. A hosted check confirmed a draft route and direct search-context access returned 404. The production dependency audit returned zero advisories in the lockfile tested.
+
+For a credential incident revoke the affected scoped provider credential, change its deployment binding, invalidate affected Studio sessions under authorised incident procedures, rebuild from a reviewed branch and verify an isolated sign-in before routing traffic. Do not publish session records, dumps, private keys or provider tokens in release logs.
+
+Pending checks include hosted authenticated Studio actions, production-safe form relay, provider-wide quota enforcement and post-cutover response headers. Passing the checks above is not a full penetration test.

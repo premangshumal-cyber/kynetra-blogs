@@ -1,5 +1,13 @@
 # Decisions
 
+## 11 December 2026 · infrastructure staging
+
+- Retain the existing HTML renderer and stylesheet bytes. Exact before/after screenshots can then test the infrastructure change independently from a redesign.
+- Use Pages assets for public HTML and already-public local PDFs. Regenerate an allowlist from rendered public content and reject mismatched SHA-256 hashes. This avoids a new chargeable storage product.
+- Keep search indexes in category shards at the edge. A search request transfers rendered results to the visitor. Private Studio tables, sessions and editorial correspondence stay outside the release.
+- Use a separate staging database populated from published content. Keep the recovery clone separate from the Studio writable database.
+- Keep production Vercel, email records and registrar delegation in place pending a successful dress rehearsal and explicit cutover approval.
+
 ## 10 December 2026
 
 Keep the public site, web Studio and shared Core on the existing deployment. Reuse the portal shell for public information and error pages. Keep legacy data recoverable without exposing an article workflow. Limit indexing to populated destinations. Preserve user-edited metadata and separate application links from PDF links. Keep private enquiries outside publishing restores. Keep Search Console exports in the administrator’s browser. Verify long real-world deadlines on narrow screens.

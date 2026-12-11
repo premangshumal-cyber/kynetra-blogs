@@ -1,0 +1,9 @@
+# Database optimisation
+
+The production source is Neon PostgreSQL 17 in Singapore. A recovery branch pinned the source at LSN 0/2724B68. The source snapshot contained 22 application tables, 36 indexes and 40 constraints. Verification compared their definitions and all 1,158 rows after an isolated restore.
+
+An EXPLAIN ANALYZE with BUFFERS on the isolated branch selected visible, open PhD notices ordered by closing date, publication time and ID. It returned 18 rows, removed 93 in a sequential scan, used a 27 kB in-memory quicksort, hit 31 shared buffers and read zero. Planning took 0.719 ms and execution 0.107 ms. At this size an additional index has no demonstrated benefit. Production indexes were preserved.
+
+The existing serverless client reuses connections, caps its pool at two, sets a 10-second connection timeout and disables prepared statements for compatibility. The publisher takes a read-only repeatable-read transaction and sets a 15-second per-statement limit. Duplicate SQL with the same bound parameters is coalesced during a build. The first full snapshot used 154 distinct queries. Category and subject counts come from the public projection. The static serving path does not connect to Neon. Large detail batches and progressively larger shards should be remeasured as the dataset grows.
+
+Production schema and data were not modified. The infrastructure staging role is restricted to reads and writes in the separate staging database.

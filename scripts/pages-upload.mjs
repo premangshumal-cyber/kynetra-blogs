@@ -1,0 +1,61 @@
+import {readFile,readdir,writeFile} from 'node:fs/promises';
+import {resolve,relative,extname,join} from 'node:path';
+import {blake3} from '@noble/hashes/blake3.js';
+import {createHash} from 'node:crypto';
+const [dir,receipt]=process.argv.slice(2);
+if(!dir)throw Error('Specify a verified static release directory');
+const root=resolve(dir),api='https://api.cloudflare.com/client/v4';
+const project='kynetra-infra-staging';
+const account=process.env.CLOUDFLARE_ACCOUNT_ID;
+const control=process.env.CLOUDFLARE_API_TOKEN;
+const projectPath='/accounts/'+account+'/pages/projects/'+project;
+async function request(path,token,body,method='POST'){
+ const json=body!==undefined&&!(body instanceof FormData);
+ for(let n=0;n<3;n++){
+  const r=await fetch(api+path,{method,headers:{Authorization:'Bearer '+token,...(json?{'Content-Type':'application/json'}:{})},body:json?JSON.stringify(body):body,signal:AbortSignal.timeout(60000)});
+  // Only retry idempotent asset operations. Ambiguous deployment submissions require reconciliation.
+  if(n<2&&path.startsWith('/pages/assets/')&&[429,502,503,504].includes(r.status)){await r.body?.cancel();await new Promise(ok=>setTimeout(ok,1000*(2**n)));continue}
+  if(!r.ok)throw Error(path+' returned '+r.status);
+  const data=await r.json();if(!data.success)throw Error('Provider rejected '+path);
+  return data.result;
+ }
+}
+let jwt=process.env.CLOUDFLARE_PAGES_UPLOAD_JWT;
+if(!jwt){if(!account||!control)throw Error('Staging Pages access is unavailable');jwt=(await request(projectPath+'/upload-token',control,undefined,'GET')).jwt}
+const types={html:'text/html; charset=utf-8',xml:'application/xml',js:'text/javascript',json:'application/json',css:'text/css',svg:'image/svg+xml',pdf:'application/pdf',png:'image/png',gif:'image/gif',webp:'image/webp',jpg:'image/jpeg',woff2:'font/woff2',webmanifest:'application/manifest+json',ico:'image/x-icon',txt:'text/plain'};
+const special=new Set(['_headers','_redirects','_worker.js','_routes.json']);
+const manifest={},byHash=new Map();
+async function walk(path){
+ for(const e of await readdir(path,{withFileTypes:true})){
+  const file=join(path,e.name);if(e.isDirectory()){await walk(file);continue}
+  if(!e.isFile())throw Error('Release contains a non-regular file');
+  const name=relative(root,file);if(special.has(name))continue;
+  const bytes=await readFile(file),ext=extname(name).slice(1);
+  if(bytes.length>25*1024*1024)throw Error('File budget exceeded');
+  const hash=Buffer.from(blake3(Buffer.from(bytes.toString('base64')+ext))).toString('hex').slice(0,32);
+  manifest['/'+name]=hash;byHash.set(hash,{file,size:bytes.length,type:types[ext]||'application/octet-stream'});
+ }
+}
+await walk(root);
+if(Object.keys(manifest).length>19000)throw Error('File count exceeds staging budget');
+const missing=await request('/pages/assets/check-missing',jwt,{hashes:[...byHash.keys()]});
+let batch=[],size=0;
+async function flush(){if(batch.length)await request('/pages/assets/upload',jwt,batch);batch=[];size=0}
+for(const key of missing){
+ const f=byHash.get(key);if(!f)throw Error('Unrecognised missing asset');
+ if(size+f.size>5*1024*1024||batch.length>=100)await flush();
+ batch.push({key,base64:true,value:(await readFile(f.file)).toString('base64'),metadata:{contentType:f.type}});size+=f.size;
+}
+await flush();
+await request('/pages/assets/upsert-hashes',jwt,{hashes:[...byHash.keys()]});
+if(receipt){await writeFile(receipt,JSON.stringify(manifest));console.log(JSON.stringify({files:Object.keys(manifest).length,uploaded:missing.length}));}
+else{
+ const data=new FormData();data.set('manifest',JSON.stringify(manifest));data.set('branch','infra/performance-upgrade');data.set('commit_hash',process.env.GITHUB_SHA||createHash('sha1').update(JSON.stringify(manifest)).digest('hex'));
+ for(const name of special){try{const b=await readFile(join(root,name));data.set(name,new Blob([b],{type:name==='_worker.js'?'application/javascript+module':name==='_routes.json'?'application/json':'text/plain'}),name)}catch(e){if(e.code!=='ENOENT')throw e}}
+ const result=await request(projectPath+'/deployments',control,data);
+ if(!result.id||!result.url)throw Error('Missing staging deployment receipt');
+ const res=await fetch(new URL('/_release.json',result.url),{signal:AbortSignal.timeout(30000)});
+ const expected=JSON.parse(await readFile(join(root,'_release.json'),'utf8'));
+ if(!res.ok||(await res.json()).revision!==expected.revision)throw Error('Staging revision verification failed: '+result.id);
+ console.log(JSON.stringify({project,id:result.id,url:result.url,revision:expected.revision}));
+}

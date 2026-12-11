@@ -1,3 +1,5 @@
+import {serveMedia} from './media.js';
+import {mobileResponse} from './mobile.js';
 import {isPortal} from '../lib/seo.js';
 import {searchPage} from '../lib/static-search.js';
 
@@ -18,11 +20,13 @@ export default {async fetch(req,env){
   const r=await env.ASSETS.fetch(new URL('/_data/'+key+'.json',url));
   if(!r.ok)throw Error('Index unavailable');return r.json();
  };
+ if(path==='/api/public-notices')return mobileResponse(req,url,load);
+ if(path.startsWith('/media/'))return media.test(path.slice(7))?serveMedia(req,env.ASSETS,url):missing();
  if(path==='/api/media'){
   const id=url.searchParams.get('id')||'';
   if(!media.test(id))return missing();
   const u=new URL('/media/'+id,url);
-  return env.ASSETS.fetch(new Request(u,req));
+  return serveMedia(req,env.ASSETS,u);
  }
  if(path.startsWith('/api/'))return missing();
  if(/^\/(notification|notice)\//.test(path)){

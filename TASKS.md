@@ -13,3 +13,13 @@ Development branch `infra/performance-upgrade` continues from `664a28d`. Product
 | Security and cost | Verify public projections, private bypass, quota gates, provider plans and current commercial terms. |
 | Acceptance | Verify visual parity, staged URLs, SEO, controlled local performance, release documents and rollback. |
 | Production | Explicit approval required for DNS changes, destructive database operations and final migration. |
+
+## Verified checkpoint · 11 December 2026
+
+- Production clone restored into a new local database with all 22 tables, 1,158 rows, indexes, constraints and sequence values checked. Independent encrypted archive and separate owner recovery identity saved. Three published PDFs were verified byte-for-byte.
+- First Pages staging deployment succeeded. Revision cd1cd5e3d462ac320e18101cac44cfd0e878f8ccde77bfdb02dd84f52fb19b2a produced 661 files and 106 notices. Hosted homepage, search, archive and feeds returned 200. Hosted sitemap matched the generated XML byte-for-byte. Direct draft and internal index probes returned 404.
+- The first hosted test exposed three gaps: Studio returned 503, the mobile API returned 404 and PDF ranges returned whole files. Branch fixes and staged retesting are in progress.
+- First local visual comparison passed all 92 paired screenshots. Sequential full-response median was 29.64 ms before and 4.11 ms after. The 100-client local spike finished 300 requests without HTTP failures. Desktop Lighthouse scored 79, mobile 96. See the individual reports for conditions and limits.
+- Created a separate Free Neon staging project. Seeded 106 public notices, 265 used terms, 719 links and three verified document references. Verified zero copied Studio sessions and zero copied enquiries. The Vercel infrastructure branch received a dedicated restricted database binding and independent Studio authentication.
+- Full unit suite after range and mobile fixes: 45 passed, one skipped (native PostgreSQL driver fixture), zero failures. Dependency audit passed for the tested production lockfile.
+- Still pending: native private object recovery, staging write/publish round trip, host-level PDF/mobile/Studio retest, recurring publication activation, account-wide quota alerts, India edge metrics and production sign-off.

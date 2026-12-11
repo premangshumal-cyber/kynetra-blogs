@@ -1,0 +1,14 @@
+# Free-tier limits and operating controls
+
+| Resource | Observed or documented limit | Control and remaining evidence |
+|---|---|---|
+| Cloudflare Pages Free | 500 builds/month, 20,000 files, 25 MiB per individual file | Generator rejects oversized files and stops below 19,001 files. Staging publisher counts monthly project deployments, warns at 50/75/90/95% of a 400-deployment internal budget and stops at 380. Account-wide usage is a separate check. |
+| Cloudflare Workers Free | Daily request and per-invocation CPU limits apply to Pages Functions | Static assets can bypass the Worker. Measure actual usage for HTML, filtered search and PDF compatibility paths. Account-wide alerts remain to be verified. |
+| Neon Free | Provider lists 100 CU-hours/month per project, 1 GB storage and 5 GB egress per project | Production project reports a 1 GiB logical size limit. Public rendering runs offline. Staging is isolated and capped at 0.25 CU. Monitor compute, storage, retention and egress in the organisation console. |
+| GitHub Actions | Standard hosted runners for a public repository are free | One concurrent staging publisher, 18-minute timeout, no paid runners. Do not upload unrestricted production backups or credentials as artifacts. |
+| Vercel | Hobby is restricted to personal, non-commercial use; advertising can affect eligibility | Project billing API did not supply a cost statement. Confirm the applicable plan and terms before an advertising-supported deployment. Avoid raising limits or enabling a paid plan. |
+| PDF hosting | Three verified local PDFs use 2,595,400 bytes in the initial bundle | Static delivery avoids R2 subscriptions. External institutional PDFs remain at the official source. Monitor bytes and verify new media against its content ID. |
+
+At quota pressure suspend staging regeneration first, keep the last verified release, and preserve reading and downloads. The project-specific deployment counter does not cover other Pages projects, Worker CPU, GitHub minutes or Neon egress. Provider-wide warnings and the monthly invoice still require verification.
+
+Sources: [Pages limits](https://developers.cloudflare.com/pages/platform/limits/), [Workers limits](https://developers.cloudflare.com/workers/platform/limits/), [Cloudflare terms](https://www.cloudflare.com/terms/), [Neon pricing](https://neon.com/pricing), [Vercel fair use](https://vercel.com/docs/limits/fair-use-guidelines), [GitHub Actions billing](https://docs.github.com/en/actions/concepts/billing-and-usage).

@@ -2,6 +2,10 @@
 
 Active development covers Kynetra Academic & Careers, browser-based Kynetra Studio and Kynetra Core. Earlier release records below describe their original scope.
 
+## Infrastructure development branch · 11 December 2026
+
+Added a publish-time static generator, named public route coverage, category search shards, a Cloudflare Pages staging Worker, verified local PDF assets, mobile API projections, deterministic restore checks, a bounded staging uploader and repeatable acceptance tools. Production migration is awaiting the gates in TASKS.md.
+
 ## 0.3 publishing workspace
 
 - Verified recovery copy of the original private content. Added backup integrity tools, an opt-in PostgreSQL store and a transactional migration rehearsal.

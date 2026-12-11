@@ -5,7 +5,8 @@ import {build} from 'esbuild';
 import {portal,listingContext} from '../lib/portal.js';
 import {sitemap,isPortal,origin,categories,noticePath,categoryPath,subjects} from '../lib/seo.js';
 import {support,feed} from '../lib/support.js';
-import {visible} from '../lib/opportunities.js';
+import {detail} from '../lib/public-notice-view.js';
+import {getNotice,visible} from '../lib/opportunities.js';
 import {searchPage} from '../lib/static-search.js';
 import {normalizeSearch} from '../lib/search-vocabulary.js';
 import {regions} from '../lib/academic.js';
@@ -73,6 +74,10 @@ export async function createRelease(db,out,{getMedia,includeEmptyFacets=true}={}
   const page=!isPortal(path)?await support(snapshot,path):path.startsWith('/notice/')?await portal(snapshot,path):{body:await searchPage(path,{},key=>shards.get(key))};
   if(!page.body)throw Error('Expected public HTML at '+path);
   for(const match of page.body.matchAll(/(?:href|src)="\/api\/media\?id=([a-f0-9]{64}\.(?:pdf|png|jpg|webp|gif))"/g))media.add(match[1]);
+  if(path.startsWith('/notice/')){
+   const n=await getNotice(snapshot.query,path.slice(-36));
+   await put('_data/item-'+n.id+'.json',JSON.stringify(detail(n)));
+  }
   const name=path==='/'?'index.html':path.slice(1)+'/index.html';
   await put(name,page.body);
  }
@@ -92,7 +97,7 @@ export async function createRelease(db,out,{getMedia,includeEmptyFacets=true}={}
  const assetNames=['404.html','brand.svg','social-card.png','site.webmanifest','version.json','robots.txt','site.js','subject-finder.js','eligibility-client.js','style.css','assets/theme.css','assets/notice-detail.css','favicon.ico','favicon.svg','favicon-32.png','apple-touch-icon.png','icon-192.png','icon-512.png'];
  for(const name of [...assetNames,...(await readdir('public/fonts')).map(f=>'fonts/'+f)])await put(name,await readFile('public/'+name));
  // Static assets bypass the Worker. Query-bearing listing paths are routed through it for no-JavaScript search.
- await put('_routes.json',JSON.stringify({version:1,include:['/*'],exclude:['/assets/*','/fonts/*','/media/*','/*.js','/*.png','/*.ico','/*.svg','/*.woff2','/feed.xml','/sitemap.xml']}));
+ await put('_routes.json',JSON.stringify({version:1,include:['/*'],exclude:['/assets/*','/fonts/*','/*.js','/*.png','/*.ico','/*.svg','/*.woff2','/feed.xml','/sitemap.xml']}));
  const config=JSON.parse(await readFile('vercel.json','utf8'));
  const headers=config.headers[0].headers.map(h=>'  '+h.key+': '+h.value).join('\n');
  await put('_headers','/*\n'+headers+'\n  Cache-Control: public, max-age=0, must-revalidate\n  X-Robots-Tag: noindex, nofollow\n');

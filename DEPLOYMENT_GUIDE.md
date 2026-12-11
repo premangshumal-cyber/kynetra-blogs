@@ -1,0 +1,13 @@
+# Deployment and migration
+
+The authorised target is the GitHub branch infra/performance-upgrade and the isolated Pages project kynetra-infra-staging. Its pages.dev hostname is separate from kynetra.in. The former Vercel production deployment at c94cfd4 remains the rollback reference recorded at audit.
+
+1. Build the reviewed source with npm ci and npm run build. Run npm test.
+2. Open a read-only publication connection to the intended data source. Generate a new directory with node scripts/static-release.mjs NEW_DIRECTORY. Review the revision, inventory, private bypass, links, PDF hashes and file limits.
+3. Use the staging-only publisher or direct uploader. It checks missing content hashes before upload. Static objects can be retried. A deployment is submitted only after all required files are available. An ambiguous deployment response requires a project-history check before resubmission.
+4. Confirm the hosted /_release.json revision, sitemap bytes, canonical URL, an ordinary notice, search, GET and Range for a PDF, mobile API, authentication and an isolated Studio publish/withdraw cycle. Verify a failed build leaves the old deployment accessible.
+5. Before cutover capture current DNS, TTLs, nameserver delegation, email MX/TXT, certificate settings, Vercel aliases, the current deployment ID, complete database and private Blob backups, and a fresh content delta. Confirm the provider permits the site's commercial use within the spending constraint.
+6. Submit the exact DNS diff, target deployment, rollback target and expected propagation window for explicit approval. Production DNS, production database destruction and final migration each require explicit authorisation.
+7. After an approved migration verify HTTPS, apex and www redirects, indexed notice URLs, robots, canonical tags, feed, public PDFs, Studio sign-in, search and email DNS. Monitor resource usage and error rate. Roll routing back to the recorded Vercel destination for a material regression. Preserve all production data and both deployments throughout.
+
+The staging noindex header must not be used in production. The current staging publisher limits itself to a pages.dev-only project. GitHub scheduled workflows execute from the default branch. Registering a workflow file only on a development branch does not activate its schedule.
