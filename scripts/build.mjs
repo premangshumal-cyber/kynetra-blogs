@@ -21,9 +21,9 @@ for(const dir of ['cmaps','standard_fonts'])await cp('node_modules/pdfjs-dist/'+
 await copyFile('node_modules/pdfjs-dist/build/pdf.worker.min.mjs','public/pdf-worker.js');
 await writeFile('public/editor.css',(await readFile('node_modules/prosemirror-view/style/prosemirror.css','utf8'))+'\n'+await readFile('node_modules/prosemirror-tables/style/tables.css','utf8'));
 const rev=createHash('sha256');
-for(const f of ['studio-client.js','article-editor.js','import-worker.js','studio.html','style.css','studio-ui.css','editor.css','brand.svg','fonts/spectral.woff2','fonts/work.woff2'])rev.update(await readFile('public/'+f));
+for(const f of ['studio-client.js','article-editor.js','import-worker.js','studio.html','style.css','studio-ui.css','editor.css','brand.svg','fonts/spectral.woff2','fonts/work.woff2','site.js','assets/theme.css','assets/notice-detail.css','assets/experience.css','social-card.png','site.webmanifest'])rev.update(await readFile('public/'+f));
 const sw=await readFile('studio-sw.js','utf8');rev.update(sw);
-await writeFile('public/studio-sw.js',sw.replace('__BUILD__',rev.digest('hex').slice(0,16)));
+await writeFile('public/studio-sw.js',sw.replaceAll('__BUILD__',rev.digest('hex').slice(0,16)));
 console.log('Kynetra Studio, import worker and reader assets built.');
 // This module runs only on the dedicated backup-verification preview.
 await import('./backup-preview.mjs');
