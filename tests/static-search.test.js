@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {parsePortal} from '../lib/seo.js';
 import {selectNotices} from '../lib/static-search.js';
 const at=new Date('2026-12-10T18:30:01Z');
 const row={id:'a',kind:'phd',region:'Assam',title:'National Testing Agency',heading:' national testing agency ',
@@ -16,4 +17,8 @@ test('static archive changes on the Kolkata date boundary',()=>{
  assert.equal(selectNotices([expired],{},at).record.items.length,0);
  assert.equal(selectNotices([expired],{archive:'1'},at).record.items[0].status,'archived');
  assert.equal(selectNotices([expired],{},new Date('2026-12-10T18:29:59Z')).record.items.length,1);
+});
+
+test('legacy nationwide facet resolves for public reads',()=>{
+ assert.equal(parsePortal('/state-government-jobs/all-india',{},[]).region,'All India');
 });

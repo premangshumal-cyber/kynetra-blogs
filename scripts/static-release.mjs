@@ -2,15 +2,15 @@ import {mkdir,readFile,writeFile,readdir,rename,mkdtemp} from 'node:fs/promises'
 import {join,dirname,resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import {build,transform} from 'esbuild';
+import {collectLocalLinks,verifyLocalLinks} from './static-links.mjs';
 import {versionedHtml} from '../lib/versioned-assets.js';
 import {portal,listingContext} from '../lib/portal.js';
-import {sitemap,isPortal,origin,categories,noticePath,categoryPath,subjects} from '../lib/seo.js';
+import {sitemap,isPortal,origin,categories,noticePath,categoryPath,subjects,publicRegionFacets} from '../lib/seo.js';
 import {support,feed} from '../lib/support.js';
 import {detail} from '../lib/public-notice-view.js';
 import {publishedDetailMap,visible} from '../lib/opportunities.js';
 import {searchPage} from '../lib/static-search.js';
 import {normalizeSearch} from '../lib/search-vocabulary.js';
-import {regions} from '../lib/academic.js';
 import {examGroups} from '../lib/eligibility.js';
 import {database} from '../lib/database.js';
 import {pathToFileURL} from 'node:url';
@@ -27,10 +27,11 @@ export async function createRelease(db,out,{getMedia,includeEmptyFacets=true}={}
   return queries.get(key);
  }};
  const root=await mkdtemp(resolve(dirname(out),'release-'));
- const files={},media=new Set(),redirects={};
+ const files={},media=new Set(),redirects={},linkedFiles=new Set();
  async function put(path,data){
   if(!/^[a-zA-Z0-9_./%-]+$/.test(path)||path.includes('..')||path.startsWith('/'))throw Error('Unsafe release path');
   const bytes=Buffer.from(data);
+  if(path.endsWith('.html'))collectLocalLinks(linkedFiles,bytes.toString('utf8'),path,origin);
   if(bytes.length>25*1024*1024)throw Error('Pages file limit exceeded: '+path);
   if(Object.keys(files).length>=19000)throw Error('Pages file budget exceeded');
   await mkdir(join(root,dirname(path)),{recursive:true});
@@ -61,7 +62,7 @@ export async function createRelease(db,out,{getMedia,includeEmptyFacets=true}={}
  if(includeEmptyFacets){
   const names=new Set([...subjects,...ctx.terms.filter(t=>t.kind==='subject').map(t=>t.name)]);
   for(const kind of ['phd','project'])for(const name of names)routes.add(categoryPath(kind,name));
-  for(const region of regions)routes.add(categoryPath('state',region));
+  for(const region of publicRegionFacets)routes.add(categoryPath('state',region));
   for(const group of Object.keys(examGroups))routes.add(categoryPath('exam',group));
  }
  const {rows}=await snapshot.query(`SELECT o.id,o.title,o.kind,o.region,o.opens::text,o.closes::text,o.publish_at,o.state,
@@ -118,6 +119,7 @@ export async function createRelease(db,out,{getMedia,includeEmptyFacets=true}={}
  const worker=await build({entryPoints:['edge/worker.js'],bundle:true,format:'esm',platform:'browser',define:{KYNETRA_ASSET_VERSIONS:JSON.stringify(versions),KYNETRA_PUBLIC_MEDIA_SIZES:JSON.stringify(mediaSizes)},conditions:['worker','browser'],plugins:[{name:'server-imports',setup(b){b.onResolve({filter:/^node:/},args=>({path:args.path,external:true,sideEffects:false}))}}],minify:true,write:false});
  if(/from[\s]*["']node:/.test(worker.outputFiles[0].text))throw Error('Public Worker imports a server-only module');
  await put('_worker.js',worker.outputFiles[0].contents);
+ verifyLocalLinks(linkedFiles,files);
  const revision=hash(JSON.stringify(files));
  await put('_release.json',JSON.stringify({revision,notices:rows.length,media:media.size,files:Object.keys(files).length+1}));
  // A new directory is required. No operation overlays or prunes a previous good release.
