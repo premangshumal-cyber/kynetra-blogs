@@ -1,5 +1,8 @@
 name: Publish Kynetra staging (explicitly enabled)
 on:
+  schedule:
+    # 00:07 IST and every two hours. Only the default branch runs schedules.
+    - cron: '37 */2 * * *'
   workflow_dispatch:
   push:
     branches: ['integration/infra-experience']
@@ -13,8 +16,19 @@ concurrency:
   group: kynetra-pages-staging
   cancel-in-progress: false
 jobs:
+  dispatch-staging:
+    # This job cannot read environment secrets and checks out no repository code.
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main' && vars.KYNETRA_STAGING_PUBLISH_ENABLED == 'true'
+    permissions:
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Dispatch the protected integration branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run static-staging.yml --repo "$GITHUB_REPOSITORY" --ref integration/infra-experience
   publish:
-    # Do not start the old two-hour schedule when this file eventually lands on main.
     # A protected staging environment and explicit repository opt-in are required.
     if: github.ref == 'refs/heads/integration/infra-experience' && vars.KYNETRA_STAGING_PUBLISH_ENABLED == 'true'
     environment: kynetra-infra-staging

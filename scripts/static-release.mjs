@@ -57,7 +57,7 @@ export async function createRelease(db,out,{getMedia,includeEmptyFacets=true,aud
  const serviceWorker=await readFile('public/studio-sw.js','utf8');
  const marker='const IMMUTABLE_PUBLIC_SHELL=[];';
  if(!serviceWorker.includes(marker))throw Error('Missing public service worker manifest marker');
- await put('studio-sw.js',serviceWorker.replace(marker,'const IMMUTABLE_PUBLIC_SHELL='+JSON.stringify(publicShell.map(p=>versions[p]).filter(Boolean))+';'));
+
  const xml=await sitemap(snapshot);
  await put('sitemap.xml',xml);await put('feed.xml',await feed(snapshot));
  const routes=new Set(['/','/notifications','/archive','/search',...Object.keys(categories).map(k=>categoryPath(k))]);
@@ -154,6 +154,10 @@ export async function createRelease(db,out,{getMedia,includeEmptyFacets=true,aud
  const worker=await build({entryPoints:['edge/worker.js'],bundle:true,format:'esm',platform:'browser',define:{KYNETRA_ASSET_VERSIONS:JSON.stringify(versions),KYNETRA_PUBLIC_MEDIA_SIZES:JSON.stringify(mediaSizes)},conditions:['worker','browser'],plugins:[{name:'server-imports',setup(b){b.onResolve({filter:/^node:/},args=>({path:args.path,external:true,sideEffects:false}))}}],minify:true,write:false});
  if(/from[\s]*["']node:/.test(worker.outputFiles[0].text))throw Error('Public Worker imports a server-only module');
  await put('_worker.js',worker.outputFiles[0].contents);
+ // Change the offline namespace on content-only publishes as well as code changes.
+ const suffix='-'+releaseRevision(files).slice(0,24);
+ if(!serviceWorker.includes("''/*RELEASE_SUFFIX*/"))throw Error('Missing public cache version marker');
+ await put('studio-sw.js',serviceWorker.replace("''/*RELEASE_SUFFIX*/",JSON.stringify(suffix)).replace(marker,'const IMMUTABLE_PUBLIC_SHELL='+JSON.stringify(publicShell.map(p=>versions[p]).filter(Boolean))+';'));
  verifyLocalLinks(linkedFiles,files);
  const verified=await verifyRelease(root,publishedDetails);
  const revision=releaseRevision(files);

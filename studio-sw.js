@@ -1,5 +1,5 @@
 const VERSION='kynetra-studio-__BUILD__';
-const PUBLIC_VERSION='kynetra-public-__BUILD__';
+const PUBLIC_VERSION='kynetra-public-__BUILD__'+''/*RELEASE_SUFFIX*/;
 const PUBLIC_SHELL=['/site.js','/style.css','/fonts/spectral.woff2','/fonts/work.woff2','/assets/theme.css','/assets/notice-detail.css','/assets/experience.css','/assets/theme.interaction.css','/assets/notice-detail.interaction.css','/brand.svg','/social-card.png','/site.webmanifest'];
 // Cloudflare static releases inject their exact immutable public assets here.
 const IMMUTABLE_PUBLIC_SHELL=[];
@@ -49,6 +49,17 @@ async function publicNavigation(request){
  const cache=await caches.open(PUBLIC_VERSION);
  try{
   const response=await fetch(request);
+  // A confirmed withdrawal invalidates the detail page, previous slugs and
+  // any saved listing that could still advertise it. Retain unrelated notices.
+  if((response.status===404||response.status===410)&&/^\/(notice|notification)\//.test(new URL(request.url).pathname)){
+   try{
+    const id=new URL(request.url).pathname.replace(/\/$/,'').slice(-36);
+    for(const key of await cache.keys()){
+     const path=new URL(key.url).pathname;
+     if(publicRoute(path)&&(!/^\/(notice|notification)\//.test(path)||path.replace(/\/$/,'').endsWith(id)))await cache.delete(key);
+    }
+   }catch{ /* Cache errors must not replace the authoritative HTTP result. */ }
+  }
   // Never cache errors, authenticated/private content or arbitrary APIs.
   if(response.ok&&!response.redirected&&response.headers.get('content-type')?.includes('text/html')&&/\bpublic\b/i.test(response.headers.get('cache-control')||'')&&!/\b(?:private|no-store)\b/i.test(response.headers.get('cache-control')||'')){
    try{

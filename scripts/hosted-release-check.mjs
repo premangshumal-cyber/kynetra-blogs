@@ -22,13 +22,16 @@ export async function verifyHostedRelease(root,origin,{transport=fetch}={}){
  async function get(path,headers={}){
   check(path.startsWith('/')&&!path.startsWith('//'),'unsafe path');
   requests++;
-  check(requests<=3400,'request audit budget');
+  check(requests<=4600,'request audit budget');
   return transport(new URL(path,target),{method:'GET',headers,redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(20000)});
  }
  async function bytes(path,expected,{html=false}={}){
   const r=await get(path);
   check(r.status===200,'asset HTTP '+r.status+' '+path);
-  if(html)check(r.headers.get('content-type')?.includes('text/html'),'HTML content type');
+  if(html){
+   check(r.headers.get('content-type')?.includes('text/html'),'HTML content type');
+   check(/\bnoindex\b/i.test(r.headers.get('x-robots-tag')||''),'staging noindex');
+  }
   const reader=r.body?.getReader();
   check(reader,'missing body');
   const digest=createHash('sha256');let len=0;
@@ -61,6 +64,9 @@ export async function verifyHostedRelease(root,origin,{transport=fetch}={}){
   const item=JSON.parse(await readFile(join(root,'_data/item-'+id+'.json'),'utf8'));
   const etag=await json(api,{version:1,item});
   check(!!etag,'missing detail ETag');
+  const cached=await get(api,{'If-None-Match':etag});
+  check(cached.status===304,'detail ETag validation');
+  await cached.body?.cancel();
   const alias=await get('/notification/'+id+'/');
   check(alias.status===308&&new URL(alias.headers.get('location')||'/',target).href===new URL(path,target).href,'legacy redirect');
   await alias.body?.cancel();
@@ -75,6 +81,7 @@ export async function verifyHostedRelease(root,origin,{transport=fetch}={}){
   const original=await readFile(join(root,'media',name));
   await bytes('/media/'+name,original);
   if(name.endsWith('.pdf')){
+   await bytes('/api/media?id='+name,original);
    const end=Math.min(63,original.length-1),r=await get('/api/media?id='+name,{Range:'bytes=0-'+end,'Accept-Encoding':'identity'});
    check(r.status===206&&r.headers.get('content-range')==='bytes 0-'+end+'/'+original.length,'PDF range headers');
    check(Buffer.from(await r.arrayBuffer()).equals(original.subarray(0,end+1)),'PDF range bytes');

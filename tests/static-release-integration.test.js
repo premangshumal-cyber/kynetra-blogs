@@ -77,14 +77,15 @@ test('integrated static release: immutable assets, public PDF ranges, search, pr
   await assert.rejects(stat(join(target,'assets','_routes.json')),{code:'ENOENT'});
   assert.equal(await readFile(join(target,'assets',map[published.id].slice(1),'index.html'),'utf8'),await readFile(join(out,map[published.id].slice(1),'index.html'),'utf8'));
   const types={'.html':'text/html; charset=utf-8','.json':'application/json','.pdf':'application/pdf','.js':'text/javascript','.css':'text/css','.xml':'application/xml'};
+  let activeRoot=out;
   const assets={async fetch(input){
    const req=new Request(input),u=new URL(req.url);
-   let path=resolve(out,'.'+decodeURIComponent(u.pathname));
-   if(path!==out&&!path.startsWith(out+'/'))return new Response(null,{status:404});
+   let path=resolve(activeRoot,'.'+decodeURIComponent(u.pathname));
+   if(path!==activeRoot&&!path.startsWith(activeRoot+'/'))return new Response(null,{status:404});
    try{
     if((await stat(path)).isDirectory())path=join(path,'index.html');
     const b=await readFile(path);
-    return new Response(req.method==='HEAD'?null:b,{headers:{'Content-Type':types[extname(path)]||'application/octet-stream','Content-Length':String(b.length)}});
+    return new Response(req.method==='HEAD'?null:b,{headers:{'X-Robots-Tag':'noindex, nofollow','Content-Type':types[extname(path)]||'application/octet-stream','Content-Length':String(b.length)}});
    }catch{return new Response(null,{status:404})}
   }};
   const modulePath=join(tmp,'worker.mjs');await writeFile(modulePath,await readFile(join(out,'_worker.js')));
@@ -104,14 +105,32 @@ test('integrated static release: immutable assets, public PDF ranges, search, pr
   const transport=(url,init)=>worker.fetch(new Request(url,init),{ASSETS:assets});
   const host='https://integration-infra-experience.kynetra-infra-staging.pages.dev';
   const hosted=await verifyHostedRelease(out,host,{transport});
+  await assert.rejects(verifyHostedRelease(out,host,{transport:async(url,init)=>{
+   const result=await transport(url,init);
+   if(url.pathname==='/')result.headers.delete('X-Robots-Tag');
+   return result;
+  }}),/staging noindex/);
   assert.equal(hosted.notices,1);assert.equal(hosted.media,1);assert.equal(hosted.revision,summary.revision);
   await assert.rejects(verifyHostedRelease(out,'https://kynetra.in',{transport}),/unexpected staging host/);
-  await assert.rejects(verifyHostedRelease(out,host,{transport:(url,init)=>url.pathname===map[published.id]?new Response('changed',{headers:{'content-type':'text/html'}}):transport(url,init)}),/asset bytes/);
+  await assert.rejects(verifyHostedRelease(out,host,{transport:(url,init)=>url.pathname===map[published.id]?new Response('changed',{headers:{'content-type':'text/html','X-Robots-Tag':'noindex'}}):transport(url,init)}),/asset bytes/);
   await s.db.transaction(q=>saveNotice(q,{...fixture,id:published.id,revision:published.revision,state:'draft'},admin));
   const next=join(tmp,'withdrawn');const result=await createRelease(s.db,next,{getMedia});
+  assert.notEqual(await readFile(join(next,'studio-sw.js'),'utf8'),sw);
   assert.equal(result.notices,0);assert.equal(result.media,0);
   assert.deepEqual(JSON.parse(await readFile(join(next,'_data/notices.json'),'utf8')),{});
   assert.ok(!(await readFile(join(next,'sitemap.xml'),'utf8')).includes(published.id));
   assert.equal((await stat(join(out,'_release.json'))).isFile(),true);
+  activeRoot=next;
+  for(const path of [map[published.id],'/notification/'+published.id+'/','/api/public-notices?id='+published.id,'/media/'+id,'/api/media?id='+id]){
+   assert.equal((await fetchPage(path)).status,404,path);
+  }
+  assert.doesNotMatch(await (await fetchPage('/notifications?q=atmospheric')).text(),/Synthetic atmospheric fellowship/);
+  const republished=await s.db.transaction(q=>saveNotice(q,{...fixture,title:'Recovered synthetic fellowship',id:published.id,revision:published.revision+1},admin));
+  const recovered=join(tmp,'recovered');
+  await createRelease(s.db,recovered,{getMedia});
+  activeRoot=recovered;
+  const recoveredMap=JSON.parse(await readFile(join(recovered,'_data/notices.json'),'utf8'));
+  assert.match(await (await fetchPage(recoveredMap[republished.id])).text(),/Recovered synthetic fellowship/);
+  assert.equal((await fetchPage('/api/media?id='+id)).status,200);
  }finally{await s.close();await rm(tmp,{recursive:true,force:true})}
 });
