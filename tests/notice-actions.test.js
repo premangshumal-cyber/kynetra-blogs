@@ -6,5 +6,7 @@ test('notice action links preserve official PDFs and fall back safely',()=>{
  assert.equal(noticeLinks({source_url:'https://example.edu/file.pdf'}).official,'https://example.edu/');
  assert.equal(noticeLinks({source_url:'https://example.edu/file.pdf',application_url:'https://example.edu/admissions'}).official,'https://example.edu/admissions');
  assert.equal(noticeLinks({source_url:'https://example.edu/apply'}).pdf,null);
+ assert.equal(noticeLinks({source_url:'https://example.edu/notice',pdf:'https://example.edu/original.pdf'}).pdf,'https://example.edu/original.pdf');
+ assert.equal(noticeLinks({pdf:'javascript:alert(1)'}).pdf,null);
  assert.equal(noticeLinks({source_url:'javascript:alert(1)'}).official,null);
 });
