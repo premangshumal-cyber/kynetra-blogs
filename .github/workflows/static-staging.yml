@@ -9,6 +9,8 @@ on:
     paths:
       - 'scripts/publish-staging.mjs'
       - 'scripts/pages-upload.mjs'
+      - 'lib/staging-target.js'
+      - 'docs/STAGING-VERIFY.md'
       - '.github/workflows/static-staging.yml'
 permissions:
   contents: read
@@ -30,7 +32,7 @@ jobs:
         run: gh workflow run static-staging.yml --repo "$GITHUB_REPOSITORY" --ref integration/infra-experience
   publish:
     # A protected staging environment and explicit repository opt-in are required.
-    if: github.ref == 'refs/heads/integration/infra-experience' && vars.KYNETRA_STAGING_PUBLISH_ENABLED == 'true'
+    if: github.ref == 'refs/heads/integration/infra-experience' && (vars.KYNETRA_STAGING_PUBLISH_ENABLED == 'true' || vars.KYNETRA_STAGING_PUBLISH_ENABLED == 'verify')
     environment: kynetra-infra-staging
     timeout-minutes: 18
     runs-on: ubuntu-latest
@@ -39,14 +41,20 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
           cache: npm
       - run: npm ci && npm run build && node --test tests/static-search.test.js tests/staging-target.test.js tests/static-release-integration.test.js
       - name: Generate and verify staging publication
-        run: node scripts/publish-staging.mjs
+        # Do not print raw provider diagnostics or database errors in public CI.
+        run: |
+          if ! node scripts/publish-staging.mjs 2>/dev/null; then
+            echo "::error::Staging checks failed. Check branch, reader privileges, media access, deployment status and budget."
+            exit 1
+          fi
         env:
+          KYNETRA_STAGING_PUBLISH_ENABLED: ${{ vars.KYNETRA_STAGING_PUBLISH_ENABLED }}
           KYNETRA_PUBLISH_DATABASE_URL: ${{ secrets.KYNETRA_PUBLISH_DATABASE_URL }}
           KYNETRA_STAGE_PREVIEW_BYPASS: ${{ secrets.KYNETRA_STAGE_PREVIEW_BYPASS }}
           KYNETRA_PUBLISH_REF: integration/infra-experience

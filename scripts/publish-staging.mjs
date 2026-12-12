@@ -6,16 +6,20 @@ import {database} from '../lib/database.js';
 import {createRelease} from './static-release.mjs';
 import {verifyReleaseSeal} from './release-seal.mjs';
 import {verifyHostedRelease} from './hosted-release-check.mjs';
-import {stagingRef,stagingStudioOrigin,stagingPagesOrigin,stagingSnapshot} from '../lib/staging-target.js';
+import {stagingRef,stagingStudioOrigin,stagingPagesOrigin,publisherSnapshot,publisherScopeSQL,stagingMode} from '../lib/staging-target.js';
 const project='kynetra-infra-staging';
+const mode=stagingMode(process.env.KYNETRA_STAGING_PUBLISH_ENABLED);
 const publishRef=stagingRef(process.env.KYNETRA_PUBLISH_REF,process.env.GITHUB_ACTIONS==='true'?process.env.GITHUB_REF_NAME:undefined);
 const studioOrigin=stagingStudioOrigin(publishRef);
 const {CLOUDFLARE_ACCOUNT_ID:account,CLOUDFLARE_API_TOKEN:token,KYNETRA_PUBLISH_DATABASE_URL:url}=process.env;
 if(!account||!token||!url)throw Error('Missing staging publishing bindings');
+if(!/^[0-9a-f]{32}$/.test(account))throw Error('Invalid staging account binding');
 const base='https://api.cloudflare.com/client/v4/accounts/'+account+'/pages/projects/'+project;
-async function get(path){const r=await fetch(base+path,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Cannot check staging deployment or budget');const data=await r.json();if(!data.success)throw Error('Provider rejected staging audit');return data}
+async function get(path){const r=await fetch(base+path,{redirect:'error',headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Cannot check staging deployment or budget');const data=await r.json();if(!data.success)throw Error('Provider rejected staging audit');return data}
 const info=(await get('')).result;
 const stableOrigin=stagingPagesOrigin(publishRef,info);
+if(publishRef!=='integration/infra-experience'||info.production_branch===publishRef)
+ throw Error('Expected an isolated integration preview');
 // Move through deployment history until the start of the UTC month. Allow at most 12 per day on average.
 const month=new Date();month.setUTCDate(1);month.setUTCHours(0,0,0,0);
 let count=0,complete=false;
@@ -32,8 +36,8 @@ if(!complete)throw Error('Staging deployment history exceeded bounded audit');
 const ratio=count/400;
 for(const threshold of [.5,.75,.9,.95])if(ratio>=threshold)console.log('::warning::Staging deployment budget at '+threshold*100+'%');
 if(count>=380)throw Error('Staging project has reached its deployment reserve');
-const parent=await mkdtemp(join(tmpdir(),'kynetra-stage-')),out=join(parent,'site');
 const db=database(url);
+const parent=await mkdtemp(join(tmpdir(),'kynetra-stage-')),out=join(parent,'site');
 // Reuse immutable public PDFs. Newly published files come from the isolated Studio.
 async function stagingMedia(id) {
  const existing = new URL('/media/' + id, stableOrigin);
@@ -56,26 +60,35 @@ async function stagingMedia(id) {
  }
  return Buffer.concat(chunks);
 }
-const scopeSql="SELECT current_database() AS database,(SELECT version::text FROM content_clock WHERE singleton=1) AS version,((now() AT TIME ZONE 'Asia/Kolkata')::date)::text AS day";
-let stamp;
-try{
- await db.transaction(async query=>{
+async function readSnapshot(build=false){
+ return db.transaction(async query=>{
   await query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
   await query("SET LOCAL statement_timeout='15s'");
-  stamp=stagingSnapshot((await query(scopeSql)).rows[0]);
-  await createRelease({query},out,{getMedia:stagingMedia});
+  const stamp=publisherSnapshot((await query(publisherScopeSQL)).rows[0]);
+  if(build)await createRelease({query},out,{getMedia:stagingMedia});
+  return stamp;
  });
+}
+try{
+ const stamp=await readSnapshot(true);
  const expected=await verifyReleaseSeal(out);
  const previous=await fetch(new URL('/_release.json',stableOrigin),{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
  const prior=previous.ok?await previous.json():null;
  if(!previous.ok)await previous.body?.cancel();
- if(stagingSnapshot((await db.query(scopeSql)).rows[0])!==stamp)throw Error('Staging content or Kolkata date changed during release; regenerate');
- if(prior&&['revision','audience','sealVersion','notices','media','files','publicIdSha256'].every(k=>prior[k]===expected[k])){
+ if(await readSnapshot()!==stamp)throw Error('Staging content or Kolkata date changed during release; regenerate');
+ if(mode==='verify'){
+  if(!prior)throw Error('Unable to verify existing staging alias');
+  console.log('Read-only preflight passed. No deployment requested.',JSON.stringify({
+   revision:expected.revision,notices:expected.notices,files:expected.files,media:expected.media,
+   publicIdSha256:expected.publicIdSha256,monthlyDeployments:count
+  }));
+ }
+ else if(prior&&['revision','audience','sealVersion','notices','media','files','publicIdSha256'].every(k=>prior[k]===expected[k])){
   const acceptance=await verifyHostedRelease(out,stableOrigin);
   console.log('Published content is current',JSON.stringify(acceptance));
  }
- else execFileSync(process.execPath,['scripts/pages-upload.mjs',out],{stdio:'inherit',env:{...process.env,KYNETRA_PUBLISH_DATABASE_URL:''}});
+ else execFileSync(process.execPath,['scripts/pages-upload.mjs',out],{stdio:'inherit',env:{CLOUDFLARE_ACCOUNT_ID:account,CLOUDFLARE_API_TOKEN:token,
+   KYNETRA_PUBLISH_REF:publishRef,GITHUB_ACTIONS:process.env.GITHUB_ACTIONS,GITHUB_REF_NAME:process.env.GITHUB_REF_NAME,GITHUB_SHA:process.env.GITHUB_SHA}});
 }finally{
- await db.close();
- await rm(parent,{recursive:true,force:true});
+ try{await db.close()}finally{await rm(parent,{recursive:true,force:true})}
 }

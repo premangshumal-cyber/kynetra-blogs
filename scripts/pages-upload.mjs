@@ -22,7 +22,7 @@ const projectPath='/accounts/'+account+'/pages/projects/'+project;
 async function request(path,token,body,method='POST'){
  const json=body!==undefined&&!(body instanceof FormData);
  for(let n=0;n<3;n++){
-  const r=await fetch(api+path,{method,headers:{Authorization:'Bearer '+token,...(json?{'Content-Type':'application/json'}:{})},body:json?JSON.stringify(body):body,signal:AbortSignal.timeout(60000)});
+  const r=await fetch(api+path,{method,redirect:'error',headers:{Authorization:'Bearer '+token,...(json?{'Content-Type':'application/json'}:{})},body:json?JSON.stringify(body):body,signal:AbortSignal.timeout(60000)});
   // Only retry idempotent asset operations. Ambiguous deployment submissions require reconciliation.
   if(n<2&&path.startsWith('/pages/assets/')&&[429,502,503,504].includes(r.status)){await r.body?.cancel();await new Promise(ok=>setTimeout(ok,1000*(2**n)));continue}
   if(!r.ok)throw Error(path+' returned '+r.status);
@@ -36,6 +36,7 @@ if(!receipt){
  if(!account||!control)throw Error('Staging deployment control access is unavailable');
  const info=await request(projectPath,control,undefined,'GET');
  stableOrigin=stagingPagesOrigin(branch,info);
+ if(branch==='integration/infra-experience'&&info.production_branch===branch)throw Error('Integration must stay a preview');
 }
 let jwt=process.env.CLOUDFLARE_PAGES_UPLOAD_JWT;
 if(!jwt){if(!account||!control)throw Error('Staging Pages access is unavailable');jwt=(await request(projectPath+'/upload-token',control,undefined,'GET')).jwt}

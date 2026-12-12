@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {stagingRef,stagingStudioOrigin,stagingPagesOrigin,stagingSnapshot} from '../lib/staging-target.js';
+import {stagingRef,stagingStudioOrigin,stagingPagesOrigin,stagingSnapshot,publisherSnapshot,stagingMode} from '../lib/staging-target.js';
 test('staging publisher accepts only the expected infrastructure branch',()=>{
  for(const branch of ['infra/performance-upgrade','integration/infra-experience'])assert.equal(stagingRef(branch,branch),branch);
  for(const invalid of [undefined,'','main','refs/heads/main','other'])assert.throws(()=>stagingRef(invalid),/authorised/);
@@ -28,4 +28,20 @@ test('publishing snapshot rejects production, missing version and invalid dates'
  assert.notEqual(stagingSnapshot({...scope,version:'18'}),stagingSnapshot(scope));
  assert.notEqual(stagingSnapshot({...scope,day:'2026-12-14'}),stagingSnapshot(scope));
  for(const invalid of [{...scope,database:'kynetra'},{...scope,version:null},{...scope,day:''},null])assert.throws(()=>stagingSnapshot(invalid),/isolated/);
+});
+
+test('staging credentials must identify the dedicated Neon branch and a read-only reader',()=>{
+ const row={project:'bold-snow-15844792',branch:'br-shy-lake-biuj76jy',database:'kynetra_staging',
+  reader:'kynetra_integration_reader',writable:false,readonly:'on',version:'35',day:'2026-12-13'};
+ assert.equal(publisherSnapshot(row),'35:2026-12-13');
+ for(const change of [{project:null},{branch:'different'},{reader:'admin'},{writable:true},{writable:null},
+   {readonly:'off'},{database:'kynetra'},{day:null},{version:undefined}]){
+  assert.throws(()=>publisherSnapshot({...row,...change}));
+ }
+ assert.throws(()=>publisherSnapshot(null));
+});
+test('verification mode stays separate from an explicitly enabled upload',()=>{
+ assert.equal(stagingMode('verify'),'verify');
+ assert.equal(stagingMode('true'),'publish');
+ for(const v of [undefined,false,'false','1','TRUE','',null])assert.throws(()=>stagingMode(v),/disabled/);
 });

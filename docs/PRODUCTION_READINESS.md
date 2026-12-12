@@ -125,3 +125,7 @@ Release held. Current ID sets and recovery passed. A fresh authenticated DNS exp
 ### Authenticated staging update
 
 The fresh 17-record DNS export matches the reference. Pages preview cc9b30ea passed 536 checks on each of two hosts. Cloudflare assigned a separate dashboard alias. The Git branch alias still serves the older build. The staging reader now has the two missing clock-column reads. Production remains on hold.
+
+### Protected publisher checkpoint · 13 December 2026 IST
+
+Pages preview `b275f61a` passed 539 checks each on its immutable hostname and dashboard alias. The Git branch alias still needs deployment. GitHub now permits only the integration branch in the staging environment. Administrator bypass is disabled. The account variable is set and publishing remains off pending credential binding and a read-only rehearsal. All 60 local tests passed. Production stays on hold.
