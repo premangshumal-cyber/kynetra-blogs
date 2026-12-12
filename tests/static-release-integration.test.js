@@ -67,6 +67,15 @@ test('integrated static release: immutable assets, public PDF ranges, search, pr
   assert.ok(routes.exclude.length+routes.include.length<=100);
   assert.ok(routes.exclude.every(path=>path.length<=100));
   for(const path of ['/','/notifications','/api/media','/media/*','/_data/*','/notice/*','/studio'])assert.ok(!routes.exclude.includes(path),path);
+  const {prepareWorkerCandidate,workerFirst}=await import('../scripts/prepare-worker-candidate.mjs');
+  const target=join(tmp,'worker-candidate');
+  assert.equal((await prepareWorkerCandidate(out,target)).canonicalAssetFirst,1);
+  const config=JSON.parse(await readFile(join(target,'wrangler.json'),'utf8'));
+  assert.equal(config.workers_dev,false);assert.equal(config.preview_urls,false);assert.equal(config.assets.not_found_handling,'none');assert.equal(config.assets.binding,'ASSETS');
+  assert.ok(workerFirst('/'));assert.ok(workerFirst('/research-projects/hydrology/'));assert.ok(workerFirst('/api/public-notices'));assert.ok(workerFirst('/_data/context.json'));assert.ok(workerFirst('/studio'));assert.ok(workerFirst('/media/'+id));assert.ok(workerFirst('/notification/'+published.id));assert.ok(!workerFirst(map[published.id]));
+  await assert.rejects(stat(join(target,'assets','_worker.js')),{code:'ENOENT'});
+  await assert.rejects(stat(join(target,'assets','_routes.json')),{code:'ENOENT'});
+  assert.equal(await readFile(join(target,'assets',map[published.id].slice(1),'index.html'),'utf8'),await readFile(join(out,map[published.id].slice(1),'index.html'),'utf8'));
   const types={'.html':'text/html; charset=utf-8','.json':'application/json','.pdf':'application/pdf','.js':'text/javascript','.css':'text/css','.xml':'application/xml'};
   const assets={async fetch(input){
    const req=new Request(input),u=new URL(req.url);
