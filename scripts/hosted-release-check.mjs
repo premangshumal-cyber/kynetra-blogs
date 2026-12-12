@@ -49,6 +49,7 @@ export async function verifyHostedRelease(root,origin,{transport=fetch}={}){
  async function json(path,expected){
   const r=await get(path);
   check(r.status===200,'JSON HTTP '+r.status+' '+path);
+  if(path.startsWith('/api/public-notices?'))check(/\bnoindex\b/i.test(r.headers.get('x-robots-tag')||''),'mobile noindex');
   const value=await r.json();
   check(isDeepStrictEqual(value,expected),'JSON mismatch '+path);
   return r.headers.get('etag');
@@ -82,9 +83,12 @@ export async function verifyHostedRelease(root,origin,{transport=fetch}={}){
   await bytes('/media/'+name,original);
   if(name.endsWith('.pdf')){
    await bytes('/api/media?id='+name,original);
-   const end=Math.min(63,original.length-1),r=await get('/api/media?id='+name,{Range:'bytes=0-'+end,'Accept-Encoding':'identity'});
-   check(r.status===206&&r.headers.get('content-range')==='bytes 0-'+end+'/'+original.length,'PDF range headers');
-   check(Buffer.from(await r.arrayBuffer()).equals(original.subarray(0,end+1)),'PDF range bytes');
+   const end=Math.min(63,original.length-1);
+   for(const path of ['/media/'+name,'/api/media?id='+name]){
+    const r=await get(path,{Range:'bytes=0-'+end,'Accept-Encoding':'identity'});
+    check(r.status===206&&r.headers.get('content-range')==='bytes 0-'+end+'/'+original.length,'PDF range headers');
+    check(Buffer.from(await r.arrayBuffer()).equals(original.subarray(0,end+1)),'PDF range bytes');
+   }
   }
  }
  return {notices:ids.length,media:media.length,requests,revision:receipt.revision};

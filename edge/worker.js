@@ -23,7 +23,7 @@ export default {async fetch(req,env){
  // Staging never submits to a production account. Only explicit private navigation leaves the public site.
  if(path==='/studio'||path.startsWith('/studio/')){
   if(!env.STUDIO_ORIGIN)return new Response('Staging Studio is unavailable.',{status:503,headers:{'Cache-Control':'no-store'}});
-  return Response.redirect(new URL(path,env.STUDIO_ORIGIN),302);
+  return new Response(null,{status:302,headers:{Location:new URL(path,env.STUDIO_ORIGIN).href,'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow, noarchive'}});
  }
  if(path==='/api/management')return publicAction(req,env);
  if(!['GET','HEAD'].includes(req.method))return new Response(null,{status:405,headers:getOnly});

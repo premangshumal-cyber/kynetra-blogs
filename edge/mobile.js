@@ -24,7 +24,7 @@ export async function mobileResponse(req,url,load){
  const body=JSON.stringify(data);
  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body)));
  const etag='"'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')+'"';
- const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'public, max-age=0, must-revalidate','ETag':etag,'X-Content-Type-Options':'nosniff'};
+ const headers={'X-Robots-Tag':'noindex, nofollow','Content-Type':'application/json; charset=utf-8','Cache-Control':'public, max-age=0, must-revalidate','ETag':etag,'X-Content-Type-Options':'nosniff'};
  if(req.headers.get('If-None-Match')?.split(',').some(s=>s.trim().replace(/^W\//,'')===etag||s.trim()==='*'))return new Response(null,{status:304,headers});
  return new Response(req.method==='HEAD'?null:body,{headers});
 }

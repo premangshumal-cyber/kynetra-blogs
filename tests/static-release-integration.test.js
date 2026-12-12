@@ -91,6 +91,11 @@ test('integrated static release: immutable assets, public PDF ranges, search, pr
   const modulePath=join(tmp,'worker.mjs');await writeFile(modulePath,await readFile(join(out,'_worker.js')));
   const worker=(await import(pathToFileURL(modulePath))).default;
   const fetchPage=(path,init)=>worker.fetch(new Request('https://example.test'+path,init),{ASSETS:assets});
+  const studio=await worker.fetch(new Request('https://example.test/studio'),{ASSETS:assets,STUDIO_ORIGIN:'https://studio.example.test'});
+  assert.equal(studio.status,302);
+  assert.equal(studio.headers.get('Location'),'https://studio.example.test/studio');
+  assert.match(studio.headers.get('Cache-Control'),/private, no-store/);
+  assert.match(studio.headers.get('X-Robots-Tag'),/noindex/);
   const home=await fetchPage('/');assert.equal(home.status,200);assert.match(home.headers.get('CDN-Cache-Control'),/max-age=30/);
   const search=await fetchPage('/research-projects/?q=climate%20science');assert.equal(search.status,200);assert.match(await search.text(),/Synthetic atmospheric fellowship/);
   const detail=await fetchPage(map[published.id]);assert.equal(detail.status,200);
