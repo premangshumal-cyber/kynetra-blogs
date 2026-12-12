@@ -25,7 +25,10 @@ async function request(path,token,body,method='POST'){
   const r=await fetch(api+path,{method,redirect:'error',headers:{Authorization:'Bearer '+token,...(json?{'Content-Type':'application/json'}:{})},body:json?JSON.stringify(body):body,signal:AbortSignal.timeout(60000)});
   // Only retry idempotent asset operations. Ambiguous deployment submissions require reconciliation.
   if(n<2&&path.startsWith('/pages/assets/')&&[429,502,503,504].includes(r.status)){await r.body?.cancel();await new Promise(ok=>setTimeout(ok,1000*(2**n)));continue}
-  if(!r.ok)throw Error(path+' returned '+r.status);
+  if(!r.ok){
+   console.log('Pages API rejected '+(path.startsWith('/pages/assets/')?'asset request':path.endsWith('/deployments')?'deployment request':'project request')+' with HTTP '+r.status);
+   throw Error('Pages request failed');
+  }
   const data=await r.json();if(!data.success)throw Error('Provider rejected '+path);
   return data.result;
  }
@@ -75,6 +78,8 @@ else{
  // Retry readback during propagation. Never repeat an ambiguous deployment POST.
  const target=new URL(result.url);
  if(target.protocol!=='https:'||!target.hostname.endsWith('.'+project+'.pages.dev'))throw Error('Unexpected staging deployment URL');
+ if(!/^[0-9a-f-]{36}$/.test(result.id))throw Error('Unexpected deployment identifier');
+ console.log('Pages deployment accepted',result.id);
  let verified=false;
  for(const delay of [0,1000,2000,4000,8000,16000]){
   if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
@@ -89,7 +94,9 @@ else{
   }catch{ /* Retry transient network or incomplete response failures. */ }
  }
  if(!verified)throw Error('Staging immutable or moving alias revision verification failed: '+result.id);
+ console.log('Verified both staging receipts. Checking immutable URL.');
  const immutableAcceptance=await verifyHostedRelease(root,target.origin);
+ console.log('Checking the moving branch alias.');
  const movingAcceptance=await verifyHostedRelease(root,stableOrigin);
  console.log(JSON.stringify({project,id:result.id,url:result.url,stableOrigin,revision:expected.revision,immutableAcceptance,movingAcceptance}));
 }
