@@ -16,11 +16,13 @@ if(!account||!token||!url)throw Error('Missing staging publishing bindings');
 if(!/^[0-9a-f]{32}$/.test(account))throw Error('Invalid staging account binding');
 const base='https://api.cloudflare.com/client/v4/accounts/'+account+'/pages/projects/'+project;
 async function get(path){const r=await fetch(base+path,{redirect:'error',headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Cannot check staging deployment or budget');const data=await r.json();if(!data.success)throw Error('Provider rejected staging audit');return data}
+console.log('Checking the isolated Pages project');
 const info=(await get('')).result;
 const stableOrigin=stagingPagesOrigin(publishRef,info);
 if(publishRef!=='integration/infra-experience'||info.production_branch===publishRef)
  throw Error('Expected an isolated integration preview');
 // Move through deployment history until the start of the UTC month. Allow at most 12 per day on average.
+console.log('Checking the Pages deployment budget');
 const month=new Date();month.setUTCDate(1);month.setUTCHours(0,0,0,0);
 let count=0,complete=false;
 const seen=new Set();
@@ -70,11 +72,15 @@ async function readSnapshot(build=false){
  });
 }
 try{
+ console.log('Validating the staging reader and building the snapshot');
  const stamp=await readSnapshot(true);
+ console.log('Checking the generated seal');
  const expected=await verifyReleaseSeal(out);
+ console.log('Reading the current branch receipt');
  const previous=await fetch(new URL('/_release.json',stableOrigin),{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
  const prior=previous.ok?await previous.json():null;
  if(!previous.ok)await previous.body?.cancel();
+ console.log('Checking for content and deadline changes');
  if(await readSnapshot()!==stamp)throw Error('Staging content or Kolkata date changed during release; regenerate');
  if(mode==='verify'){
   if(!prior)throw Error('Unable to verify existing staging alias');
