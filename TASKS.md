@@ -62,3 +62,7 @@ Fresh 17-object encrypted media capture restored and verified, temporary recover
 ## 13 December 2026 IST · post-correction verification
 
 Local recovery, sealed regeneration, offline invalidation and 58 tests passed. Protected publishing, hosted lifecycle, rollback permissions and live promotion remain open. See the [release review](docs/RELEASE_REVIEW_20261213.md).
+
+### Authenticated staging update
+
+The fresh 17-record DNS export matches the reference. Pages preview cc9b30ea passed 536 checks on each of two hosts. Cloudflare assigned a separate dashboard alias. The Git branch alias still serves the older build. The staging reader now has the two missing clock-column reads. Production remains on hold.

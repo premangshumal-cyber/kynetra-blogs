@@ -20,3 +20,7 @@ PR #22 delivered application commit `f977cd6` to isolated Pages deployment `57a6
 ## 13 December 2026 IST · post-correction verification
 
 Draft PR 22 remains unmerged. Integration code 1d2c9a6 passed all three CI jobs in run 49018496333. Production remains on 4648a0c. See the [release review](docs/RELEASE_REVIEW_20261213.md).
+
+### Authenticated staging update
+
+The fresh 17-record DNS export matches the reference. Pages preview cc9b30ea passed 536 checks on each of two hosts. Cloudflare assigned a separate dashboard alias. The Git branch alias still serves the older build. The staging reader now has the two missing clock-column reads. Production remains on hold.

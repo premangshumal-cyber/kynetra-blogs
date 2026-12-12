@@ -121,3 +121,7 @@ Evidence: https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/4901
 ## 13 December 2026 IST · post-correction verification
 
 Release held. Current ID sets and recovery passed. A fresh authenticated DNS export, protected staging rollout, commercial eligibility and rollback authority remain essential. See the [release review](RELEASE_REVIEW_20261213.md).
+
+### Authenticated staging update
+
+The fresh 17-record DNS export matches the reference. Pages preview cc9b30ea passed 536 checks on each of two hosts. Cloudflare assigned a separate dashboard alias. The Git branch alias still serves the older build. The staging reader now has the two missing clock-column reads. Production remains on hold.
