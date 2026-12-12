@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {stagingRef,stagingStudioOrigin} from '../lib/staging-target.js';
+import {stagingRef,stagingStudioOrigin,stagingPagesOrigin} from '../lib/staging-target.js';
 test('staging publisher accepts only the expected infrastructure branch',()=>{
  for(const branch of ['infra/performance-upgrade','integration/infra-experience'])assert.equal(stagingRef(branch,branch),branch);
  for(const invalid of [undefined,'','main','refs/heads/main','other'])assert.throws(()=>stagingRef(invalid),/authorised/);
@@ -12,4 +12,12 @@ test('staging media origin matches its approved source branch and cannot target 
  assert.equal(stagingStudioOrigin('integration/infra-experience'),'https://kynetra-blogs-git-integration-infra-experience-premangshu.vercel.app');
  assert.equal(stagingStudioOrigin('infra/performance-upgrade'),'https://kynetra-blogs-git-infra-performance-upgrade-premangshu.vercel.app');
  for(const ref of [undefined,'main','https://kynetra.in','https://attacker.example','integration/infra-experience/../main'])assert.throws(()=>stagingStudioOrigin(ref),/authorised/);
+});
+
+test('Pages publication verifies the moving alias of the exact staging branch',()=>{
+ const info={name:'kynetra-infra-staging',subdomain:'kynetra-infra-staging.pages.dev',production_branch:'infra/performance-upgrade',domains:['kynetra-infra-staging.pages.dev']};
+ assert.equal(stagingPagesOrigin('infra/performance-upgrade',info),'https://kynetra-infra-staging.pages.dev');
+ assert.equal(stagingPagesOrigin('integration/infra-experience',info),'https://integration-infra-experience.kynetra-infra-staging.pages.dev');
+ for(const wrong of [{...info,domains:['kynetra.in']},{...info,domains:['unrelated.pages.dev']},{...info,subdomain:'attacker.pages.dev'},{...info,production_branch:null}])assert.throws(()=>stagingPagesOrigin('integration/infra-experience',wrong),/isolated/);
+ assert.throws(()=>stagingPagesOrigin('main',info),/authorised/);
 });

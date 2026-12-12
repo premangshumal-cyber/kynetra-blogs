@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os';
 import {execFileSync} from 'node:child_process';
 import {database} from '../lib/database.js';
 import {createRelease} from './static-release.mjs';
-import {stagingRef,stagingStudioOrigin} from '../lib/staging-target.js';
+import {stagingRef,stagingStudioOrigin,stagingPagesOrigin} from '../lib/staging-target.js';
 const project='kynetra-infra-staging';
 const publishRef=stagingRef(process.env.KYNETRA_PUBLISH_REF,process.env.GITHUB_ACTIONS==='true'?process.env.GITHUB_REF_NAME:undefined);
 const studioOrigin=stagingStudioOrigin(publishRef);
@@ -13,7 +13,7 @@ if(!account||!token||!url)throw Error('Missing staging publishing bindings');
 const base='https://api.cloudflare.com/client/v4/accounts/'+account+'/pages/projects/'+project;
 async function get(path){const r=await fetch(base+path,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Cannot check staging deployment or budget');return (await r.json())}
 const info=(await get('')).result;
-if(info.name!==project||info.domains.some(name=>!name.endsWith('.pages.dev')))throw Error('Staging project must have only pages.dev hostnames');
+const stableOrigin=stagingPagesOrigin(publishRef,info);
 // Move through deployment history until the start of the UTC month. Allow at most 12 per day on average.
 const month=new Date();month.setUTCDate(1);month.setUTCHours(0,0,0,0);
 let count=0;
@@ -29,7 +29,7 @@ const parent=await mkdtemp(join(tmpdir(),'kynetra-stage-')),out=join(parent,'sit
 const db=database(url);
 // Reuse immutable public PDFs. Newly published files come from the isolated Studio.
 async function stagingMedia(id) {
- const existing = new URL('/media/' + id, 'https://' + project + '.pages.dev');
+ const existing = new URL('/media/' + id, stableOrigin);
  let response = await fetch(existing, {redirect: 'error', signal: AbortSignal.timeout(30000)});
  if (response.status === 404) {
   await response.body?.cancel();
@@ -57,6 +57,6 @@ try{
   return createRelease({query},out,{getMedia:stagingMedia});
  });
 }finally{await db.close()}
-const previous=await fetch('https://'+info.subdomain+'/_release.json',{signal:AbortSignal.timeout(15000)});
+const previous=await fetch(new URL('/_release.json',stableOrigin),{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
 if(previous.ok&&(await previous.json()).revision===summary.revision){console.log('Published content is current');process.exit(0)}
 execFileSync(process.execPath,['scripts/pages-upload.mjs',out],{stdio:'inherit',env:{...process.env,KYNETRA_PUBLISH_DATABASE_URL:''}});

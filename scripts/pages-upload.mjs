@@ -2,7 +2,7 @@ import {readFile,readdir,writeFile} from 'node:fs/promises';
 import {resolve,relative,extname,join} from 'node:path';
 import {blake3} from '@noble/hashes/blake3.js';
 import {createHash} from 'node:crypto';
-import {stagingRef} from '../lib/staging-target.js';
+import {stagingRef,stagingPagesOrigin} from '../lib/staging-target.js';
 import {verifyReleaseSeal} from './release-seal.mjs';
 const [dir,receipt]=process.argv.slice(2);
 if(!dir)throw Error('Specify a verified static release directory');
@@ -30,10 +30,11 @@ async function request(path,token,body,method='POST'){
  }
 }
 // Direct deployment must also verify the isolated project, even outside the publisher.
+let stableOrigin;
 if(!receipt){
  if(!account||!control)throw Error('Staging deployment control access is unavailable');
  const info=await request(projectPath,control,undefined,'GET');
- if(info.name!==project||!Array.isArray(info.domains)||info.domains.some(d=>!d.endsWith('.pages.dev')))throw Error('Refuse deployment outside the isolated pages.dev staging project');
+ stableOrigin=stagingPagesOrigin(branch,info);
 }
 let jwt=process.env.CLOUDFLARE_PAGES_UPLOAD_JWT;
 if(!jwt){if(!account||!control)throw Error('Staging Pages access is unavailable');jwt=(await request(projectPath+'/upload-token',control,undefined,'GET')).jwt}
@@ -76,12 +77,15 @@ else{
  for(const delay of [0,1000,2000,4000,8000,16000]){
   if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
   try{
-   const res=await fetch(new URL('/_release.json',target),{redirect:'error',signal:AbortSignal.timeout(10000)});
-   if(!res.ok){await res.body?.cancel();continue}
-   const live=await res.json();
-   if(live.revision===expected.revision&&live.audience==='staging'){verified=true;break}
+   const results=await Promise.all([target,stableOrigin].map(async origin=>{
+    const res=await fetch(new URL('/_release.json',origin),{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
+    if(!res.ok){await res.body?.cancel();return false}
+    const live=await res.json();
+    return ['revision','audience','sealVersion','notices','media','files','publicIdSha256'].every(k=>live[k]===expected[k]);
+   }));
+   if(results.every(Boolean)){verified=true;break}
   }catch{ /* Retry transient network or incomplete response failures. */ }
  }
- if(!verified)throw Error('Staging revision verification failed: '+result.id);
- console.log(JSON.stringify({project,id:result.id,url:result.url,revision:expected.revision}));
+ if(!verified)throw Error('Staging immutable or moving alias revision verification failed: '+result.id);
+ console.log(JSON.stringify({project,id:result.id,url:result.url,stableOrigin,revision:expected.revision}));
 }
