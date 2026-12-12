@@ -2,6 +2,10 @@
 
 Active development covers Kynetra Academic & Careers, browser-based Kynetra Studio and Kynetra Core. Earlier release records below describe their original scope.
 
+## Infrastructure development branch · 11 December 2026
+
+Added a publish-time static generator, named public route coverage, category search shards, a Cloudflare Pages staging Worker, verified local PDF assets, mobile API projections, deterministic restore checks, a bounded staging uploader and repeatable acceptance tools. Production migration is awaiting the gates in TASKS.md.
+
 ## 0.3 publishing workspace
 
 - Verified recovery copy of the original private content. Added backup integrity tools, an opt-in PostgreSQL store and a transactional migration rehearsal.
@@ -16,3 +20,13 @@ Active development covers Kynetra Academic & Careers, browser-based Kynetra Stud
 c86d7e9 added imported-title handling, heading styles, save validation and unsaved export. The older published content and its private legacy key are retained for recovery.
 
 The release also preserves combined row/column spans during Word import. Large legacy saves now use the strong storage validator. PostgreSQL retains article, campaign and theme documents as JSON objects across real client connections. Production migration verifies an immutable backup and uses a conditional write to protect concurrent editorial changes.
+
+## Final staging verification · 11 December 2026
+
+Verified independent database, private Blob and configuration restores. Added isolated public form handling, protected Studio routing, validated single-range PDF streaming and immutable public scripts/styles. Batching reduced public generation from 154 SQL queries to 49. The release now also preserves the nationwide jobs facet and validates internal links before publication. The final candidate passed 50 automated tests and 92 public screenshot comparisons. The Studio comparison passed 12 pairs. TASKS.md records open production gates.
+
+## 12 December 2026 — production readiness audit
+
+Added read-only parent/authoritative DNS and HTTPS audit scripts/workflow; verified mixed delegation, Vercel wildcard and mail inconsistency; fixed staging publisher branch/ref metadata and added fail-closed staging target checks. These changes are on the integration candidate, not production.
+
+[DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)
