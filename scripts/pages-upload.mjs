@@ -3,11 +3,12 @@ import {resolve,relative,extname,join} from 'node:path';
 import {blake3} from '@noble/hashes/blake3.js';
 import {createHash} from 'node:crypto';
 import {stagingRef} from '../lib/staging-target.js';
+import {verifyReleaseSeal} from './release-seal.mjs';
 const [dir,receipt]=process.argv.slice(2);
 if(!dir)throw Error('Specify a verified static release directory');
 const root=resolve(dir),api='https://api.cloudflare.com/client/v4';
 const project='kynetra-infra-staging';
-const expected=JSON.parse(await readFile(join(root,'_release.json'),'utf8'));
+const expected=await verifyReleaseSeal(root);
 const globalHeaders=(await readFile(join(root,'_headers'),'utf8')).split('\n/')[0];
 if(expected.audience!=='staging'||!globalHeaders.startsWith('/*\n')||
  !/^  X-Robots-Tag: noindex, nofollow$/m.test(globalHeaders)){

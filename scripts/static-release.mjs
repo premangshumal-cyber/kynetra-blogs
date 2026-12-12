@@ -2,6 +2,7 @@ import {mkdir,readFile,writeFile,readdir,rename,mkdtemp} from 'node:fs/promises'
 import {join,dirname,resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import {verifyRelease} from './release-integrity.mjs';
+import {releaseRevision,verifyReleaseSeal} from './release-seal.mjs';
 import {build,transform} from 'esbuild';
 import {collectLocalLinks,verifyLocalLinks} from './static-links.mjs';
 import {versionedHtml} from '../lib/versioned-assets.js';
@@ -155,8 +156,9 @@ export async function createRelease(db,out,{getMedia,includeEmptyFacets=true,aud
  await put('_worker.js',worker.outputFiles[0].contents);
  verifyLocalLinks(linkedFiles,files);
  const verified=await verifyRelease(root,publishedDetails);
- const revision=hash(JSON.stringify(files));
- await put('_release.json',JSON.stringify({revision,audience,notices:rows.length,media:media.size,files:Object.keys(files).length+1}));
+ const revision=releaseRevision(files);
+ await put('_release.json',JSON.stringify({sealVersion:1,revision,audience,notices:rows.length,media:media.size,files:Object.keys(files).length+1,publicIdSha256:verified.publicIdSha256}));
+ await verifyReleaseSeal(root);
  // A new directory is required. No operation overlays or prunes a previous good release.
  await rename(root,out);
  return {revision,files:Object.keys(files).length,notices:rows.length,media:media.size,uniqueQueries:queries.size,verified};
