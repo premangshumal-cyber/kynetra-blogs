@@ -38,3 +38,9 @@ For the final release, minify six public script/style assets into content-hashed
 Use the integrated branch, not the stale infrastructure-only branch. Keep production and all existing DNS records unchanged until the authoritative zones and mail destination are reconciled. Do not treat expanded wildcard scans as explicit records. The two-hour staging schedule is withheld; the integrated publisher now requires an explicit opt-in, matching ref and isolated Pages project.
 
 [DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)
+
+## Reconciled release, 12 December 2026 IST
+
+Production is the content authority. The release check compares entire ID sets and archived/open memberships independently, plus full editorial metadata and taxonomy. Future staging acceptance fixtures must be outside the production allowlist.
+
+[Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)

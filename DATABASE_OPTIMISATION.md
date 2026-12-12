@@ -15,3 +15,9 @@ The final public build loaded all visible notice details in one query and reused
 Read-only Neon checks returned PostgreSQL 17.12, 22 tables, 36 indexes in both production and staging, and 40 production constraints. Both contain 106 published IDs, none missing/extra. Publication timestamps differ for 103 records and eligibility_review metadata differs for 11; titles, descriptions, official URLs, PDF IDs and terms matched. Production has 4 verified-document rows vs 3 staging; both have one published notice referring to an unverified local PDF ID. Reconcile before a fresh release; no production SQL writes or schema changes.
 
 [DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)
+
+## Reconciled release, 12 December 2026 IST
+
+The production-owned public dataset matched isolated Neon on 130 IDs, 749 taxonomy links, 299 linked terms and document references. The offline build executed 57 distinct queries. No production schema or data migration was applied.
+
+[Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)

@@ -29,3 +29,9 @@ The recovery rehearsal corrected a title, archived the notice, rebuilt, withdrew
 Updated rollback reference: main 4648a0c, production dpl_GpNRW6NxBRNyNbN1kugQzvD4eRMt, kynetra-blogs-foo6vqw45-premangshu.vercel.app. Two registry servers returned eight delegated NS (four BigRock, two Vercel, two Cloudflare). BigRock apex A 216.198.79.1, WWW CNAME b7f9c099daeb55aa.vercel-dns-017.com., Google MX smtp.google.com priority 1; Vercel zone lists Zoho MX priority 10 and system wildcard ALIAS. Cloudflare NS refuse. Preserve both source zones; obtain exact exports, intended mail provider, Cloudflare assigned nameservers and DNSSEC state; do not append nameservers. After reconciled DNS-only activation, verify email, HTTPS, then scoped proxy/cache rules. Production deployment is not approved by the remaining technical gates. The new staging-only workflow is explicitly gated and uses the reviewed integration ref and correct upload metadata; no default-branch schedule is enabled.
 
 [DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)
+
+## Reconciled release, 12 December 2026 IST
+
+Use the reconciled-release application cutover and rollback procedure in the current readiness report. The staging release contains noindex. The live Vercel rollback deployment is `dpl_GpNRW6NxBRNyNbN1kugQzvD4eRMt`. The loopback reversal recovered the previous release revision.
+
+[Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)

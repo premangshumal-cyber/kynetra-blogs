@@ -19,3 +19,9 @@ The final native PostgreSQL test suite passed all 50 tests. Two independent Chro
 Public audit contains no secret values and redacts TXT content and SOA contact values in current script. Parent delegation includes two Cloudflare servers that refuse queries, and BigRock/Vercel serve different zones. Do not change delegation until reconciled. Current Vercel preview uses a sensitive, branch-scoped read-only staging database binding; existing Studio write credentials are not copied. Protected environment and explicit publisher opt-in required; no production secrets retrieved or modified. Branch protection administration unavailable.
 
 [DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)
+
+## Reconciled release, 12 December 2026 IST
+
+The final hosted crawl verified staging noindex, private-route rejection and protected Studio routing. Temporary named-editor sessions and the rehearsal-specific Vercel share were revoked. Exact inspection of the production apex alias and its deployment returned no sharing entries. Prior immutable releases remain a withdrawal acceptance gate.
+
+[Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)

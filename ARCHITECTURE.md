@@ -41,3 +41,9 @@ Studio uses the protected Vercel branch preview and its own staging database. Sa
 Production still uses Vercel SSR and the existing Neon database. The integrated static candidate preserves current experience assets. Ordinary HTML still invokes the Pages Worker via `/*`; query-bearing existing URLs and private-route guards prevent a blanket path exclusion. A production static-first routing design and hosted acceptance are mandatory before cutover.
 
 [DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)
+
+## Reconciled release, 12 December 2026 IST
+
+The current release serves 54 exact notice paths and known static assets directly. Filtered listings, canonical redirects, mobile APIs and range-compatible PDFs retain their handlers. The remaining path-only routing limitation is material to the daily Functions budget.
+
+[Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)

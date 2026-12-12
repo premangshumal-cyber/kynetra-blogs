@@ -38,3 +38,9 @@ The nationwide facet fix added one HTML file. All previously measured HTML, JSON
 Fresh production runner probes measured elapsed time until response headers, not field TTFB: homepage 478 ms, NTA search 424 ms, research projects 454 ms, PDF 1413 ms. These are single observations from an unspecified runner location, not a paired post-migration benchmark. No verified LCP/CLS/INP or 99% hit rate for the integrated hosted release. The prior 98 mobile / 85 desktop Lighthouse results apply only to the earlier candidate.
 
 [DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)
+
+## Reconciled release, 12 December 2026 IST
+
+Loopback Lighthouse scored 99 mobile and 100 desktop. Hosted homepage fresh-connection and repeated header timings were 2,251, 73 and 32 ms. CDN hit ratio remains unmeasured. Full measurements and scope are in the release receipt.
+
+[Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)

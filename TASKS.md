@@ -43,3 +43,9 @@ The final hosted crawl returned HTTP 200 for all 106 notification URLs and for t
 Current audit: production READY on 4648a0c; PR #22 integration candidate, latest operational code 15a3f0d. Prior integrated run 48850788102: 51/51 tests, browsers, static release and withdrawal fixture. Fresh DNS audit run 48852948329: eight mixed authoritative nameservers, Cloudflare REFUSED, Google vs Zoho MX conflict, Vercel wildcard confirmed. Production All India route 404 (preview 200), PDF Range returned 200 instead of 206; other sampled live routes OK. Staging/production content delta identified. Staging publisher now fails closed without explicit opt-in. Cloudflare/registrar admin access, full DNS exports, intended email service, fresh recovery point, hosted integrated Cloudflare acceptance, production cache/performance, provider quotas and production deployment remain open. See docs/PRODUCTION_READINESS.md.
 
 [DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)
+
+## Reconciled release, 12 December 2026 IST
+
+Reconciled the 24 missing notices into isolated staging. All 130 public IDs, 115 open and 15 archived, matched production and the hosted API. Latest CI passed 53/53. The hosted Studio lifecycle and fresh recovery drills passed. Production promotion remains on hold for the unattended publisher, withdrawal on old releases, routing quota, visual exceptions, production SEO and commercial-use checks.
+
+[Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)

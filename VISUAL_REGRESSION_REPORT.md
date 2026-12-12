@@ -17,3 +17,9 @@ The nationwide route fix added one HTML document and modified the Worker and rel
 Historical 92 public + 12 Studio screenshot pairs were re-read from repository evidence. Integrated CI browser checks passed on the prior code candidate; full current-main vs integrated Cloudflare-hosted screenshot comparison remains open. No visual redesign was introduced by the audit or staging guards.
 
 [DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)
+
+## Reconciled release, 12 December 2026 IST
+
+The reconciled same-data run matched 89 of 92 PNG pairs exactly. Three differed on notifications, PhD listings and search. The six live production samples matched. Full pixel parity remains open.
+
+[Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)

@@ -9,3 +9,9 @@ Previous tests apply to original branches only. Before production merge rerun cl
 Prior integrated commit 3e7ba5e passed 51/51 and hosted read-only Vercel preview. Later commits add the DNS/HTTP audit and staging publication safety checks. The original infrastructure branch remains intact. Production is still 4648a0c. Production release is blocked by mixed delegation, unresolved MX selection, unavailable Cloudflare/registrar access, stale staging content, fresh backup and actual integrated Pages acceptance, routing quotas and unverified hosted writes. See docs/PRODUCTION_READINESS.md.
 
 [DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)
+
+## Reconciled release, 12 December 2026 IST
+
+PR #22 delivered application commit `f977cd6` to isolated Pages deployment `57a6551e-e4ff-410e-b24f-29e0a557656f`. Native PostgreSQL CI and all browser jobs passed. The Pages preview contains 130 reconciled notices. Production still runs main `4648a0c`.
+
+[Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)

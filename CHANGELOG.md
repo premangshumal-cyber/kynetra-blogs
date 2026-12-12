@@ -30,3 +30,9 @@ Verified independent database, private Blob and configuration restores. Added is
 Added read-only parent/authoritative DNS and HTTPS audit scripts/workflow; verified mixed delegation, Vercel wildcard and mail inconsistency; fixed staging publisher branch/ref metadata and added fail-closed staging target checks. These changes are on the integration candidate, not production.
 
 [DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)
+
+## Reconciled release, 12 December 2026 IST
+
+Deployed the reconciled 130-notice preview, including external institutional PDF preservation and deterministic subject ordering. The protected Vercel editorial preview now revalidates on each read after Studio changes.
+
+[Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)

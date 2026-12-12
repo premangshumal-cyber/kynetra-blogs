@@ -19,3 +19,9 @@ The final candidate contains 774 files. Its measured 100-client local spike serv
 Current generator routes ordinary HTML through Pages Functions. Free allowance is 100,000 Worker/Function requests/day combined; the 50 million/7-day notification is not a free-tier control. The prior local 100-client spike is not evidence of one million simultaneous users. Direct static asset delivery, preserving search and legacy URL semantics, remains a production gate.
 
 [DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)
+
+## Reconciled release, 12 December 2026 IST
+
+Known assets and 54 canonical notice paths bypass Functions in this release. No-JavaScript compatibility retains dynamic routing on listing URLs. Neither the remaining dynamic share nor account traffic supports a production capacity guarantee.
+
+[Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)

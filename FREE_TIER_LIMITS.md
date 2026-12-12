@@ -22,3 +22,9 @@ Cloudflare confirmed that the owner saved an email alert for more than 50,000,00
 No paid product or capacity increase was requested. Cloudflare API and billing are unavailable in this session; actual invoice and current pending-zone record count cannot be independently retrieved. Vercel's wildcard explains the scanned expansion, but deletion requires full zone exports. The Workers Free daily limit is 100,000, not the historical seven-day alert threshold. Vercel Hobby commercial eligibility remains unresolved.
 
 [DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)
+
+## Reconciled release, 12 December 2026 IST
+
+Nine deployments were counted on the isolated Pages project for December. The 842-file release remains within the free plan file limit. The 100,000 daily dynamic request budget is shared across Workers and Pages Functions. Billing records and commercial eligibility still require confirmation.
+
+[Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)

@@ -23,3 +23,9 @@ A second restore used a new native PostgreSQL 17.12 instance bound to loopback. 
 Historical encrypted recovery packet digest and restore evidence were re-read, not re-executed. The actual private archive and recovery identity are not available in this session. Fresh encrypted backup, full DNS exports and independent validation are still required; preserve the recovery clone and original deployment. Do not use mixed delegation as the desired rollback configuration; capture exact prior state and a reconciled known-good provider configuration separately.
 
 [DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)
+
+## Reconciled release, 12 December 2026 IST
+
+Restored an encrypted production logical backup of 1,236 rows in 22 tables and 17 private objects totalling 27,112,893 bytes. Rechecked live production table digests after the rehearsal. Ciphertext SHA-256 and restore scope are recorded in the linked evidence.
+
+[Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)

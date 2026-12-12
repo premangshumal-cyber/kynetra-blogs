@@ -7,3 +7,9 @@ Public routes rewrite to api/reader, which obtains activeDatabase before renderi
 Sequential scans (cumulative, reset time unknown): terms 108851, links 31683, opportunities 26938, campaigns 9336. These are not latency measurements.
 
 Release gates: capture actual desktop/mobile light/dark screenshots; verify independent secure backup and restoration; measure baseline latency, Lighthouse and query plans; verify provider commercial terms and quotas. No production changes, paid services, DNS changes or load tests authorized by this baseline. No capacity or speedup claims established.
+
+## Reconciled release, 12 December 2026 IST
+
+The 130-notice generation used 57 distinct SQL queries. In a bounded 100-client loopback test, 300 requests completed with no HTTP errors and 304.97 ms p95. Production received only normal read-only verification requests.
+
+[Release verification and outstanding gates](PRODUCTION_READINESS.md)

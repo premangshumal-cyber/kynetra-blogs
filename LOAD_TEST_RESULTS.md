@@ -31,3 +31,9 @@ All 925 final candidate requests returned successfully. The three reported runs 
 No new production stress traffic was generated. The audit made a bounded set of public DNS and HTTP requests. Existing local 925-request run and 100-client spike remain historical evidence; no new sustained or geographical load result is claimed.
 
 [DNS audit evidence](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/48852948329) · [Integration PR #22](https://github.com/premangshumal-cyber/kynetra-blogs/pull/22)
+
+## Reconciled release, 12 December 2026 IST
+
+The local 100-client exercise served 300 requests with zero failures, p50 123.49 ms, p95 304.97 ms and p99 393.04 ms. The release receipt also contains the 1-, 4- and 10-client results.
+
+[Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)

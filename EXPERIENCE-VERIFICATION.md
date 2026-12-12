@@ -23,3 +23,9 @@
 - Test with a screen reader and check no sticky controls obscure content.
 - Confirm no changes to database, routes, security headers or SEO markup generated on the server.
 - Merge only after preview and regression checks pass.
+
+## Reconciled release, 12 December 2026 IST
+
+CI exercised Chromium, Firefox and Windows Edge. The hosted release matched 671 expected files and passed 152 separate checks. The six live screenshot pairs matched. Exact visual parity across every route remains open.
+
+[Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)

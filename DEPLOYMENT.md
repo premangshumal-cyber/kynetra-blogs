@@ -35,3 +35,9 @@ The production-only sensitive variable `KYNETRA_CANDIDATE_DATABASE_URL` identifi
 After checking the first marker-aware production deployment, set the production variable `KYNETRA_ACTIVATE_COMMIT` to its exact 40-character main commit SHA and redeploy that commit. The build runs the activation and checks the live domain using the existing owner credential. Future commits ignore this one-commit activation request. The final conditional write attaches the verified source checksum to the old private object. An intervening save invalidates that write. If the database differs from the latest source, activation stops and the original store continues serving edits. Investigate the newer content and prepare a fresh candidate before retrying.
 
 Marker-aware deployments verify the corresponding database identity before serving PostgreSQL. Old in-flight Studio saves encounter a version conflict and can be retried. Use a marker-aware deployment for rollback after activation. Reverting to a pre-migration binary or removing the marker after new edits requires reconciling those edits first. The private recovery object contains the original source bytes.
+
+## Reconciled release, 12 December 2026 IST
+
+The 130-notice candidate is hosted in isolated Cloudflare Pages. Production still serves Vercel main. The readiness report contains the release prerequisites, rollback target and checks.
+
+[Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)
