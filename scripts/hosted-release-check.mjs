@@ -1,0 +1,84 @@
+// Read-only acceptance of a sealed isolated release. Never authenticates or writes.
+// The injected transport is for deterministic tests; production uses HTTPS fetch.
+import {readFile,readdir} from 'node:fs/promises';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import {isDeepStrictEqual} from 'node:util';
+import {verifyReleaseSeal} from './release-seal.mjs';
+
+const project='kynetra-infra-staging.pages.dev';
+const sha=b=>createHash('sha256').update(b).digest('hex');
+const check=(ok,what)=>{if(!ok)throw Error('Hosted staging acceptance failed: '+what)};
+export async function verifyHostedRelease(root,origin,{transport=fetch}={}){
+ const target=new URL(origin);
+ check(target.protocol==='https:'&&!target.port&&!target.username&&!target.password&&target.pathname==='/'&&!target.search&&!target.hash&&
+  (target.hostname===project||target.hostname.endsWith('.'+project)), 'unexpected staging host');
+ const receipt=await verifyReleaseSeal(root);
+ check(receipt.audience==='staging','staging audience');
+ const map=JSON.parse(await readFile(join(root,'_data/notices.json'),'utf8'));
+ const ids=Object.keys(map).sort();
+ check(ids.length<=1000,'notice audit budget');
+ let requests=0;
+ async function get(path,headers={}){
+  check(path.startsWith('/')&&!path.startsWith('//'),'unsafe path');
+  requests++;
+  check(requests<=3400,'request audit budget');
+  return transport(new URL(path,target),{method:'GET',headers,redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(20000)});
+ }
+ async function bytes(path,expected,{html=false}={}){
+  const r=await get(path);
+  check(r.status===200,'asset HTTP '+r.status+' '+path);
+  if(html)check(r.headers.get('content-type')?.includes('text/html'),'HTML content type');
+  const reader=r.body?.getReader();
+  check(reader,'missing body');
+  const digest=createHash('sha256');let len=0;
+  try{
+   for(;;){
+    const {done,value}=await reader.read();
+    if(done)break;
+    len+=value.length;
+    check(len<=expected.length,'oversized asset '+path);
+    digest.update(value);
+   }
+  }finally{await reader.cancel().catch(()=>{});}
+  check(len===expected.length&&digest.digest('hex')===sha(expected),'asset bytes '+path);
+ }
+ async function json(path,expected){
+  const r=await get(path);
+  check(r.status===200,'JSON HTTP '+r.status+' '+path);
+  const value=await r.json();
+  check(isDeepStrictEqual(value,expected),'JSON mismatch '+path);
+  return r.headers.get('etag');
+ }
+ await json('/_release.json',receipt);
+ await bytes('/',await readFile(join(root,'index.html')),{html:true});
+ await bytes('/sitemap.xml',await readFile(join(root,'sitemap.xml')));
+ for(const id of ids){
+  const path=map[id];
+  check(/^[a-f0-9-]{36}$/.test(id)&&path.startsWith('/notice/')&&path.endsWith('/'),'canonical path');
+  await bytes(path,await readFile(join(root,path.slice(1),'index.html')),{html:true});
+  const api='/api/public-notices?id='+id;
+  const item=JSON.parse(await readFile(join(root,'_data/item-'+id+'.json'),'utf8'));
+  const etag=await json(api,{version:1,item});
+  check(!!etag,'missing detail ETag');
+  const alias=await get('/notification/'+id+'/');
+  check(alias.status===308&&new URL(alias.headers.get('location')||'/',target).href===new URL(path,target).href,'legacy redirect');
+  await alias.body?.cancel();
+ }
+ for(const path of ['/_data/context.json','/draft/','/preview/','/api/public-notices?id=00000000-0000-0000-0000-000000000000']){
+  const r=await get(path);check(r.status===404,'private route '+path);await r.body?.cancel();
+ }
+ let media=[];
+ try{media=await readdir(join(root,'media'))}catch(e){if(e.code!=='ENOENT')throw e}
+ check(media.length<=100,'media audit budget');
+ for(const name of media){
+  const original=await readFile(join(root,'media',name));
+  await bytes('/media/'+name,original);
+  if(name.endsWith('.pdf')){
+   const end=Math.min(63,original.length-1),r=await get('/api/media?id='+name,{Range:'bytes=0-'+end,'Accept-Encoding':'identity'});
+   check(r.status===206&&r.headers.get('content-range')==='bytes 0-'+end+'/'+original.length,'PDF range headers');
+   check(Buffer.from(await r.arrayBuffer()).equals(original.subarray(0,end+1)),'PDF range bytes');
+  }
+ }
+ return {notices:ids.length,media:media.length,requests,revision:receipt.revision};
+}

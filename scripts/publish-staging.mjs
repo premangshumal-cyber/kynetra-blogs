@@ -5,6 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {database} from '../lib/database.js';
 import {createRelease} from './static-release.mjs';
 import {verifyReleaseSeal} from './release-seal.mjs';
+import {verifyHostedRelease} from './hosted-release-check.mjs';
 import {stagingRef,stagingStudioOrigin,stagingPagesOrigin,stagingSnapshot} from '../lib/staging-target.js';
 const project='kynetra-infra-staging';
 const publishRef=stagingRef(process.env.KYNETRA_PUBLISH_REF,process.env.GITHUB_ACTIONS==='true'?process.env.GITHUB_REF_NAME:undefined);
@@ -69,7 +70,10 @@ try{
  const prior=previous.ok?await previous.json():null;
  if(!previous.ok)await previous.body?.cancel();
  if(stagingSnapshot((await db.query(scopeSql)).rows[0])!==stamp)throw Error('Staging content or Kolkata date changed during release; regenerate');
- if(prior&&['revision','audience','sealVersion','notices','media','files','publicIdSha256'].every(k=>prior[k]===expected[k]))console.log('Published content is current');
+ if(prior&&['revision','audience','sealVersion','notices','media','files','publicIdSha256'].every(k=>prior[k]===expected[k])){
+  const acceptance=await verifyHostedRelease(out,stableOrigin);
+  console.log('Published content is current',JSON.stringify(acceptance));
+ }
  else execFileSync(process.execPath,['scripts/pages-upload.mjs',out],{stdio:'inherit',env:{...process.env,KYNETRA_PUBLISH_DATABASE_URL:''}});
 }finally{
  await db.close();

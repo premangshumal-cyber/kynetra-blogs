@@ -100,6 +100,13 @@ test('integrated static release: immutable assets, public PDF ranges, search, pr
   const mobile=await fetchPage('/api/public-notices?id='+published.id);assert.equal(mobile.status,200);assert.ok(mobile.headers.get('ETag'));
   assert.equal((await fetchPage('/api/public-notices?id='+published.id,{headers:{'If-None-Match':mobile.headers.get('ETag')}})).status,304);
   assert.equal((await fetchPage('/api/public-notices?id='+draft.id)).status,404);
+  const {verifyHostedRelease}=await import('../scripts/hosted-release-check.mjs');
+  const transport=(url,init)=>worker.fetch(new Request(url,init),{ASSETS:assets});
+  const host='https://integration-infra-experience.kynetra-infra-staging.pages.dev';
+  const hosted=await verifyHostedRelease(out,host,{transport});
+  assert.equal(hosted.notices,1);assert.equal(hosted.media,1);assert.equal(hosted.revision,summary.revision);
+  await assert.rejects(verifyHostedRelease(out,'https://kynetra.in',{transport}),/unexpected staging host/);
+  await assert.rejects(verifyHostedRelease(out,host,{transport:(url,init)=>url.pathname===map[published.id]?new Response('changed',{headers:{'content-type':'text/html'}}):transport(url,init)}),/asset bytes/);
   await s.db.transaction(q=>saveNotice(q,{...fixture,id:published.id,revision:published.revision,state:'draft'},admin));
   const next=join(tmp,'withdrawn');const result=await createRelease(s.db,next,{getMedia});
   assert.equal(result.notices,0);assert.equal(result.media,0);

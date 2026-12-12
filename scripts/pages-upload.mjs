@@ -4,6 +4,7 @@ import {blake3} from '@noble/hashes/blake3.js';
 import {createHash} from 'node:crypto';
 import {stagingRef,stagingPagesOrigin} from '../lib/staging-target.js';
 import {verifyReleaseSeal} from './release-seal.mjs';
+import {verifyHostedRelease} from './hosted-release-check.mjs';
 const [dir,receipt]=process.argv.slice(2);
 if(!dir)throw Error('Specify a verified static release directory');
 const root=resolve(dir),api='https://api.cloudflare.com/client/v4';
@@ -87,5 +88,7 @@ else{
   }catch{ /* Retry transient network or incomplete response failures. */ }
  }
  if(!verified)throw Error('Staging immutable or moving alias revision verification failed: '+result.id);
- console.log(JSON.stringify({project,id:result.id,url:result.url,stableOrigin,revision:expected.revision}));
+ const immutableAcceptance=await verifyHostedRelease(root,target.origin);
+ const movingAcceptance=await verifyHostedRelease(root,stableOrigin);
+ console.log(JSON.stringify({project,id:result.id,url:result.url,stableOrigin,revision:expected.revision,immutableAcceptance,movingAcceptance}));
 }
