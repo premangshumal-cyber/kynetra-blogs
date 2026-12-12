@@ -36,6 +36,12 @@ test('integrated static release: immutable assets, public PDF ranges, search, pr
   assert.ok(html.includes(manifest.find(p=>p.endsWith('/experience.css'))));
   const map=JSON.parse(await readFile(join(out,'_data/notices.json'),'utf8'));
   assert.ok(map[published.id]);assert.equal(map[draft.id],undefined);
+  const routes=JSON.parse(await readFile(join(out,'_routes.json'),'utf8'));
+  assert.deepEqual(routes.include,['/*']);
+  for(const path of [map[published.id],'/about','/about/','/style.css','/studio-sw.js'])assert.ok(routes.exclude.includes(path),path);
+  assert.ok(routes.exclude.length+routes.include.length<=100);
+  assert.ok(routes.exclude.every(path=>path.length<=100));
+  for(const path of ['/','/notifications','/api/media','/media/*','/_data/*','/notice/*','/studio'])assert.ok(!routes.exclude.includes(path),path);
   const types={'.html':'text/html; charset=utf-8','.json':'application/json','.pdf':'application/pdf','.js':'text/javascript','.css':'text/css','.xml':'application/xml'};
   const assets={async fetch(input){
    const req=new Request(input),u=new URL(req.url);

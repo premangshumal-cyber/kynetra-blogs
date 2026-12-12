@@ -117,8 +117,29 @@ export async function createRelease(db,out,{getMedia,includeEmptyFacets=true}={}
   await put('media/'+id,data);
   mediaSizes[id]=data.byteLength;
  }
- // Static assets bypass the Worker. Query-bearing listing paths are routed through it for no-JavaScript search.
- await put('_routes.json',JSON.stringify({version:1,include:['/*'],exclude:['/immutable/*','/assets/*','/fonts/*','/*.js','/*.png','/*.ico','/*.svg','/*.woff2','/feed.xml','/sitemap.xml']}));
+ // Pages matches paths without looking at query parameters. Keep every searchable
+ // listing on the renderer, including the home page and all subject pages.
+ const direct = new Set(['/immutable/*', '/assets/*', '/fonts/*', '/institutions/*']);
+ for (const name of assetNames) {
+  if (!name.includes('/')) direct.add('/' + name);
+ }
+ for (const name of ['studio-sw.js', 'feed.xml', 'sitemap.xml', '_release.json']) direct.add('/' + name);
+ for (const path of routes) {
+  if (isPortal(path.replace(/\/+$/, '') || '/') || path.startsWith('/institutions/')) continue;
+  const clean = path.replace(/\/+$/, '');
+  if (!clean || !Object.hasOwn(files, clean.slice(1) + '/index.html')) continue;
+  direct.add(clean);
+  direct.add(clean + '/');
+ }
+ // Keep aliases and unknown slugs on the UUID redirect handler. Exact public
+ // detail URLs can use the remaining space in the Pages routing manifest.
+ const exclusions = [...direct].filter(path => path.length <= 100);
+ if (exclusions.length > 99) throw Error('Public asset routes exceed the Pages rule budget');
+ for (const path of Object.values(redirects).sort()) {
+  if (exclusions.length === 99) break;
+  if (path.length <= 100) exclusions.push(path);
+ }
+ await put('_routes.json', JSON.stringify({version: 1, include: ['/*'], exclude: exclusions}));
  const config=JSON.parse(await readFile('vercel.json','utf8'));
  const headers=config.headers[0].headers.map(h=>'  '+h.key+': '+h.value).join('\n');
  await put('_headers','/*\n'+headers+'\n  X-Robots-Tag: noindex, nofollow\n/immutable/*\n  Cache-Control: public, max-age=31536000, immutable\n');
