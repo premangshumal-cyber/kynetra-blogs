@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {stagingRef,stagingStudioOrigin,stagingPagesOrigin} from '../lib/staging-target.js';
+import {stagingRef,stagingStudioOrigin,stagingPagesOrigin,stagingSnapshot} from '../lib/staging-target.js';
 test('staging publisher accepts only the expected infrastructure branch',()=>{
  for(const branch of ['infra/performance-upgrade','integration/infra-experience'])assert.equal(stagingRef(branch,branch),branch);
  for(const invalid of [undefined,'','main','refs/heads/main','other'])assert.throws(()=>stagingRef(invalid),/authorised/);
@@ -20,4 +20,12 @@ test('Pages publication verifies the moving alias of the exact staging branch',(
  assert.equal(stagingPagesOrigin('integration/infra-experience',info),'https://integration-infra-experience.kynetra-infra-staging.pages.dev');
  for(const wrong of [{...info,domains:['kynetra.in']},{...info,domains:['unrelated.pages.dev']},{...info,subdomain:'attacker.pages.dev'},{...info,production_branch:null}])assert.throws(()=>stagingPagesOrigin('integration/infra-experience',wrong),/isolated/);
  assert.throws(()=>stagingPagesOrigin('main',info),/authorised/);
+});
+
+test('publishing snapshot rejects production, missing version and invalid dates',()=>{
+ const scope={database:'kynetra_staging',version:'17',day:'2026-12-13'};
+ assert.equal(stagingSnapshot(scope),'17:2026-12-13');
+ assert.notEqual(stagingSnapshot({...scope,version:'18'}),stagingSnapshot(scope));
+ assert.notEqual(stagingSnapshot({...scope,day:'2026-12-14'}),stagingSnapshot(scope));
+ for(const invalid of [{...scope,database:'kynetra'},{...scope,version:null},{...scope,day:''},null])assert.throws(()=>stagingSnapshot(invalid),/isolated/);
 });
