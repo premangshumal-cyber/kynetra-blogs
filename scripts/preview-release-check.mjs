@@ -7,6 +7,7 @@ import {get} from '@vercel/blob';
 import {namespace} from '../lib/storage.js';
 import {database} from '../lib/database.js';
 import {createRelease} from './static-release.mjs';
+import {prepareWorkerCandidate} from './prepare-worker-candidate.mjs';
 
 async function previewMedia(id){
  const file=await get(namespace()+'media/'+id,{access:'private',useCache:false});
@@ -28,6 +29,8 @@ export async function previewReleaseCheck(){
    return createRelease({query},join(dir,'release'),{getMedia:previewMedia});
   });
   console.log('Isolated release verified',JSON.stringify(summary));
+  const workerCandidate=await prepareWorkerCandidate(join(dir,'release'),join(dir,'worker-candidate'));
+  console.log('Local-only asset-first candidate verified',JSON.stringify(workerCandidate));
  }finally{
   await db.close();
   await rm(dir,{recursive:true,force:true});
