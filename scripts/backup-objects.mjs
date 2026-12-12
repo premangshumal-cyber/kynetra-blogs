@@ -26,6 +26,9 @@ export async function backupObjects(){
  try{
   const [scope]=await sql`SELECT current_database() AS db,current_user AS role`;
   if(scope.role!=='kynetra_backup_writer'||scope.db!=='kynetra')throw Error('Unexpected backup destination');
+  // Require the previously verified recovery-branch packet before any new write.
+  const [baseline]=await sql`SELECT checksum, encode(sha256(packet),'hex') AS actual FROM kynetra_blob_recovery.sealed WHERE job='8c1bc01b9af4fd3131a0579444cd06fa4204f704'`;
+  if(!baseline||baseline.checksum!=='252b2a2c7394a734d341aa41efc64f5343925fcdff1591822303a886a5118407'||baseline.actual!==baseline.checksum)throw Error('Unexpected or damaged recovery destination');
   const existing=await sql`SELECT checksum FROM kynetra_blob_recovery.sealed WHERE job=${job}`;
   if(existing.length){console.log('Existing private object backup retained');return}
   const owner=await readKey({armoredKey:process.env.KYNETRA_BACKUP_RECIPIENT});
