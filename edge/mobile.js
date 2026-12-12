@@ -1,5 +1,5 @@
 import {summary} from '../lib/public-notice-view.js';
-import {selectNotices} from '../lib/static-search.js';
+import {selectNotices,currentStatus} from '../lib/static-search.js';
 import {kinds,regions} from '../lib/academic.js';
 export async function mobileResponse(req,url,load){
  const p=url.searchParams;
@@ -10,7 +10,8 @@ export async function mobileResponse(req,url,load){
   const id=p.get('id');
   const map=await load('notices');
   if(!Object.hasOwn(map,id))return Response.json({error:'Notification unavailable.'},{status:404,headers:{'Cache-Control':'no-store'}});
-  data={version:1,item:await load('item-'+id)};
+  const item=await load('item-'+id);
+  data={version:1,item:{...item,status:currentStatus(item)}};
  }else if(p.get('view')==='terms'){
   data={version:1,terms:(await load('context')).terms,kinds,regions};
  }else{

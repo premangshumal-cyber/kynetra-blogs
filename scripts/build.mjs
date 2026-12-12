@@ -46,3 +46,7 @@ if(process.env.VERCEL_ENV==='preview' && process.env.KYNETRA_BLOB_BACKUP_COMMIT 
 if(process.env.KYNETRA_MEDIA_SEED_COMMIT && process.env.KYNETRA_MEDIA_SEED_COMMIT===process.env.VERCEL_GIT_COMMIT_SHA){
  const {seedPreviewMedia}=await import('./seed-preview-media.mjs');await seedPreviewMedia();
 }
+if(process.env.VERCEL_ENV==='preview' && process.env.VERCEL_GIT_COMMIT_REF==='integration/infra-experience'){
+ const {previewReleaseCheck}=await import('./preview-release-check.mjs');
+ await previewReleaseCheck();
+}

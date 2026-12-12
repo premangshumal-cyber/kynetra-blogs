@@ -1,3 +1,4 @@
+import {rangeResponse} from '../edge/media.js';
 import {visible} from '../lib/opportunities.js';
 import {verifyStream} from '../lib/media-integrity.js';
 import {get,head,put,BlobNotFoundError} from '@vercel/blob';
@@ -62,6 +63,17 @@ export default withDatabase(async(req,res,db)=>{
   if(id.endsWith('.docx'))res.setHeader('Content-Disposition','attachment; filename="source.docx"');
   res.setHeader('Content-Type',type);res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Content-Security-Policy',"default-src 'none'; sandbox");
+  if(id.endsWith('.pdf')){
+   const headers=new Headers();
+   for(const name of ['range','if-range'])if(typeof req.headers[name]==='string')headers.set(name,req.headers[name]);
+   const source=new Response(file.stream,{headers:{ETag:'"'+id+'"'}});
+   const size=file.blob?.size;
+   const response=await rangeResponse({method:req.method,headers},source,size>0?size:undefined);
+   for(const [name,value] of response.headers)res.setHeader(name,value);
+   res.status(response.status);
+   if(!response.body)return res.end();
+   return await pipeline(Readable.fromWeb(response.body),res);
+  }
   return await pipeline(Readable.fromWeb(file.stream),res);
  }catch(e){if(!res.headersSent)return res.status(503).json({error:'Media storage unavailable'});res.destroy()}
 });

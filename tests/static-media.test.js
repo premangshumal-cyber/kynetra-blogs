@@ -23,3 +23,13 @@ test('a streamed public asset with a verified build size supports ranges',async(
  assert.equal(result.headers.get('Content-Range'),'bytes 2-4/11');
  assert.equal(await result.text(),'DF-');
 });
+
+test('Vercel PDF fallback honours If-Range and closes unsatisfiable streams',async()=>{
+ const {rangeResponse}=await import('../edge/media.js');
+ for(const [range,validator,status,body] of [['bytes=1-3','"pdf"',206,'PDF'],['bytes=-0','"pdf"',416,''],['bytes=0-1','"old"',200,'%PDF-123456']]){
+  const response=await rangeResponse({method:'GET',headers:new Headers({Range:range,'If-Range':validator})},
+   new Response(new Response(bytes).body,{headers:{ETag:'"pdf"'}}),bytes.length);
+  assert.equal(response.status,status);
+  assert.equal(await response.text(),body);
+ }
+});

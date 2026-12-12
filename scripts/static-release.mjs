@@ -1,6 +1,7 @@
 import {mkdir,readFile,writeFile,readdir,rename,mkdtemp} from 'node:fs/promises';
 import {join,dirname,resolve} from 'node:path';
 import {createHash} from 'node:crypto';
+import {verifyRelease} from './release-integrity.mjs';
 import {build,transform} from 'esbuild';
 import {collectLocalLinks,verifyLocalLinks} from './static-links.mjs';
 import {versionedHtml} from '../lib/versioned-assets.js';
@@ -18,7 +19,8 @@ import {pathToFileURL} from 'node:url';
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const norm=value=>' '+normalizeSearch(value)+' ';
 const allowedMedia=/^[a-f0-9]{64}\.(pdf|png|jpg|webp|gif)$/;
-export async function createRelease(db,out,{getMedia,includeEmptyFacets=true}={}){
+export async function createRelease(db,out,{getMedia,includeEmptyFacets=true,audience='staging'}={}){
+ if(!['staging','production'].includes(audience))throw Error('Unknown release audience');
  // The caller supplies a repeatable-read snapshot. Cache identical SQL only for this build.
  const queries=new Map();
  const snapshot={query(sql,params=[]){
@@ -79,6 +81,10 @@ export async function createRelease(db,out,{getMedia,includeEmptyFacets=true}={}
   coalesce((SELECT jsonb_agg(jsonb_build_object('kind',t.kind,'name',t.name,'id',t.id) ORDER BY t.kind,t.name)
   FROM opportunity_links l JOIN opportunity_terms t ON t.id=l.term_id WHERE l.notice_id=o.id),'[]') terms
   FROM opportunities o WHERE ${visible} ORDER BY o.id`);
+ if(audience==='production'){
+  if(!rows.length)throw Error('Refuse empty production release');
+  if(rows.some(r=>/^(?:synthetic |kynetra (?:acceptance|rehearsal|test fixture)\b)/i.test(r.title)))throw Error('Review suspected fixture before promotion');
+ }
  const shards=new Map([['context',ctx]]);
  for(const k of ctx.kinds){
   const shard=rows.filter(r=>r.kind===k).map(({description,specialisations,reference,public_document,...r})=>{
@@ -142,16 +148,18 @@ export async function createRelease(db,out,{getMedia,includeEmptyFacets=true}={}
  await put('_routes.json', JSON.stringify({version: 1, include: ['/*'], exclude: exclusions}));
  const config=JSON.parse(await readFile('vercel.json','utf8'));
  const headers=config.headers[0].headers.map(h=>'  '+h.key+': '+h.value).join('\n');
- await put('_headers','/*\n'+headers+'\n  X-Robots-Tag: noindex, nofollow\n/immutable/*\n  Cache-Control: public, max-age=31536000, immutable\n');
+ const robots=audience==='staging'?'  X-Robots-Tag: noindex, nofollow\n':'';
+ await put('_headers','/*\n'+headers+'\n'+robots+'/immutable/*\n  Cache-Control: public, max-age=31536000, immutable\n');
  const worker=await build({entryPoints:['edge/worker.js'],bundle:true,format:'esm',platform:'browser',define:{KYNETRA_ASSET_VERSIONS:JSON.stringify(versions),KYNETRA_PUBLIC_MEDIA_SIZES:JSON.stringify(mediaSizes)},conditions:['worker','browser'],plugins:[{name:'server-imports',setup(b){b.onResolve({filter:/^node:/},args=>({path:args.path,external:true,sideEffects:false}))}}],minify:true,write:false});
  if(/from[\s]*["']node:/.test(worker.outputFiles[0].text))throw Error('Public Worker imports a server-only module');
  await put('_worker.js',worker.outputFiles[0].contents);
  verifyLocalLinks(linkedFiles,files);
+ const verified=await verifyRelease(root,publishedDetails);
  const revision=hash(JSON.stringify(files));
- await put('_release.json',JSON.stringify({revision,notices:rows.length,media:media.size,files:Object.keys(files).length+1}));
+ await put('_release.json',JSON.stringify({revision,audience,notices:rows.length,media:media.size,files:Object.keys(files).length+1}));
  // A new directory is required. No operation overlays or prunes a previous good release.
  await rename(root,out);
- return {revision,files:Object.keys(files).length,notices:rows.length,media:media.size,uniqueQueries:queries.size};
+ return {revision,files:Object.keys(files).length,notices:rows.length,media:media.size,uniqueQueries:queries.size,verified};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
  const db=database(process.env.KYNETRA_PUBLISH_DATABASE_URL);

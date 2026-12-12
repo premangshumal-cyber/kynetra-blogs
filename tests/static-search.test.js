@@ -22,3 +22,12 @@ test('static archive changes on the Kolkata date boundary',()=>{
 test('legacy nationwide facet resolves for public reads',()=>{
  assert.equal(parsePortal('/state-government-jobs/all-india',{},[]).region,'All India');
 });
+
+test('mobile detail status follows deadline and preserves explicit archives between releases',async()=>{
+ const {mobileResponse}=await import('../edge/mobile.js');
+ const url=new URL('https://example.test/api/public-notices?id=a');
+ for(const [item,want] of [[{status:'open',closes:'2001-01-01'},'archived'],[{status:'archived',closes:'2099-01-01'},'archived'],[{status:'upcoming',opens:'2001-01-01'},'open']]){
+  const response=await mobileResponse(new Request(url),url,async key=>key==='notices'?{a:'/notice/a/'}:item);
+  assert.equal((await response.json()).item.status,want);
+ }
+});

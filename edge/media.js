@@ -38,6 +38,12 @@ export async function serveMedia(request, assets, url, verifiedSize) {
   const requestedRange = request.headers.get('Range');
   if (requestedRange) assetRequest.headers.set('Accept-Encoding', 'identity');
   const source = await assets.fetch(assetRequest);
+  return rangeResponse(request,source,verifiedSize);
+}
+
+// Vercel has already checked the viewer and the object before passing its stream here.
+export async function rangeResponse(request,source,verifiedSize) {
+  const requestedRange = request.headers.get('Range');
   if (source.status !== 200) return source;
   const headers = new Headers(source.headers);
   headers.set('Accept-Ranges', 'bytes');

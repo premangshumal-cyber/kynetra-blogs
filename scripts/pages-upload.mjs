@@ -7,6 +7,12 @@ const [dir,receipt]=process.argv.slice(2);
 if(!dir)throw Error('Specify a verified static release directory');
 const root=resolve(dir),api='https://api.cloudflare.com/client/v4';
 const project='kynetra-infra-staging';
+const expected=JSON.parse(await readFile(join(root,'_release.json'),'utf8'));
+const globalHeaders=(await readFile(join(root,'_headers'),'utf8')).split('\n/')[0];
+if(expected.audience!=='staging'||!globalHeaders.startsWith('/*\n')||
+ !/^  X-Robots-Tag: noindex, nofollow$/m.test(globalHeaders)){
+ throw Error('Staging requires a non-indexable staging release');
+}
 const branch=stagingRef(process.env.KYNETRA_PUBLISH_REF??(process.env.GITHUB_ACTIONS==='true'?undefined:'infra/performance-upgrade'),process.env.GITHUB_ACTIONS==='true'?process.env.GITHUB_REF_NAME:undefined);
 const account=process.env.CLOUDFLARE_ACCOUNT_ID;
 const control=process.env.CLOUDFLARE_API_TOKEN;
@@ -62,8 +68,19 @@ else{
  for(const name of special){try{const b=await readFile(join(root,name));data.set(name,new Blob([b],{type:name==='_worker.js'?'application/javascript+module':name==='_routes.json'?'application/json':'text/plain'}),name)}catch(e){if(e.code!=='ENOENT')throw e}}
  const result=await request(projectPath+'/deployments',control,data);
  if(!result.id||!result.url)throw Error('Missing staging deployment receipt');
- const res=await fetch(new URL('/_release.json',result.url),{signal:AbortSignal.timeout(30000)});
- const expected=JSON.parse(await readFile(join(root,'_release.json'),'utf8'));
- if(!res.ok||(await res.json()).revision!==expected.revision)throw Error('Staging revision verification failed: '+result.id);
+ // Retry readback during propagation. Never repeat an ambiguous deployment POST.
+ const target=new URL(result.url);
+ if(target.protocol!=='https:'||!target.hostname.endsWith('.'+project+'.pages.dev'))throw Error('Unexpected staging deployment URL');
+ let verified=false;
+ for(const delay of [0,1000,2000,4000,8000,16000]){
+  if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
+  try{
+   const res=await fetch(new URL('/_release.json',target),{redirect:'error',signal:AbortSignal.timeout(10000)});
+   if(!res.ok){await res.body?.cancel();continue}
+   const live=await res.json();
+   if(live.revision===expected.revision&&live.audience==='staging'){verified=true;break}
+  }catch{ /* Retry transient network or incomplete response failures. */ }
+ }
+ if(!verified)throw Error('Staging revision verification failed: '+result.id);
  console.log(JSON.stringify({project,id:result.id,url:result.url,revision:expected.revision}));
 }
