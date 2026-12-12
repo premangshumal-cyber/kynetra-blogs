@@ -9,7 +9,7 @@ import {summary,detail} from '../lib/public-notice-view.js';
 function send(req,res,data,cache=false){
  const tag='"'+createHash('sha256').update(JSON.stringify(data)).digest('hex')+'"';
  res.setHeader('ETag',tag);
- if(cache){
+ if(cache && process.env.VERCEL_ENV !== 'preview'){
   res.setHeader('Cache-Control','public, max-age=0, must-revalidate');
   res.setHeader('Vercel-CDN-Cache-Control','public, s-maxage=60, stale-while-revalidate=30');
  }
