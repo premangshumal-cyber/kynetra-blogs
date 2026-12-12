@@ -49,3 +49,7 @@ Current audit: production READY on 4648a0c; PR #22 integration candidate, latest
 Reconciled the 24 missing notices into isolated staging. All 130 public IDs, 115 open and 15 archived, matched production and the hosted API. Latest CI passed 53/53. The hosted Studio lifecycle and fresh recovery drills passed. Production promotion remains on hold for the unattended publisher, withdrawal on old releases, routing quota, visual exceptions, production SEO and commercial-use checks.
 
 [Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)
+
+## 13 December 2026 — independent checkpoint
+
+130 IDs, 112 open, 18 archived and 749 taxonomy links verified across production Neon, staging Neon, static candidate and existing hosted Pages. Both downloaded ZIPs match recorded SHA-256. Added artifact seal, moving Pages alias verification and public inventory audit. CI passed 56/56 at 43f680a. Production application cutover remains HOLD; see [readiness report](docs/PRODUCTION_READINESS.md) for exact evidence and remaining gates.
