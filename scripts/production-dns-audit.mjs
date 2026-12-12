@@ -51,3 +51,42 @@ await probe('https://www.'+domain+'/');
 const media='dfa3af83d5723bba655f20ec3c945a26bc4687e3c7794db6313e6eac56e64dcd.pdf';
 await probe('https://'+domain+'/api/media?id='+media,{headers:{Range:'bytes=0-63','Accept-Encoding':'identity'}});
 console.log('Public DNS observations are not a complete registrar zone export; this audit authorizes no deletions or cutover.');
+
+
+// A bounded comparison of the live public API on each host, not a load test.
+import {createHash} from 'node:crypto';
+async function publicInventory(origin){
+ const ids={active:[],archived:[]},terms=[];
+ for(const archive of ['0','1']){
+  let ended=false;
+  for(let page=1;page<=30;page++){
+   const u=new URL('/api/public-notices',origin);
+   u.searchParams.set('archive',archive);u.searchParams.set('page',String(page));
+   const res=await fetch(u,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
+   if(!res.ok)throw Error('Public list HTTP '+res.status);
+   const data=await res.json();
+   if(data.version!==1||!Array.isArray(data.items)||data.page!==page||typeof data.more!=='boolean')throw Error('Invalid list projection');
+   for(const row of data.items){
+    if(!/^[a-f0-9-]{36}$/.test(row.id)||!Array.isArray(row.terms))throw Error('Invalid public record');
+    ids[archive==='1'?'archived':'active'].push(row.id);
+    for(const term of row.terms)terms.push(JSON.stringify([row.id,term.kind,term.name]));
+   }
+   if(!data.more){ended=true;break}
+  }
+  if(!ended)throw Error('Public pagination audit bound exceeded');
+ }
+ const all=[...ids.active,...ids.archived];
+ if(new Set(all).size!==all.length)throw Error('Duplicate public ID');
+ const digest=a=>createHash('sha256').update(JSON.stringify([...a].sort())).digest('hex');
+ return {total:all.length,active:ids.active.length,archived:ids.archived.length,links:terms.length,publicIdSha256:digest(all),activeSha256:digest(ids.active),archivedSha256:digest(ids.archived),taxonomySha256:digest(terms)};
+}
+const origins=['https://kynetra.in','https://57a6551e.kynetra-infra-staging.pages.dev','https://integration-infra-experience.kynetra-infra-staging.pages.dev'];
+let baseline;
+for(const origin of origins){
+ try{
+  const inventory=await publicInventory(origin);
+  if(!baseline&&origin===origins[0])baseline=inventory;
+  const matches=baseline?['publicIdSha256','activeSha256','archivedSha256','taxonomySha256'].every(k=>inventory[k]===baseline[k]):null;
+  console.log('PUBLIC_INVENTORY '+JSON.stringify({origin,...inventory,matches}));
+ }catch(e){console.log('PUBLIC_INVENTORY '+JSON.stringify({origin,error:e.message.slice(0,120)}))}
+}
