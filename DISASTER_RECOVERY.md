@@ -29,3 +29,8 @@ Historical encrypted recovery packet digest and restore evidence were re-read, n
 Restored an encrypted production logical backup of 1,236 rows in 22 tables and 17 private objects totalling 27,112,893 bytes. Rechecked live production table digests after the rehearsal. Ciphertext SHA-256 and restore scope are recorded in the linked evidence.
 
 [Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)
+
+
+## 13 December 2026 IST · post-correction verification
+
+The post-correction database restored 22 tables and 1,236 rows. A new encrypted media copy restored 17 objects and 27,112,893 bytes with the retained identity. Preserve the previous packet separately. See the [release review](docs/RELEASE_REVIEW_20261213.md).

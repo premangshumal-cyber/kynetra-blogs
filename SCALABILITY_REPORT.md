@@ -25,3 +25,8 @@ Current generator routes ordinary HTML through Pages Functions. Free allowance i
 Known assets and 54 canonical notice paths bypass Functions in this release. No-JavaScript compatibility retains dynamic routing on listing URLs. Neither the remaining dynamic share nor account traffic supports a production capacity guarantee.
 
 [Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)
+
+
+## 13 December 2026 IST · post-correction verification
+
+Ordinary local static reads used no database. The 100-client burst passed. Invocation consumption and large-scale capacity remain unverified. See the [release review](docs/RELEASE_REVIEW_20261213.md).

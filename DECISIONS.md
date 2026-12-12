@@ -44,3 +44,8 @@ Use the integrated branch, not the stale infrastructure-only branch. Keep produc
 Production is the content authority. The release check compares entire ID sets and archived/open memberships independently, plus full editorial metadata and taxonomy. Future staging acceptance fixtures must be outside the production allowlist.
 
 [Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)
+
+
+## 13 December 2026 IST · post-correction verification
+
+Keep Pages as the isolated baseline. No production route is selected. Dispatch only to the integration branch under explicit opt-in and rotate offline caches with content. See the [release review](docs/RELEASE_REVIEW_20261213.md).

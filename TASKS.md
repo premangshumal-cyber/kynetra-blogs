@@ -57,3 +57,8 @@ Reconciled the 24 missing notices into isolated staging. All 130 public IDs, 115
 ## 13 December 2026 — additional recovery and publishing checkpoint
 
 Fresh 17-object encrypted media capture restored and verified, temporary recovery role disabled. Corrected two broken official PDFs in both databases, 130 public IDs and 749 links unchanged. Latest sealed staging generation: 842 files, 57 queries. Publisher now checks isolated snapshot identity, version/date and full deployment history; optional asset-first candidate prepared for qualification. See [production readiness report](docs/PRODUCTION_READINESS.md). Cloudflare admin access, latest hosted release, four external links, unattended publishing, old-preview access protection and rollback permission remain outstanding. Production application cutover HOLD.
+
+
+## 13 December 2026 IST · post-correction verification
+
+Local recovery, sealed regeneration, offline invalidation and 58 tests passed. Protected publishing, hosted lifecycle, rollback permissions and live promotion remain open. See the [release review](docs/RELEASE_REVIEW_20261213.md).

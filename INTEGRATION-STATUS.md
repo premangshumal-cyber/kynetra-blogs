@@ -15,3 +15,8 @@ Prior integrated commit 3e7ba5e passed 51/51 and hosted read-only Vercel preview
 PR #22 delivered application commit `f977cd6` to isolated Pages deployment `57a6551e-e4ff-410e-b24f-29e0a557656f`. Native PostgreSQL CI and all browser jobs passed. The Pages preview contains 130 reconciled notices. Production still runs main `4648a0c`.
 
 [Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)
+
+
+## 13 December 2026 IST · post-correction verification
+
+Draft PR 22 remains unmerged. Integration code 1d2c9a6 passed all three CI jobs in run 49018496333. Production remains on 4648a0c. See the [release review](docs/RELEASE_REVIEW_20261213.md).

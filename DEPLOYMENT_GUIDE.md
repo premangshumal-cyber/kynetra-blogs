@@ -35,3 +35,8 @@ Updated rollback reference: main 4648a0c, production dpl_GpNRW6NxBRNyNbN1kugQzvD
 Use the reconciled-release application cutover and rollback procedure in the current readiness report. The staging release contains noindex. The live Vercel rollback deployment is `dpl_GpNRW6NxBRNyNbN1kugQzvD4eRMt`. The loopback reversal recovered the previous release revision.
 
 [Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)
+
+
+## 13 December 2026 IST · post-correction verification
+
+The default-branch scheduler is prepared on integration only. It requires explicit opt-in, integration-only environment protection and a verified isolated publisher. Never run staging on production data. See the [release review](docs/RELEASE_REVIEW_20261213.md).

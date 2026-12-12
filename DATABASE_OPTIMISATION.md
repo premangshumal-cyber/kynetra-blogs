@@ -21,3 +21,8 @@ Read-only Neon checks returned PostgreSQL 17.12, 22 tables, 36 indexes in both p
 The production-owned public dataset matched isolated Neon on 130 IDs, 749 taxonomy links, 299 linked terms and document references. The offline build executed 57 distinct queries. No production schema or data migration was applied.
 
 [Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)
+
+
+## 13 December 2026 IST · post-correction verification
+
+Both databases agreed on 112 open and 18 archived IDs, 749 links, 104 eligibility metadata records and zero amendments. Generation used 57 distinct queries. See the [release review](docs/RELEASE_REVIEW_20261213.md).

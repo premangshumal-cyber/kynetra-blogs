@@ -23,3 +23,8 @@ Historical 92 public + 12 Studio screenshot pairs were re-read from repository e
 The reconciled same-data run matched 89 of 92 PNG pairs exactly. Three differed on notifications, PhD listings and search. The six live production samples matched. Full pixel parity remains open.
 
 [Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)
+
+
+## 13 December 2026 IST · post-correction verification
+
+138 public and 18 Studio pairs covered desktop, tablet and mobile in both themes. Each original difference matched on retry, with timing variability detailed in the review. See the [release review](docs/RELEASE_REVIEW_20261213.md).

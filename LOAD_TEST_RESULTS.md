@@ -37,3 +37,8 @@ No new production stress traffic was generated. The audit made a bounded set of 
 The local 100-client exercise served 300 requests with zero failures, p50 123.49 ms, p95 304.97 ms and p99 393.04 ms. The release receipt also contains the 1-, 4- and 10-client results.
 
 [Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)
+
+
+## 13 December 2026 IST · post-correction verification
+
+The sealed local candidate served 925 requests without failures. The 300-request burst at 100 clients recorded p95 174.08 ms. No live load test. See the [release review](docs/RELEASE_REVIEW_20261213.md).

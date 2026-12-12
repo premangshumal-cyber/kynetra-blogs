@@ -28,3 +28,8 @@ No paid product or capacity increase was requested. Cloudflare API and billing a
 Nine deployments were counted on the isolated Pages project for December. The 842-file release remains within the free plan file limit. The 100,000 daily dynamic request budget is shared across Workers and Pages Functions. Billing records and commercial eligibility still require confirmation.
 
 [Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)
+
+
+## 13 December 2026 IST · post-correction verification
+
+Two-hour dispatch allows 372 scheduled opportunities in 31 days, with a separate cap of 380 project deployments. Check account-wide consumption and commercial eligibility before enabling. See the [release review](docs/RELEASE_REVIEW_20261213.md).

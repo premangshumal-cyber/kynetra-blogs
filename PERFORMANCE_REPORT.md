@@ -44,3 +44,8 @@ Fresh production runner probes measured elapsed time until response headers, not
 Loopback Lighthouse scored 99 mobile and 100 desktop. Hosted homepage fresh-connection and repeated header timings were 2,251, 73 and 32 ms. CDN hit ratio remains unmeasured. Full measurements and scope are in the release receipt.
 
 [Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)
+
+
+## 13 December 2026 IST · post-correction verification
+
+Local mobile LCP measured 1,508.61 ms and desktop 362.92 ms. CLS was zero. Nine responses totalled an estimated 72,969 compressed bytes. Field INP remains outstanding. See the [release review](docs/RELEASE_REVIEW_20261213.md).

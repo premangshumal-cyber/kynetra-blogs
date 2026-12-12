@@ -36,3 +36,8 @@ Added read-only parent/authoritative DNS and HTTPS audit scripts/workflow; verif
 Deployed the reconciled 130-notice preview, including external institutional PDF preservation and deterministic subject ordering. The protected Vercel editorial preview now revalidates on each read after Studio changes.
 
 [Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)
+
+
+## 13 December 2026 IST · post-correction verification
+
+1d2c9a6 adds conditional mobile validation, staging noindex checks, full compatibility PDF comparisons, withdrawal eviction and an opt-in schedule dispatcher. See the [release review](docs/RELEASE_REVIEW_20261213.md).

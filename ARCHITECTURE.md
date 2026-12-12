@@ -47,3 +47,8 @@ Production still uses Vercel SSR and the existing Neon database. The integrated 
 The current release serves 54 exact notice paths and known static assets directly. Filtered listings, canonical redirects, mobile APIs and range-compatible PDFs retain their handlers. The remaining path-only routing limitation is material to the daily Functions budget.
 
 [Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)
+
+
+## 13 December 2026 IST · post-correction verification
+
+The optional asset-first configuration covers 130 canonical notices versus 54 on Pages. Keep query-sensitive listings Worker-first pending hosted measurement. See the [release review](docs/RELEASE_REVIEW_20261213.md).

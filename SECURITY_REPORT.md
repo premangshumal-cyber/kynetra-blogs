@@ -25,3 +25,8 @@ Public audit contains no secret values and redacts TXT content and SOA contact v
 The final hosted crawl verified staging noindex, private-route rejection and protected Studio routing. Temporary named-editor sessions and the rehearsal-specific Vercel share were revoked. Exact inspection of the production apex alias and its deployment returned no sharing entries. Prior immutable releases remain a withdrawal acceptance gate.
 
 [Release verification and outstanding gates](docs/PRODUCTION_READINESS.md)
+
+
+## 13 December 2026 IST · post-correction verification
+
+Content revisions now rotate offline cache keys. Confirmed withdrawal removes saved slugs and listings. Historical host access remains a separate unresolved risk. See the [release review](docs/RELEASE_REVIEW_20261213.md).
