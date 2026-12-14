@@ -7,21 +7,39 @@ import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {testServer} from '../scripts/test-server.mjs';
 import {createRelease} from '../scripts/static-release.mjs';
-import {saveNotice,changeTerm} from '../lib/opportunities.js';
+import {sessionCookie} from '../lib/session.js';
+import {changeTerm} from '../lib/opportunities.js';
 
 test('integrated static release: immutable assets, public PDF ranges, search, privacy and withdrawal', {timeout:180000}, async()=>{
  const tmp=await mkdtemp(join(tmpdir(),'kynetra-static-acceptance-'));
  const s=await testServer();
  try{
-  const admin={id:null,role:'administrator'};
+  // Use the loopback Studio endpoint, including its same-origin and session checks.
+  const cookie=sessionCookie().split(';')[0];
+  const save=async(notice,auth=true)=>{
+   const res=await fetch(s.url+'/api/opportunities',{method:'POST',redirect:'error',
+    headers:{'Content-Type':'application/json',Origin:s.url,...auth?{Cookie:cookie}:{}},
+    body:JSON.stringify({action:'save',notice})});
+   assert.equal(res.headers.get('Cache-Control'),'private, no-store');
+   assert.equal(res.status,auth?200:401);
+   return res.json();
+  };
   const pdf=Buffer.from('%PDF-1.4\nSynthetic byte-range fixture; not an official document.\n%%EOF\n');
   const id=createHash('sha256').update(pdf).digest('hex')+'.pdf';
   await s.db.query('INSERT INTO verified_documents VALUES($1)',[id]);
   const term=(await s.db.transaction(q=>changeTerm(q,{kind:'subject',name:'Atmospheric Science'}))).find(t=>t.kind==='subject'&&t.name==='Atmospheric Science').id;
   const fixture={title:'Synthetic atmospheric fellowship',kind:'project',description:'Isolated fixture for static release.',source_url:'https://example.edu/notice',pdf:id,state:'published',terms:[term]};
-  const published=await s.db.transaction(q=>saveNotice(q,fixture,admin));
-  const draft=await s.db.transaction(q=>saveNotice(q,{...fixture,title:'Private synthetic draft',state:'draft',pdf:''},admin));
   const getMedia=async key=>{assert.equal(key,id);return pdf};
+  await save(fixture,false);
+  const initial=await save({...fixture,state:'draft'});
+  const unpublished=join(tmp,'draft');
+  const before=await createRelease(s.db,unpublished,{getMedia});
+  assert.equal(before.notices,0);
+  assert.equal(before.media,0);
+  assert.ok(!(await readFile(join(unpublished,'sitemap.xml'),'utf8')).includes(initial.id));
+  const published=await save({...fixture,...initial});
+  assert.equal(published.id,initial.id);
+  const draft=await save({...fixture,title:'Private synthetic draft',state:'draft',pdf:''});
   const out=join(tmp,'release');
   const summary=await createRelease(s.db,out,{getMedia});
   assert.equal(summary.notices,1);
@@ -137,7 +155,30 @@ test('integrated static release: immutable assets, public PDF ranges, search, pr
   assert.equal(hosted.notices,1);assert.equal(hosted.media,1);assert.equal(hosted.revision,summary.revision);
   await assert.rejects(verifyHostedRelease(out,'https://kynetra.in',{transport}),/unexpected staging host/);
   await assert.rejects(verifyHostedRelease(out,host,{transport:(url,init)=>url.pathname===map[published.id]?new Response('changed',{headers:{'content-type':'text/html','X-Robots-Tag':'noindex'}}):transport(url,init)}),/asset bytes/);
-  await s.db.transaction(q=>saveNotice(q,{...fixture,id:published.id,revision:published.revision,state:'draft'},admin));
+  const eligibility={summary:'Isolated criteria',source:'Test clause',enabled:true,verified:true,complete:true,
+   pathways:[{label:'MSc',subjectMode:'listed',subjects:['Geology'],subjectEvidence:'Only Geology',
+    criteria:[{label:'Degree',type:'choice',options:['MSc'],evidence:'Degree required'}]}]};
+  const update={...fixture,title:'Synthetic geological fellowship',terms:[],metadata:{eligibility},eligibility_reconfirmed:true};
+  const edited=await save({...update,...published});
+  activeRoot=join(tmp,'edited');
+  const updated=await createRelease(s.db,activeRoot,{getMedia});
+  assert.notEqual(updated.revision,summary.revision);
+  const editedPath=JSON.parse(await readFile(join(activeRoot,'_data/notices.json'),'utf8'))[published.id];
+  const rendered=await (await fetchPage(editedPath)).text();
+  assert.match(rendered,/Synthetic geological fellowship/);
+  assert.match(rendered,/id="your-eligibility"/);
+  const mobileEdit=await (await fetchPage('/api/public-notices?id='+published.id)).json();
+  assert.match(JSON.stringify(mobileEdit),/Geology/);
+  assert.doesNotMatch(JSON.stringify(mobileEdit),/Atmospheric Science/);
+  assert.match(await (await fetchPage('/research-projects/?q=geology')).text(),/Synthetic geological fellowship/);
+  // Keep the state published. Only the deadline should move this ID into the archive.
+  const expired=await save({...update,...edited,closes:'2001-01-01'});
+  activeRoot=join(tmp,'expired');
+  await createRelease(s.db,activeRoot,{getMedia});
+  const expiryCheck=await verifyHostedRelease(activeRoot,host,{transport});
+  assert.equal(expiryCheck.statuses.open.count,0);
+  assert.equal(expiryCheck.statuses.archived.sha256,hosted.statuses.open.sha256);
+  const withdrawn=await save({...update,...expired,state:'draft'});
   const next=join(tmp,'withdrawn');const result=await createRelease(s.db,next,{getMedia});
   assert.notEqual(await readFile(join(next,'studio-sw.js'),'utf8'),sw);
   assert.equal(result.notices,0);assert.equal(result.media,0);
@@ -145,11 +186,12 @@ test('integrated static release: immutable assets, public PDF ranges, search, pr
   assert.ok(!(await readFile(join(next,'sitemap.xml'),'utf8')).includes(published.id));
   assert.equal((await stat(join(out,'_release.json'))).isFile(),true);
   activeRoot=next;
-  for(const path of [map[published.id],'/notification/'+published.id+'/','/api/public-notices?id='+published.id,'/media/'+id,'/api/media?id='+id]){
+  for(const path of [map[published.id],editedPath,'/notification/'+published.id+'/','/api/public-notices?id='+published.id,'/media/'+id,'/api/media?id='+id]){
    assert.equal((await fetchPage(path)).status,404,path);
   }
   assert.doesNotMatch(await (await fetchPage('/notifications?q=atmospheric')).text(),/Synthetic atmospheric fellowship/);
-  const republished=await s.db.transaction(q=>saveNotice(q,{...fixture,title:'Recovered synthetic fellowship',id:published.id,revision:published.revision+1},admin));
+  assert.doesNotMatch(await (await fetchPage('/notifications?q=geology&archive=1')).text(),/Synthetic geological fellowship/);
+  const republished=await save({...fixture,...withdrawn,title:'Recovered synthetic fellowship',metadata:{eligibility:null}});
   const recovered=join(tmp,'recovered');
   await createRelease(s.db,recovered,{getMedia});
   activeRoot=recovered;
