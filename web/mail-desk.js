@@ -96,11 +96,12 @@ export function mailDesk({call,status}){
  document.getElementById('inbox-prev').onclick=run(()=>{offset=Math.max(0,offset-25);return reload(false)});
  document.getElementById('inbox-next').onclick=run(()=>{offset+=25;return reload(false)});
  async function mutate(kind,value,list=[current]){
-  if(changing)return;
+  if(changing||form.inert&&kind!=='manual')return;
   changing=true;
   try{
    const items=list.map(x=>({id:x.id,version:x.version??x.document?.desk?.version??0}));
    await call('mailChange',{kind,value,items});
+   if(kind==='manual')resetComposer();
    if(kind==='note')notes.delete(items[0].id);
    inform(kind==='manual'?'Manual action recorded. Delivery unverified.':'Enquiry updated.');
    await Promise.all([reload(false,true),items.some(i=>i.id===active)?open(active,true):null]);
@@ -110,7 +111,7 @@ export function mailDesk({call,status}){
  const notes=new Map();
  function render(){
   const {document:d,created_at,ref,resolved}=current,m=d.desk||{},state=resolved?'Resolved':m.status||'Unread';
-  const actions=row(btn('Reply',()=>compose(false),'primary'),btn('Forward',()=>compose(true)),btn(resolved?'Reopen':'Resolve',()=>mutate('status',resolved?'Open':'Resolved')),btn(m.important?'Unmark important':'Mark important',()=>mutate('important',!m.important)));
+  const actions=row(btn('Reply via Mail',()=>compose(false),'primary'),btn('Forward',()=>compose(true)),btn(resolved?'Reopen':'Resolve',()=>mutate('status',resolved?'Open':'Resolved')),btn(m.important?'Unmark important':'Mark important',()=>mutate('important',!m.important)));
   const more=node('details'),controls=row(),category=node('select'),stateBox=node('select');
   options(category,labels);category.value=m.category||d.topic;category.setAttribute('aria-label','Assign category');
   options(stateBox,states);stateBox.value=state;stateBox.setAttribute('aria-label','Change status');
@@ -140,7 +141,7 @@ export function mailDesk({call,status}){
   const previous=active;
   if(!refresh){mobileScroll=msg.scrollTop;split.classList.add('reading')}
   if(previous!==id){
-   active=id;highlight();current=null;form.hidden=true;composeKey='';thread.replaceChildren(node('p','Loading conversation…'));$('reader').scrollTop=0;
+   active=id;highlight();current=null;resetComposer();thread.replaceChildren(node('p','Loading conversation…'));$('reader').scrollTop=0;
   }
   const cache=threads.get(id),summary=rows.find(r=>r.id===id);
   let data;
@@ -159,17 +160,22 @@ export function mailDesk({call,status}){
  }
  on('back',()=>{split.classList.remove('reading');msg.scrollTop=mobileScroll;msg.querySelector('.current button')?.focus({preventScroll:true})});
  const fields=['to','from','cc','bcc','subject','greeting','body','signature','template'];
+ function savedAt(row){return row.changed_at?' · '+ist(row.changed_at):''}
+ function resetComposer(){
+  clearTimeout(saveTimer);URL.revokeObjectURL(objectURL);
+  composeKey='';dirty=false;form.hidden=true;form.reset();$('file').replaceChildren();
+ }
  function read(){
   return {...Object.fromEntries(fields.map(k=>[k,f(k).value])),ref:current.ref,footer:prefs.footer,disclaimer:f('disclaimer').checked,correction:confirmedTemplate};
  }
  async function flush(){
   clearTimeout(saveTimer);
-  if(saving)await saving;
+  if(saving){await saving;return flush()}
   if(!dirty||!composeKey)return;
   const id=composeKey,value=read();
   $('saved').textContent='Saving…';dirty=false;
   saving=call('mailDraft',{id,value,revision:draftRev}).then(r=>{
-   draftRev=r.revision;$('saved').textContent=dirty?'Unsaved changes':'Draft saved';
+   draftRev=r.revision;$('saved').textContent=dirty?'Unsaved changes':'Draft saved'+savedAt(r);
   }).catch(e=>{dirty=true;$('saved').textContent='Save failed · retry before leaving';throw e}).finally(()=>saving=null);
   await saving;
   if(dirty)await flush();
@@ -197,7 +203,7 @@ export function mailDesk({call,status}){
  }
  let opening=false;
  async function compose(forward){
-  if(opening||!current)return;
+  if(opening||!current||form.inert||changing)return;
   opening=true;
   try{
    const id=active,d=current.document;
@@ -215,15 +221,18 @@ export function mailDesk({call,status}){
      for(const k of fields)if(typeof draft.payload[k]==='string')f(k).value=draft.payload[k];
      confirmedTemplate=!!draft.payload.correction||requiresReview({id:draft.payload.template});f('disclaimer').checked=draft.payload.disclaimer;
     }
-    $('file').replaceChildren();$('saved').textContent=draft.payload?'Draft restored':'';
+    $('file').replaceChildren();$('saved').textContent=draft.payload?'Draft restored'+savedAt(draft):'';
+   }
+   if(!forward&&f('subject').value.startsWith('Fwd: ')){
+    inform('Forward draft restored. Discard this draft to start a customer reply.');
    }
    if(forward){
     if(!confirm('Forward only the original message to an authorised recipient? This replaces the current reply draft.'))return;
     f('to').value=f('cc').value=f('bcc').value='';f('subject').value=f('subject').value.replace(/^Re: /,'Fwd: ');
-    f('greeting').value='Dear colleague,';f('body').value=d.message;confirmedTemplate=false;changed();
+    f('file').value='';URL.revokeObjectURL(objectURL);$('file').replaceChildren();f('greeting').value='Dear colleague,';f('body').value=d.message;confirmedTemplate=false;changed();
    }
-   $('confirm').hidden=!confirmedTemplate;$('compose-title').textContent='Compose email';
-   form.hidden=false;form.scrollIntoView({block:'nearest'});f('body').focus({preventScroll:true});
+   $('confirm').hidden=!confirmedTemplate;$('compose-title').textContent=f('subject').value.startsWith('Fwd: ')?'Forward draft':'Reply via Mail';
+   form.hidden=false;form.scrollIntoView({block:'nearest'});f('body').focus();
   }finally{opening=false}
  }
  on('insert',()=>{
@@ -251,7 +260,7 @@ export function mailDesk({call,status}){
  ])$('format').append(btn(name,fn));
  function validate(){
   const d=read();
-  if(!composeKey||!current||composeKey!==active||!form.reportValidity()||![d.to,...[d.cc,d.bcc].filter(Boolean).flatMap(x=>x.split(',').map(s=>s.trim()))].every(address)||/[\r\n\x00-\x1f]/.test(d.subject)||!d.body.trim())throw Error('Check recipients, subject and response.');
+  if(!composeKey||!current||composeKey!==active||!d.subject.trim()||!d.greeting.trim()||!d.signature.trim()||!form.reportValidity()||![d.to,...[d.cc,d.bcc].filter(Boolean).flatMap(x=>x.split(',').map(s=>s.trim()))].every(address)||/[\r\n\x00-\x1f]/.test(d.subject)||!d.body.trim())throw Error('Check recipients, subject and response.');
   if(confirmedTemplate&&!f('confirmed').checked)throw Error('Verify the stated outcome before continuing.');
   const mail=formatMail(d);
   if(/[{}]{2}/.test(mail.text+d.subject))throw Error('Replace every placeholder before handing off the reply.');
@@ -263,6 +272,8 @@ export function mailDesk({call,status}){
   dialog('Email preview',row(btn('Desktop',()=>frame.style.width='100%'),btn('Mobile',()=>frame.style.width='360px')),node('strong',d.subject),frame);
  }
  on('preview',()=>preview(read()));
+ on('recipient',()=>copy(validate().d.to));
+ on('subject',()=>copy(validate().d.subject));
  on('plain',()=>copy(validate().text));
  on('copy',async()=>{
   const {text,html}=validate();
@@ -280,7 +291,7 @@ export function mailDesk({call,status}){
  let handoff=0;
  on('mail',()=>{
   const {d,text}=validate();if(Date.now()-handoff<2000)return;
-  const parts={subject:d.subject,body:text};if(d.cc)parts.cc=d.cc;if(d.bcc)parts.bcc=d.bcc;
+  const parts={subject:d.subject,body:text};if(d.cc)parts.cc=d.cc;if(d.bcc)throw Error('Add Bcc privately in your mail app. Remove it here before opening a mail link.');
   const url='mailto:'+encodeURIComponent(d.to).replace('%40','@')+'?'+Object.entries(parts).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
   if(url.length>2000)throw Error('Reply too long for a mail link. Copy it into Zoho.');
   handoff=Date.now();location.href=url;inform('Check your mail app. No delivery has been recorded.');
@@ -289,7 +300,7 @@ export function mailDesk({call,status}){
   await flush();
   const id=composeKey;if(!id)return;
   const r=await call('mailDraft',{id,revision:draftRev,value:null});
-  if(composeKey===id){draftRev=r.revision;composeKey='';dirty=false;form.hidden=true;form.reset();$('file').replaceChildren()}
+  if(composeKey===id)resetComposer();
  }
  on('discard',async()=>{
   if(!confirm('Discard this reply draft?'))return;
@@ -302,7 +313,7 @@ export function mailDesk({call,status}){
   if(resolve&&d.to!==current.document.email)throw Error('Only a reply to the original sender can resolve this enquiry.');
   if(!confirm('Have you already sent this exact reply to '+d.to+' outside Studio? This only records your confirmation.'))return;
   form.inert=true;
-  try{await flush();await mutate('manual',{text,to:d.to,subject:d.subject,resolve});await discard()}finally{form.inert=false}
+  try{await flush();await mutate('manual',{text,to:d.to,subject:d.subject,resolve,draftRevision:draftRev})}finally{form.inert=false}
  }
  on('log',()=>log(false));on('close',()=>log(true));
  f('file').onchange=run(async()=>{

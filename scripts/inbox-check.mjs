@@ -37,10 +37,10 @@ try{
  console.log('Search ms',Date.now()-queryStart);
  await click('#mb-clear');await page.waitForFunction(()=>document.querySelectorAll('.mb-open').length===4);
  await page.fill('#mb-thread textarea','Private fixture note');await action('Add private note');await wait('.mb-event.note');
- await action('Reply');await page.selectOption('#mb-compose [name=template]','t3');await click('#mb-insert');
- await page.waitForFunction(()=>document.querySelector('#mb-saved').textContent==='Draft saved');
+ await action('Reply via Mail');await page.selectOption('#mb-compose [name=template]','t3');await click('#mb-insert');
+ await page.waitForFunction(()=>document.querySelector('#mb-saved').textContent.startsWith('Draft saved'));
  await snap('composer');
- await page.reload();await navigate();await action('Reply');await wait('#mb-compose');
+ await page.reload();await navigate();await action('Reply via Mail');await wait('#mb-compose');
  assert.match(await page.inputValue('#mb-compose [name=body]'),/institution/i);
  await click('#mb-preview');await wait('#mb-dialog iframe');
  const frame=page.frameLocator('#mb-dialog iframe');await frame.locator('table').first().waitFor();

@@ -24,7 +24,7 @@ export async function validateFile(file){
 export async function eml({d,html,text},file){
  const alt='alt-'+crypto.randomUUID(),mixed='mixed-'+crypto.randomUUID();
  const lines=['X-Unsent: 1','MIME-Version: 1.0'];
- for(const [name,field] of [['From',d.from],['To',d.to],['Cc',d.cc]]){
+ for(const [name,field] of [['From',d.from],['Reply-To',d.from],['To',d.to],['Cc',d.cc]]){
   if(!field&&name!=='To')continue;
   const values=field.split(',').map(s=>s.trim());
   if(!values.every(address))throw Error('Invalid address.');

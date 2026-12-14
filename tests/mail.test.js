@@ -57,3 +57,37 @@ test('admin-only mailbox, draft conflicts, transactional bulk edits and reversib
   assert.equal((await list()).rows.length,2);
  }finally{await s.close()}
 });
+
+test('manual confirmation consumes only the matching private draft once',async()=>{
+ const s=await testServer();
+ const post=(action,data={})=>fetch(s.url+'/api/management',{method:'POST',headers:{origin:s.url,'content-type':'application/json',authorization:'Bearer '+s.secret},body:JSON.stringify({...data,action})});
+ try{
+  const to='reader@example.invalid',subject='Enquiry';
+  assert.ok((await post('enquiry',{topic:'General enquiry',name:'Reader',email:to,subject,message:'Please check this message',consent:'on'})).ok);
+  const {rows:[{id}]}=await (await post('mailList',{status:'All'})).json();
+  const save=async revision=>(await post('mailDraft',{id,revision,value:{to,subject,body:'Answer'}})).json();
+  const record=(version,draftRevision,recipient=to)=>post('mailChange',{kind:'manual',items:[{id,version}],value:{to:recipient,subject,text:'Answer',resolve:true,draftRevision}});
+  const first=await save(0),second=await save(first.revision);
+  assert.ok(second.changed_at);
+  assert.equal((await record(0,first.revision)).status,409);
+  assert.equal((await record(0,second.revision,'other@example.invalid')).status,400);
+  assert.equal((await (await post('mailThread',{id})).json()).resolved,false);
+  assert.equal((await record(0,second.revision)).status,200);
+  assert.equal((await record(1,second.revision)).status,409);
+  const row=await (await post('mailThread',{id})).json();
+  assert.equal(row.resolved,true);
+  assert.deepEqual(row.document.desk.history.map(x=>x.type),['manual']);
+  assert.equal((await (await post('mailDraft',{id})).json()).payload,null);
+ }finally{await s.close()}
+});
+
+test('manual drafts omit unset sender, preserve UTF-8 and use only the selected reply address',async()=>{
+ const d={to:'reader@example.invalid',subject:'Re: আবেদন',ref:'KYN-125',greeting:'Dear Reader,',body:'উত্তর'};
+ const mail=formatMail(d);
+ assert.ok(mail.text.includes(d.body));
+ assert.ok(mail.html.includes(d.ref));
+ assert.doesNotMatch(await eml({d,...mail}),/^(From|Reply-To):/m);
+ d.from='test@example.invalid';
+ assert.match(await eml({d,...formatMail(d)}),/^Reply-To: test@example.invalid\r?$/m);
+ assert.equal(fill('{{constructor}}',{}),'{{constructor}}');
+});
