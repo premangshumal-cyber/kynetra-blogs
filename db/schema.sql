@@ -76,3 +76,9 @@ CREATE INDEX IF NOT EXISTS enquiries_queue ON enquiries(resolved,created_at DESC
 -- Permit additional notice categories on existing databases.
 ALTER TABLE opportunities DROP CONSTRAINT IF EXISTS opportunities_kind_check;
 ALTER TABLE opportunities ADD CONSTRAINT opportunities_kind_check CHECK(kind IN ('phd','project','central','state','exam','admit','merit'));
+
+-- Administrator-only mail preferences and private draft revisions.
+CREATE TABLE IF NOT EXISTS studio_mail (
+ key text PRIMARY KEY, revision integer NOT NULL DEFAULT 1, payload jsonb NOT NULL,
+ changed_at timestamptz NOT NULL DEFAULT now()
+);
