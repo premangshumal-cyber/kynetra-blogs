@@ -1,3 +1,4 @@
+// Audit reviewed institutional documents independently of local media.
 // Read-only checks of explicitly reviewed official public PDF URLs. No private media or credentials.
 const entries=[
   [
@@ -59,3 +60,4 @@ for(const [label,url] of entries){
  }
  console.log('PDF_RESULT '+JSON.stringify({label,verified:found}));
 }
+

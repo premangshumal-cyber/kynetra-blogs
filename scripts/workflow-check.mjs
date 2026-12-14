@@ -59,3 +59,6 @@ try{
  }
  assert.deepEqual(errors,[]);console.log(engine+' notification, draft visibility, ads, contact, page revisions, SEO and snapshot passed.');
 }finally{await browser.close();await server.close()}
+
+// Chromium supports the clipboard permissions exercised by the isolated inbox suite.
+if(engine==='chromium')await import('./inbox-check.mjs');

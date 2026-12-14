@@ -32,7 +32,7 @@ const observed=delegated.map(s=>s.toLowerCase()).sort();
 const consistent=delegation.length===2&&delegation.every(d=>JSON.stringify(d.result.records.map(l=>l.trim().split(/\s+/)).filter(p=>p[0]===domain+'.'&&p[3]==='NS').map(p=>p[4].toLowerCase()).sort())===JSON.stringify(expected));
 console.log('DELEGATION_CHECK '+JSON.stringify({expected,observed,consistent}));
 for(const server of delegated){
- for(const [name,type] of [[domain,'SOA'],[domain,'NS'],[domain,'A'],[domain,'MX'],[domain,'TXT'],[domain,'CAA'],['www.'+domain,'CNAME'],['*.'+domain,'CNAME'],['_domainconnect.'+domain,'CNAME'],['zb31165457.'+domain,'CNAME'],['xdqedhmgtzwd.'+domain,'CNAME'],['titan1._domainkey.'+domain,'TXT'],['_dmarc.'+domain,'TXT'],['audit-'+nonce+'.'+domain,'A'],['admin.'+domain,'A']]){
+ for(const [name,type] of [[domain,'SOA'],[domain,'NS'],[domain,'A'],[domain,'MX'],[domain,'TXT'],[domain,'CAA'],['www.'+domain,'CNAME'],['*.'+domain,'CNAME'],['_domainconnect.'+domain,'CNAME'],['zb31165457.'+domain,'CNAME'],['xdqedhmgtzwd.'+domain,'CNAME'],['zmail._domainkey.'+domain,'TXT'],['_dmarc.'+domain,'TXT'],['audit-'+nonce+'.'+domain,'A'],['admin.'+domain,'A']]){
   console.log('AUTH '+JSON.stringify({server,name,type,...dig(name+'.',type,server)}));
  }
 }
@@ -89,4 +89,26 @@ for(const origin of origins){
   const matches=baseline?['publicIdSha256','activeSha256','archivedSha256','taxonomySha256'].every(k=>inventory[k]===baseline[k]):null;
   console.log('PUBLIC_INVENTORY '+JSON.stringify({origin,...inventory,matches}));
  }catch(e){console.log('PUBLIC_INVENTORY '+JSON.stringify({origin,error:e.message.slice(0,120)}))}
+}
+
+// Compare known public documents across the staging deployment inventory.
+// Read a small range, never follow redirects and never log document content.
+const documents=["f23348dd9638a600fe4ae93828663e5509a9423b02d5b9d0b2266e6d71054b25.pdf","e7070b5a2cf981cf71c13a383f2d159d8f9384b54608204caa6683444981910b.pdf","dfa3af83d5723bba655f20ec3c945a26bc4687e3c7794db6313e6eac56e64dcd.pdf"];
+const deployments=["5967f457","4096344a","b275f61a","cc9b30ea","57a6551e","82298129","da0fb3d6","c82a5721","48522436","666ab14f","fda075a7","ff3e7a3e","5f3603e7"];
+for(const host of [domain,...deployments.map(id=>id+'.kynetra-infra-staging.pages.dev')]){
+ const results=[];
+ for(const prefix of host===domain?['/api/media?id=']:['/media/','/api/media?id=']){
+  const checks=await Promise.all(documents.map(async name=>{
+   try{
+    const r=await fetch('https://'+host+prefix+name,{redirect:'manual',signal:AbortSignal.timeout(7000),headers:{Range:'bytes=0-63','Accept-Encoding':'identity'}});
+    let pdf=false;
+    try{
+     if(r.ok&&r.body){const reader=r.body.getReader();try{pdf=Buffer.from((await reader.read()).value||[]).subarray(0,5).toString()==='%PDF-'}finally{reader.releaseLock()}}
+    }finally{if(r.body&&!r.body.locked)await r.body.cancel()}
+    return [r.status,pdf];
+   }catch(e){return [e.name,false]}
+  }));
+  results.push({prefix,checks});
+ }
+ console.log('DOCUMENT_PATHS '+JSON.stringify({host,results}));
 }
