@@ -9,6 +9,7 @@ on:
     paths:
       - 'scripts/publish-staging.mjs'
       - 'scripts/pages-upload.mjs'
+      - 'scripts/staging-read.mjs'
       - 'lib/staging-target.js'
       - 'docs/STAGING-VERIFY.md'
       - '.github/workflows/static-staging.yml'
@@ -60,3 +61,5 @@ jobs:
           KYNETRA_PUBLISH_REF: integration/infra-experience
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          KYNETRA_PAGES_ACCESS_ID: ${{ secrets.KYNETRA_PAGES_ACCESS_ID }}
+          KYNETRA_PAGES_ACCESS_SECRET: ${{ secrets.KYNETRA_PAGES_ACCESS_SECRET }}

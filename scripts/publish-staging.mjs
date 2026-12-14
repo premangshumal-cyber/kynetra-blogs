@@ -1,3 +1,4 @@
+import {stagingRead,readCurrentReceipt} from './staging-read.mjs';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -21,6 +22,7 @@ const info=(await get('')).result;
 const stableOrigin=stagingPagesOrigin(publishRef,info);
 if(publishRef!=='integration/infra-experience'||info.production_branch===publishRef)
  throw Error('Expected an isolated integration preview');
+const movingRead=stagingRead(stableOrigin);
 // Move through deployment history until the start of the UTC month. Allow at most 12 per day on average.
 console.log('Checking the Pages deployment budget');
 const month=new Date();month.setUTCDate(1);month.setUTCHours(0,0,0,0);
@@ -48,7 +50,7 @@ const parent=await mkdtemp(join(tmpdir(),'kynetra-stage-')),out=join(parent,'sit
 // Reuse immutable public PDFs. Newly published files come from the isolated Studio.
 async function stagingMedia(id) {
  const existing = new URL('/media/' + id, stableOrigin);
- let response = await fetch(existing, {redirect: 'error', signal: AbortSignal.timeout(30000)});
+ let response = await movingRead(existing, {redirect: 'error', signal: AbortSignal.timeout(30000)});
  if (response.status === 404) {
   await response.body?.cancel();
   const studio = new URL('/api/media',studioOrigin);
@@ -82,19 +84,16 @@ try{
  console.log('Checking the generated seal');
  const expected=await verifyReleaseSeal(out);
  console.log('Reading the current branch receipt');
- const previous=await fetch(new URL('/_release.json',stableOrigin),{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
- const prior=previous.ok?await previous.json():null;
- if(!previous.ok)await previous.body?.cancel();
+ const prior=await readCurrentReceipt(stableOrigin,movingRead);
  console.log('Checking for content and deadline changes');
  if(await readSnapshot()!==stamp)throw Error('Staging content or Kolkata date changed during release; regenerate');
  if(mode==='verify'){
-  if(!prior)throw Error('Unable to verify existing staging alias');
   console.log('Read-only preflight passed. No deployment requested.',JSON.stringify({
    revision:expected.revision,notices:expected.notices,files:expected.files,media:expected.media,
    publicIdSha256:expected.publicIdSha256,monthlyDeployments:count
   }));
  }
- else if(prior&&['revision','audience','sealVersion','notices','media','files','publicIdSha256'].every(k=>prior[k]===expected[k])){
+ else if(['revision','audience','sealVersion','notices','media','files','publicIdSha256'].every(k=>prior[k]===expected[k])){
   // A prior upload may have succeeded even when its hosted checks failed.
   // Recheck both hosts without creating a duplicate deployment.
   if(!latestPreview||!/^[a-f0-9-]{36}$/.test(latestPreview.id)||
@@ -103,11 +102,13 @@ try{
    throw Error('Missing immutable preview');
   }
   console.log('Verifying existing Pages deployment',latestPreview.id);
-  const immutableAcceptance=await verifyHostedRelease(out,latestPreview.url);
-  const movingAcceptance=await verifyHostedRelease(out,stableOrigin);
+  const immutableAcceptance=await verifyHostedRelease(out,latestPreview.url,{transport:stagingRead(latestPreview.url)});
+  const movingAcceptance=await verifyHostedRelease(out,stableOrigin,{transport:movingRead});
   console.log('Published content is current',JSON.stringify({id:latestPreview.id,immutableAcceptance,movingAcceptance}));
  }
- else execFileSync(process.execPath,['scripts/pages-upload.mjs',out],{stdio:'inherit',env:{CLOUDFLARE_ACCOUNT_ID:account,CLOUDFLARE_API_TOKEN:token,
+ else execFileSync(process.execPath,['scripts/pages-upload.mjs',out],{stdio:'inherit',env:{
+   KYNETRA_PAGES_ACCESS_ID:process.env.KYNETRA_PAGES_ACCESS_ID,KYNETRA_PAGES_ACCESS_SECRET:process.env.KYNETRA_PAGES_ACCESS_SECRET,
+   CLOUDFLARE_ACCOUNT_ID:account,CLOUDFLARE_API_TOKEN:token,
    KYNETRA_PUBLISH_REF:publishRef,GITHUB_ACTIONS:process.env.GITHUB_ACTIONS,GITHUB_REF_NAME:process.env.GITHUB_REF_NAME,GITHUB_SHA:process.env.GITHUB_SHA}});
 }finally{
  try{await db.close()}finally{await rm(parent,{recursive:true,force:true})}

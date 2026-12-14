@@ -1,3 +1,4 @@
+import {stagingRead} from './staging-read.mjs';
 import {readFile,readdir,writeFile} from 'node:fs/promises';
 import {resolve,relative,extname,join} from 'node:path';
 import {blake3} from '@noble/hashes/blake3.js';
@@ -34,11 +35,12 @@ async function request(path,token,body,method='POST'){
  }
 }
 // Direct deployment must also verify the isolated project, even outside the publisher.
-let stableOrigin;
+let stableOrigin,movingRead=fetch;
 if(!receipt){
  if(!account||!control)throw Error('Staging deployment control access is unavailable');
  const info=await request(projectPath,control,undefined,'GET');
  stableOrigin=stagingPagesOrigin(branch,info);
+ if(branch==='integration/infra-experience')movingRead=stagingRead(stableOrigin);
  if(branch==='integration/infra-experience'&&info.production_branch===branch)throw Error('Integration must stay a preview');
 }
 let jwt=process.env.CLOUDFLARE_PAGES_UPLOAD_JWT;
@@ -79,13 +81,16 @@ else{
  const target=new URL(result.url);
  if(target.protocol!=='https:'||!target.hostname.endsWith('.'+project+'.pages.dev'))throw Error('Unexpected staging deployment URL');
  if(!/^[0-9a-f-]{36}$/.test(result.id))throw Error('Unexpected deployment identifier');
+ if(target.href!=='https://'+result.id.slice(0,8)+'.'+project+'.pages.dev/')throw Error('Mismatched Pages host');
+ const immutableRead=branch==='integration/infra-experience'?stagingRead(target.origin):fetch;
  console.log('Pages deployment accepted',result.id);
  let verified=false;
  for(const delay of [0,1000,2000,4000,8000,16000]){
   if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
   try{
    const results=await Promise.all([target,stableOrigin].map(async origin=>{
-    const res=await fetch(new URL('/_release.json',origin),{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
+    const read=origin===target?immutableRead:movingRead;
+    const res=await read(new URL('/_release.json',origin),{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
     if(!res.ok){await res.body?.cancel();return false}
     const live=await res.json();
     return ['revision','audience','sealVersion','notices','media','files','publicIdSha256'].every(k=>live[k]===expected[k]);
@@ -95,8 +100,8 @@ else{
  }
  if(!verified)throw Error('Staging immutable or moving alias revision verification failed: '+result.id);
  console.log('Verified both staging receipts. Checking immutable URL.');
- const immutableAcceptance=await verifyHostedRelease(root,target.origin);
+ const immutableAcceptance=await verifyHostedRelease(root,target.origin,{transport:immutableRead});
  console.log('Checking the moving branch alias.');
- const movingAcceptance=await verifyHostedRelease(root,stableOrigin);
+ const movingAcceptance=await verifyHostedRelease(root,stableOrigin,{transport:movingRead});
  console.log(JSON.stringify({project,id:result.id,url:result.url,stableOrigin,revision:expected.revision,immutableAcceptance,movingAcceptance}));
 }

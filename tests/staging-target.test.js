@@ -45,3 +45,36 @@ test('verification mode stays separate from an explicitly enabled upload',()=>{
  assert.equal(stagingMode('true'),'publish');
  for(const v of [undefined,false,'false','1','TRUE','',null])assert.throws(()=>stagingMode(v),/disabled/);
 });
+
+import {stagingRead,readCurrentReceipt} from '../scripts/staging-read.mjs';
+test('preview Access stays on one origin and requires an anonymous Access challenge',async()=>{
+ const host='https://integration-infra-experience.kynetra-infra-staging.pages.dev';
+ const env={KYNETRA_PAGES_ACCESS_ID:'fixture-id',KYNETRA_PAGES_ACCESS_SECRET:'fixture-secret'};
+ assert.throws(()=>stagingRead(host,{KYNETRA_PAGES_ACCESS_ID:'incomplete'}),/Incomplete/);
+ for(const bad of ['https://kynetra.in','https://kynetra-infra-staging.pages.dev',host+'.example.org',host+':444'])
+  assert.throws(()=>stagingRead(bad,env),/Unexpected/);
+ const calls=[];
+ const transport=stagingRead(host,env,async(url,opts)=>{
+  calls.push(opts);
+  return opts.headers?Response.json({sealVersion:1,audience:'staging',revision:'a'.repeat(64),publicIdSha256:'b'.repeat(64),files:4,media:1,notices:1}):
+   Response.redirect('https://test.cloudflareaccess.com/cdn-cgi/access/login/preview',302);
+ });
+ for(const bad of [{redirect:'follow'},{method:'POST',redirect:'manual'}])
+  await assert.rejects(transport(host,bad),/Unsafe/);
+ await assert.rejects(transport('https://kynetra.in/',{redirect:'manual'}),/Unsafe/);
+ assert.equal(calls.length,0);
+ await readCurrentReceipt(host,transport);
+ await transport(host+'/media/example',{redirect:'manual',headers:{Range:'bytes=0-63'}});
+ assert.equal(calls.length,3);
+ assert.equal(calls[0].headers,undefined);
+ assert.equal(calls[1].headers.get('CF-Access-Client-Id'),'fixture-id');
+ assert.equal(calls[2].headers.get('CF-Access-Client-Secret'),'fixture-secret');
+ assert.equal(calls[2].headers.get('Range'),'bytes=0-63');
+ await assert.rejects(readCurrentReceipt(host,stagingRead(host,env,async()=>new Response('public'))),/not enforced/);
+});
+test('missing, denied, or malformed staging receipts cannot trigger deployment',async()=>{
+ const host='https://5967f457.kynetra-infra-staging.pages.dev';
+ for(const status of [403,404,503])
+  await assert.rejects(readCurrentReceipt(host,async()=>new Response(null,{status})),/unavailable/);
+ await assert.rejects(readCurrentReceipt(host,async()=>Response.json({audience:'production'})),/Invalid/);
+});
