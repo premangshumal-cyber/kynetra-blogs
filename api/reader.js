@@ -16,6 +16,12 @@ export function readerHandler({db=database()}={}){
    res.setHeader('X-Robots-Tag','noindex, nofollow');
    return send(status,errorPage(status));
   };
+  // Editorial previews must reflect the committed revision on the next request.
+  const preview = process.env.VERCEL_ENV === 'preview';
+  if (preview) {
+   res.setHeader('Cache-Control','private, no-store');
+   res.setHeader('Vercel-CDN-Cache-Control','no-store');
+  }
   if(!['GET','HEAD'].includes(req.method))return res.status(405).end();
   try{
    if(req.query.article)return redirect('/article/'+encodeURIComponent(req.query.article));
@@ -24,13 +30,18 @@ export function readerHandler({db=database()}={}){
    if(!db)return error(503);
    if(route==='/sitemap.xml'||route==='/feed.xml'){
     const rss=route==='/feed.xml',xml=await (rss?feed(db):sitemap(db));
-    res.setHeader('Cache-Control','public, max-age=0, must-revalidate');
+    if (!preview) {
+     res.setHeader('Cache-Control','public, max-age=0, must-revalidate');
+     res.setHeader('Vercel-CDN-Cache-Control','public, s-maxage=30');
+    }
     return send(200,xml,rss?'application/rss+xml':'application/xml');
    }
    const result=isPortal(route)?await portal(db,route,req.query):await support(db,route);
    if(result.location)return redirect(result.location);
-   res.setHeader('Cache-Control','public, max-age=0, must-revalidate');
-   res.setHeader('Vercel-CDN-Cache-Control',result.ttl?'public, s-maxage='+result.ttl:'no-store');
+   if (!preview) {
+    res.setHeader('Cache-Control','public, max-age=0, must-revalidate');
+    res.setHeader('Vercel-CDN-Cache-Control',result.ttl?'public, s-maxage='+result.ttl:'no-store');
+   }
    return send(200,result.body);
   }catch(e){return error(e.httpStatus|| (e instanceof URIError?400:500))}
  };

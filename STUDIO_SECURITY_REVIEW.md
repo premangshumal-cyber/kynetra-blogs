@@ -1,0 +1,9 @@
+# Studio security review
+
+Both candidate builds retain existing same-origin validation, bearer verification, named password derivation, attempt limits, session expiry, role checks and server-side revision enforcement. No client decision grants a role. Rendering privileged navigation requires a validated summary. Authentication secrets are cleared on successful login and never included in the recovery object. The server continues to set Secure, HttpOnly and SameSite=Strict session cookies.
+
+The application caches terms briefly in memory. Cache Storage contained no API responses in the service-worker upgrade check. The Studio shell contains static assets. No new public caching policy was introduced. Session storage contains editable notice fields and document references under a user-scoped key. It is accessible to same-origin scripts and survives Lock within a tab. It is unsuitable for shared-device confidentiality. Clear or discard local drafts before handing over a device. The recovery owner is an identifier, never a session token.
+
+The shared lock blocks overlapping forms. Notice save freezes the form during the write. New notices reuse a generated UUID after ambiguous failures so the server can apply its existing revision and uniqueness constraints. This reduces duplicate risk but does not establish exactly-once delivery across independent tabs. A canceled transfer may already have reached storage. Existing document validation remains authoritative.
+
+Test credentials and synthetic notices were confined to local fixtures. No production login loops, Neon writes, schema changes, secret changes or production rollback operations were performed. This review covers the changed paths and existing regression checks. Independent security certification and hosted authenticated validation remain outstanding.

@@ -8,7 +8,15 @@ const fields=['title','slug','category','author','summary','coverAlt','seoTitle'
 const views=['pages','inbox','seo','notifications','subjects','dashboard','library','local','media','ads','backup','settings','editor','designer','analytics','users'];
 const placements=['header','navigation','feed','inline','sidebar','footer','mobile'];
 const status=text=>$('status').textContent=text;
-const guard=fn=>async(...args)=>{try{return await fn(...args)}catch(e){status(e.message||'Unable to complete this operation.')}};
+const guard=fn=>async(...args)=>{
+ const control=args[0]?.currentTarget;
+ const button=control?.tagName==='BUTTON'?control:null;
+ if(button?.getAttribute('aria-busy')==='true')return;
+ button?.setAttribute('aria-busy','true');
+ try{return await fn(...args)}
+ catch(e){status(e.message||'Unable to complete this operation.')}
+ finally{button?.removeAttribute('aria-busy')}
+};
 const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=guard(fn);return b};
 const row=(title,detail,fn)=>{const b=button(title,fn);b.className='record';const small=document.createElement('small');small.textContent=detail;b.append(small);return b};
 const localTime=iso=>iso?new Date(Date.parse(iso)-new Date(iso).getTimezoneOffset()*60000).toISOString().slice(0,16):'';
@@ -24,7 +32,7 @@ async function loadEditor(){
 async function api(action,extra={},token){
  const r=await fetch('/api/content',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({action,...extra})});
  let data;try{data=await r.json()}catch{throw Error('Server response unavailable (HTTP '+r.status+'). Your edit remains on this device.')}
- if(!r.ok)throw Error(data.error||'Request failed');return data;
+ if(!r.ok)throw Object.assign(Error(data.error||'Request failed'),{status:r.status});return data;
 }
 function theme(value){document.documentElement.dataset.theme=value;localStorage.setItem('kynetra-theme',value);$('appearance').textContent=value==='dark'||(value==='system'&&matchMedia('(prefers-color-scheme:dark)').matches)?'Light mode':'Dark mode'}
 theme(localStorage.getItem('kynetra-theme')||'system');
@@ -81,14 +89,91 @@ function show(view,opts={}){
  if(view==='designer'&&connected)guard(modules.loadTheme)();
  if(view==='local')guard(listLocal)();if(view==='media')guard(mediaLibrary)();
 }
-for(const b of document.querySelectorAll('[data-page]'))b.onclick=guard(async()=>{await persist();show(b.dataset.page)});
-async function enter(online){
- connected=online;if(online)state=await api('list',{summaries:true});
- $('login').hidden=true;$('workspace').hidden=false;$('logout').hidden=false;render();network();show(online?'dashboard':'local');
+function navigateSection(view){
+ const target=document.querySelector('[data-page="'+view+'"]');
+ if(!target||target.hidden||!views.includes(view))return;
+ show(view);
 }
-$('sign-in').onsubmit=guard(async e=>{e.preventDefault();await api('login',{},$('token').value);$('token').value='';await enter(true);status('Signed in')});
-$('offline').onclick=guard(()=>enter(false));
-$('logout').onclick=guard(async()=>{await persist();if(connected)await api('logout');connected=false;location.reload()});
+for(const b of document.querySelectorAll('[data-page]'))b.onclick=guard(async()=>{
+ await persist();
+ if(history.state?.studio!==b.dataset.page)history.pushState({studio:b.dataset.page},'');
+ navigateSection(b.dataset.page);
+});
+addEventListener('popstate',guard(async event=>{
+ if(!connected||desk.hidden||$('workspace').hidden||!views.includes(event.state?.studio))return;
+ await persist();navigateSection(event.state.studio);
+}));
+const desk=document.querySelector('#workspace .desk');
+const authMessage=$('auth-message'),starting=$('starting'),retry=$('retry-dashboard');
+let generation=0,signing=false;
+function message(value){
+ authMessage.textContent=value;
+ authMessage.hidden=!value;
+}
+function ready(data){
+ connected=!!data;
+ if(data){state=data;noticeDesk.identify(data.draftOwner)}
+ render();network();
+ starting.hidden=true;desk.hidden=false;
+ $('login').hidden=true;$('workspace').hidden=false;$('logout').hidden=false;
+ history.replaceState({studio:data?'dashboard':'local'},'');
+ show(data?'dashboard':'local');
+}
+const summaries=()=>api('list',{summaries:true});
+async function dashboard(){
+ const attempt=++generation;
+ connected=true;
+ $('login').hidden=true;$('workspace').hidden=false;$('logout').hidden=false;
+ desk.hidden=true;starting.hidden=false;retry.hidden=true;
+ const heading=starting.querySelector('h2');
+ heading.textContent='Signed in. Loading dashboard…';
+ try{
+  const data=await summaries();
+  if(attempt!==generation)return;
+  ready(data);status('Signed in');
+ }catch(error){
+  if(attempt!==generation)return;
+  if(error.status===401){
+   connected=false;$('workspace').hidden=true;$('logout').hidden=true;$('login').hidden=false;
+   message('Session unavailable. Check cookies and sign in again.');
+   return;
+  }
+  heading.textContent='Dashboard unavailable. Check your connection and retry.';
+  retry.hidden=false;retry.focus();
+ }
+}
+retry.onclick=dashboard;
+function signIn(authenticate){
+ return async event=>{
+  event.preventDefault();
+  if(signing||$('login').hidden)return;
+  signing=true;generation++;
+  const form=event.currentTarget,submit=form.querySelector('button'),label=submit.textContent;
+  const controls=[...$('login').querySelectorAll('input,button')];
+  controls.forEach(el=>el.disabled=true);
+  submit.textContent='Signing in…';form.setAttribute('aria-busy','true');
+  message('Signing in…');
+  try{
+   await authenticate();
+   $('token').value=$('password').value='';
+   message('');
+   await dashboard();
+  }catch(error){
+   message(error.status===429?'Too many attempts. Try again in ten minutes.':[401,403].includes(error.status)?'Sign-in failed. Check your credentials and try again.':'Unable to sign in. Check your connection and try again.');
+  }finally{
+   signing=false;controls.forEach(el=>el.disabled=false);
+   submit.textContent=label;form.removeAttribute('aria-busy');
+  }
+ };
+}
+$('sign-in').onsubmit=signIn(()=>api('login',{},$('token').value));
+$('offline').onclick=guard(()=>{generation++;ready(null)});
+$('logout').onclick=guard(async()=>{
+ const lock=$('logout');if(lock.disabled)return;
+ lock.disabled=true;lock.textContent='Locking…';generation++;
+ try{if(!noticeDesk.canLock())throw Error('Wait for the current operation or save your draft before locking.');await persist();await modules.inbox.flush();if(connected)await api('logout');connected=false;noticeDesk.locked();location.reload()}
+ catch(error){lock.disabled=false;lock.textContent='Retry lock';throw error}
+});
 $('reload').onclick=guard(async()=>{state=await api('list',{summaries:true});connected=true;render();network();status('Library refreshed')});
 $('new').onclick=guard(async()=>{if(!connected||state.storage!=='postgres')throw Error('Sign in to the publishing database to create a notification.');await persist();show('notifications',{newNotice:true})});$('filter').oninput=render;$('state').onchange=render;
 async function registerAsset(file){
@@ -184,6 +269,10 @@ for(const id of ['rail-width','scale']){
 const palette=()=>{const q=$('command-query').value.toLowerCase();$('command-results').replaceChildren(...[...document.querySelectorAll('[data-page]:not([hidden]),#new')].map(b=>[b.textContent.trim()||'New notification',b]).filter(([s])=>s.toLowerCase().includes(q)).map(([s,b])=>button(s,()=>{$('palette').close();if(['draft','publish','word'].includes(b.id)&&!current)return status('Open an article first.');b.click()})))};
 $('commands').onclick=()=>{$('palette').showModal();palette();$('command-query').focus()};$('command-query').oninput=palette;
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$('workspace').hidden){e.preventDefault();$('commands').click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&current){e.preventDefault();guard(()=>save('draft'))()}});
-const modules=management({guard,status,button,download,enter});
+const modules=management({guard,status,button,download,signIn});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/studio-sw.js').then(()=>navigator.serviceWorker.ready).then(reg=>reg.active?.postMessage({type:'PREPARE_STUDIO'})).catch(()=>status('Offline application caching unavailable in this browser.'));
-api('list',{summaries:true}).then(async data=>{state=data;await enter(true)}).catch(()=>{});
+summaries().then(data=>{
+ if(!generation)ready(data);
+}).catch(error=>{
+ if(!generation&&error.status!==401)message('Could not restore your session. Sign in to retry.');
+});

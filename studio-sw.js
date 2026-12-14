@@ -1,18 +1,25 @@
 const VERSION='kynetra-studio-__BUILD__';
-const PUBLIC_VERSION='kynetra-public-__BUILD__';
+const PUBLIC_VERSION='kynetra-public-__BUILD__'+''/*RELEASE_SUFFIX*/;
 const PUBLIC_SHELL=['/site.js','/style.css','/fonts/spectral.woff2','/fonts/work.woff2','/assets/theme.css','/assets/notice-detail.css','/assets/experience.css','/assets/theme.interaction.css','/assets/notice-detail.interaction.css','/brand.svg','/social-card.png','/site.webmanifest'];
+// Cloudflare static releases inject their exact immutable public assets here.
+const IMMUTABLE_PUBLIC_SHELL=[];
 const PAGE_LIMIT=32,MAX_AGE=24*60*60*1000;
 const publicRoute=path=>/^(?:\/|\/(?:notifications|archive|phd-admissions|research-projects|central-government-jobs|state-government-jobs|exams|admit-cards|merit-lists)(?:\/[^/]+)?\/?|\/(?:notice|notification)\/[^/]+\/?)$/.test(path);
 const SHELL=['/studio','/studio-client.js','/studio-ui.css','/editor.css','/style.css','/brand.svg','/fonts/spectral.woff2','/fonts/work.woff2'];
 const studioPath=path=>/^\/studio(?:\.html|\/)?$/.test(path);
-async function prepareStudio(){const cache=await caches.open(VERSION);await cache.addAll(SHELL)}
+async function prepareStudio(){
+ const cache=await caches.open(VERSION);
+ const present=await Promise.all(SHELL.map(path=>cache.match(path)));
+ if(present.every(Boolean))return;
+ await cache.addAll(SHELL.map(path=>new Request(path,{cache:'reload'})));
+}
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  // Preserve a previously installed Studio shell; ordinary readers need not download it.
  const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
  const keys=(await caches.keys()).filter(k=>k.startsWith('kynetra-studio-'));
  const hadStudio=(await Promise.all(keys.map(async k=>!!(await (await caches.open(k)).match('/studio'))))).some(Boolean);
  if(hadStudio||windows.some(c=>studioPath(new URL(c.url).pathname)))await prepareStudio();
- try{await (await caches.open(PUBLIC_VERSION)).addAll(PUBLIC_SHELL)}catch{}
+ try{await (await caches.open(PUBLIC_VERSION)).addAll([...PUBLIC_SHELL,...IMMUTABLE_PUBLIC_SHELL])}catch{}
  await self.skipWaiting()
 })()));
 self.addEventListener('message',event=>{
@@ -23,6 +30,9 @@ self.addEventListener('fetch',event=>{
  const u=new URL(event.request.url);if(event.request.method!=='GET'||u.origin!==location.origin)return;
  if(event.request.mode==='navigate'&&!u.search&&publicRoute(u.pathname)){
   event.respondWith(publicNavigation(event.request));return;
+ }
+ if(IMMUTABLE_PUBLIC_SHELL.includes(u.pathname)&&!u.search){
+  event.respondWith((async()=>{const cache=await caches.open(PUBLIC_VERSION);const stored=await cache.match(event.request);if(stored)return stored;const result=await fetch(event.request);if(result.ok&&!result.redirected)try{await cache.put(event.request,result.clone())}catch{}return result})());return;
  }
  if(PUBLIC_SHELL.includes(u.pathname)&&!u.search){
   event.respondWith((async()=>{const cache=await caches.open(PUBLIC_VERSION);try{const response=await fetch(event.request);if(response.ok&&!response.redirected)try{await cache.put(event.request,response.clone())}catch{}return response}catch(error){const cached=(await cache.match(event.request))||(await (await caches.open(VERSION)).match(u.pathname));if(cached)return cached;throw error}})());return;
@@ -44,6 +54,17 @@ async function publicNavigation(request){
  const cache=await caches.open(PUBLIC_VERSION);
  try{
   const response=await fetch(request);
+  // A confirmed withdrawal invalidates the detail page, previous slugs and
+  // any saved listing that could still advertise it. Retain unrelated notices.
+  if((response.status===404||response.status===410)&&/^\/(notice|notification)\//.test(new URL(request.url).pathname)){
+   try{
+    const id=new URL(request.url).pathname.replace(/\/$/,'').slice(-36);
+    for(const key of await cache.keys()){
+     const path=new URL(key.url).pathname;
+     if(publicRoute(path)&&(!/^\/(notice|notification)\//.test(path)||path.replace(/\/$/,'').endsWith(id)))await cache.delete(key);
+    }
+   }catch{ /* Cache errors must not replace the authoritative HTTP result. */ }
+  }
   // Never cache errors, authenticated/private content or arbitrary APIs.
   if(response.ok&&!response.redirected&&response.headers.get('content-type')?.includes('text/html')&&/\bpublic\b/i.test(response.headers.get('cache-control')||'')&&!/\b(?:private|no-store)\b/i.test(response.headers.get('cache-control')||'')){
    try{
@@ -62,7 +83,7 @@ async function publicNavigation(request){
   if(stored&&Date.now()-Number(stored.headers.get('x-kynetra-saved-at'))<=MAX_AGE){
    const timestamp=new Date(Number(stored.headers.get('x-kynetra-saved-at'))).toISOString();
    const message='<aside role="status" style="padding:16px;background:#fff1cf;color:#542900;border-bottom:2px solid #8a4b00">Offline saved copy ('+timestamp+'). Deadlines and eligibility may have changed. Reconnect and check the official notice before applying.</aside>';
-   const html=(await stored.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,'').replace(/(<body\b[^>]*>)/i,'$1'+message);
+   const html=(await stored.text()).replace(/media="print" data-kynetra-deferred/g,'media="all" data-kynetra-deferred').replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,'').replace(/(<body\b[^>]*>)/i,'$1'+message);
    const headers=new Headers(stored.headers);headers.delete('content-length');headers.set('cache-control','no-store');
    return new Response(html,{headers,status:200});
   }

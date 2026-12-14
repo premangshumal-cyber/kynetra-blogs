@@ -39,3 +39,16 @@ if(process.env.VERCEL_ENV==='production' && process.env.KYNETRA_CANDIDATE_DATABA
  execFileSync(process.execPath,['scripts/cutover.mjs',activate?'activate':'prepare'],{stdio:'inherit'});
  if(activate)execFileSync(process.execPath,['scripts/check-live.mjs'],{stdio:'inherit'});
 }
+if(process.env.VERCEL_ENV==='preview' && process.env.KYNETRA_BLOB_BACKUP_COMMIT && process.env.KYNETRA_BLOB_BACKUP_COMMIT===process.env.VERCEL_GIT_COMMIT_SHA){
+ const {backupObjects}=await import('./backup-objects.mjs');
+ await backupObjects();
+}
+if(process.env.KYNETRA_MEDIA_SEED_COMMIT && process.env.KYNETRA_MEDIA_SEED_COMMIT===process.env.VERCEL_GIT_COMMIT_SHA){
+ // Seed owns its connection. The following read-only build needs a fresh one.
+ const {execFileSync}=await import('node:child_process');
+ execFileSync(process.execPath,['--input-type=module','-e',"import {seedPreviewMedia} from './scripts/seed-preview-media.mjs';await seedPreviewMedia()"],{stdio:'inherit'});
+}
+if(process.env.VERCEL_ENV==='preview' && process.env.VERCEL_GIT_COMMIT_REF==='integration/infra-experience'){
+ const {previewReleaseCheck}=await import('./preview-release-check.mjs');
+ await previewReleaseCheck();
+}

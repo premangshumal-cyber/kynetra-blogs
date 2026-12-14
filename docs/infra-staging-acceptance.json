@@ -1,0 +1,392 @@
+{
+  "asOf": "2026-12-11",
+  "codeCommit": "9dd9555b99dc836bc3b2df5965b850e2ed069dda",
+  "deployment": "https://c82a5721.kynetra-infra-staging.pages.dev",
+  "version": {
+    "revision": "0ed0339edb199bed2b1ce287a0ad19e0b61682cb06c13b25c91555a0adf626b3",
+    "notices": 106,
+    "media": 3,
+    "files": 774
+  },
+  "tests": {
+    "tests": 50,
+    "pass": 50,
+    "fail": 0,
+    "skipped": 0
+  },
+  "noticeURLChecks": {
+    "attempted": 106,
+    "ok": 106,
+    "failures": []
+  },
+  "hostedReadbacks": [
+    {
+      "path": "/state-government-jobs/all-india/",
+      "status": 200,
+      "bytes": 16981,
+      "etag": "\"cb5fc7a678bd11484291e93fdbf351eb\"",
+      "cache": null,
+      "contentRange": null,
+      "robots": "noindex, nofollow",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "path": "/_release.json",
+      "status": 200,
+      "bytes": 115,
+      "etag": "\"67d00b84777299bd6f0486f8bb484c43\"",
+      "cache": null,
+      "contentRange": null,
+      "robots": "noindex, nofollow",
+      "contentType": "application/json"
+    },
+    {
+      "path": "/",
+      "status": 200,
+      "bytes": 100446,
+      "etag": "\"73381b591bf47b455314b292e34f2133\"",
+      "cache": null,
+      "contentRange": null,
+      "robots": "noindex, nofollow",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "path": "/notifications?q=NTA",
+      "status": 200,
+      "bytes": 12812,
+      "etag": null,
+      "cache": null,
+      "contentRange": null,
+      "robots": "noindex, follow",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "path": "/archive/",
+      "status": 200,
+      "bytes": 28953,
+      "etag": "\"0a40117fa783598e41dce1943fa7f7a8\"",
+      "cache": null,
+      "contentRange": null,
+      "robots": "noindex, nofollow",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "path": "/feed.xml",
+      "status": 200,
+      "bytes": 44793,
+      "etag": "\"6a008e46d63eb82277923e83d7cd0f97\"",
+      "cache": null,
+      "contentRange": null,
+      "robots": "noindex, nofollow",
+      "contentType": "application/xml"
+    },
+    {
+      "path": "/sitemap.xml",
+      "status": 200,
+      "bytes": 46401,
+      "etag": "\"b2e17455ae602c96d162a1a8c71c06ab\"",
+      "cache": null,
+      "contentRange": null,
+      "robots": "noindex, nofollow",
+      "contentType": "application/xml"
+    },
+    {
+      "path": "/draft/example",
+      "status": 404,
+      "bytes": 0,
+      "etag": null,
+      "cache": null,
+      "contentRange": null,
+      "robots": "noindex",
+      "contentType": null
+    },
+    {
+      "path": "/studio",
+      "status": 302,
+      "bytes": 0,
+      "etag": null,
+      "cache": null,
+      "contentRange": null,
+      "robots": null,
+      "contentType": null
+    },
+    {
+      "path": "/_data/context.json",
+      "status": 404,
+      "bytes": 0,
+      "etag": null,
+      "cache": null,
+      "contentRange": null,
+      "robots": "noindex",
+      "contentType": null
+    },
+    {
+      "path": "/api/public-notices?kind=phd",
+      "status": 200,
+      "bytes": 18471,
+      "etag": "\"4faf1f2e550c70f0db5e99fb4221641b92bf9afdda596da8461fb04285e4eeda\"",
+      "cache": null,
+      "contentRange": null,
+      "robots": null,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "path": "/api/media?id=dfa3af83d5723bba655f20ec3c945a26bc4687e3c7794db6313e6eac56e64dcd.pdf",
+      "status": 206,
+      "bytes": 64,
+      "etag": "\"ec0060342c682640590e498147ba2ad9\"",
+      "cache": null,
+      "contentRange": "bytes 0-63/1282336",
+      "robots": "noindex, nofollow",
+      "contentType": "application/pdf",
+      "prefixMatch": true
+    },
+    {
+      "path": "/media/dfa3af83d5723bba655f20ec3c945a26bc4687e3c7794db6313e6eac56e64dcd.pdf",
+      "status": 206,
+      "bytes": 64,
+      "etag": "\"ec0060342c682640590e498147ba2ad9\"",
+      "cache": null,
+      "contentRange": "bytes 0-63/1282336",
+      "robots": "noindex, nofollow",
+      "contentType": "application/pdf",
+      "prefixMatch": true
+    }
+  ],
+  "pdfChecks": [
+    {
+      "path": "/media/dfa3af83d5723bba655f20ec3c945a26bc4687e3c7794db6313e6eac56e64dcd.pdf",
+      "fullFileBytes": 1282336,
+      "fullSHA256MatchedFilename": true,
+      "rangeStatus": 206,
+      "rangeBytes": 64
+    },
+    {
+      "path": "/api/media?id=dfa3af83d5723bba655f20ec3c945a26bc4687e3c7794db6313e6eac56e64dcd.pdf",
+      "fullFileBytes": 1282336,
+      "fullSHA256MatchedFilename": true,
+      "rangeStatus": 206,
+      "rangeBytes": 64
+    },
+    {
+      "path": "/media/f23348dd9638a600fe4ae93828663e5509a9423b02d5b9d0b2266e6d71054b25.pdf",
+      "fullFileBytes": 711689,
+      "fullSHA256MatchedFilename": true,
+      "rangeStatus": 206,
+      "rangeBytes": 64
+    },
+    {
+      "path": "/api/media?id=f23348dd9638a600fe4ae93828663e5509a9423b02d5b9d0b2266e6d71054b25.pdf",
+      "fullFileBytes": 711689,
+      "fullSHA256MatchedFilename": true,
+      "rangeStatus": 206,
+      "rangeBytes": 64
+    },
+    {
+      "path": "/media/e7070b5a2cf981cf71c13a383f2d159d8f9384b54608204caa6683444981910b.pdf",
+      "fullFileBytes": 601375,
+      "fullSHA256MatchedFilename": true,
+      "rangeStatus": 206,
+      "rangeBytes": 64
+    },
+    {
+      "path": "/api/media?id=e7070b5a2cf981cf71c13a383f2d159d8f9384b54608204caa6683444981910b.pdf",
+      "fullFileBytes": 601375,
+      "fullSHA256MatchedFilename": true,
+      "rangeStatus": 206,
+      "rangeBytes": 64
+    }
+  ],
+  "mobileConditional": {
+    "status": 304,
+    "responseBytes": 0
+  },
+  "visual": {
+    "publicViewportsAndThemes": 92,
+    "publicIdentical": 92,
+    "studioPairs": 12,
+    "studioIdentical": 12,
+    "finalRouteFixRetainedAllEarlierHTMLAndAssets": true
+  },
+  "backupVerification": {
+    "nativePostgres": "17.12",
+    "tables": 22,
+    "rows": 1158,
+    "columns": 85,
+    "indexes": 36,
+    "constraints": 40,
+    "sequences": 4,
+    "privateObjects": 17,
+    "privateObjectBytes": 27112893,
+    "configurationFileDigests": 4
+  },
+  "lastBenchmarkedCode": "8947e22f409415602ddc2ccd87e31039ec991c6c",
+  "localLoad": {
+    "baseline": {
+      "clients": 1,
+      "requests": 25,
+      "failures": 0,
+      "bytes": 1500340,
+      "seconds": 4.97,
+      "rps": 5,
+      "p50ms": 143.82,
+      "p95ms": 386.9,
+      "p99ms": 967.1
+    },
+    "staging": [
+      {
+        "clients": 1,
+        "requests": 25,
+        "failures": 0,
+        "bytes": 1503950,
+        "seconds": 0.54,
+        "rps": 46.1,
+        "p50ms": 18.71,
+        "p95ms": 56.07,
+        "p99ms": 104.03
+      },
+      {
+        "clients": 10,
+        "requests": 100,
+        "failures": 0,
+        "bytes": 6015800,
+        "seconds": 0.41,
+        "rps": 241.7,
+        "p50ms": 37.33,
+        "p95ms": 67.95,
+        "p99ms": 80.22
+      },
+      {
+        "clients": 100,
+        "requests": 300,
+        "failures": 0,
+        "bytes": 18047400,
+        "seconds": 1.5,
+        "rps": 199.7,
+        "p50ms": 306.95,
+        "p95ms": 1284.29,
+        "p99ms": 1367.68
+      },
+      {
+        "clients": 4,
+        "requests": 500,
+        "failures": 0,
+        "bytes": 30079000,
+        "seconds": 1.56,
+        "rps": 319.9,
+        "p50ms": 10.11,
+        "p95ms": 28.98,
+        "p99ms": 34.83
+      }
+    ]
+  },
+  "localLighthouse": [
+    {
+      "variant": "original",
+      "formFactor": "mobile",
+      "score": 99,
+      "LCP": 1206.33,
+      "CLS": 0.0004445827638815217,
+      "TBT": 136.33500000000004,
+      "version": "13.8.0"
+    },
+    {
+      "variant": "original",
+      "formFactor": "desktop",
+      "score": 92,
+      "LCP": 1203.418,
+      "CLS": 0.001346377389312441,
+      "TBT": 130,
+      "version": "13.8.0"
+    },
+    {
+      "variant": "static",
+      "formFactor": "mobile",
+      "score": 98,
+      "LCP": 1202.534,
+      "CLS": 0.0004445827638815217,
+      "TBT": 160,
+      "version": "13.8.0"
+    },
+    {
+      "variant": "static",
+      "formFactor": "desktop",
+      "score": 85,
+      "LCP": 1246.231,
+      "CLS": 0.0008026519952272338,
+      "TBT": 237.5,
+      "version": "13.8.0"
+    }
+  ],
+  "assetOnlySimulation": {
+    "seconds": 60.178439753000006,
+    "requests": 240,
+    "failures": 0,
+    "p95ms": 19.35265500000014,
+    "bindings": [
+      "ASSETS"
+    ]
+  },
+  "hostedCacheSamplesOnPreviousRelease": [
+    [
+      "/",
+      1,
+      "200 3.729873",
+      "public, max-age=0, must-revalidate",
+      "public, max-age=30, stale-while-revalidate=15, stale-if-error=60",
+      null,
+      null,
+      "\"73381b591bf47b455314b292e34f2133\""
+    ],
+    [
+      "/",
+      2,
+      "200 3.571026",
+      "public, max-age=0, must-revalidate",
+      "public, max-age=30, stale-while-revalidate=15, stale-if-error=60",
+      null,
+      null,
+      "\"73381b591bf47b455314b292e34f2133\""
+    ],
+    [
+      "/",
+      3,
+      "200 4.910196",
+      "public, max-age=0, must-revalidate",
+      "public, max-age=30, stale-while-revalidate=15, stale-if-error=60",
+      null,
+      null,
+      "\"73381b591bf47b455314b292e34f2133\""
+    ],
+    [
+      "/immutable/b45f33ccd976b1e6f1b1f0848c768e315688e6d2df11b817c184416fc48efd09/style.css",
+      1,
+      "200 3.618626",
+      "public, max-age=31536000, immutable",
+      null,
+      null,
+      null,
+      "\"01cd51ab0bac13c3937a23d1e9a71643\""
+    ],
+    [
+      "/immutable/b45f33ccd976b1e6f1b1f0848c768e315688e6d2df11b817c184416fc48efd09/style.css",
+      2,
+      "200 5.745704",
+      "public, max-age=31536000, immutable",
+      null,
+      null,
+      null,
+      "\"01cd51ab0bac13c3937a23d1e9a71643\""
+    ],
+    [
+      "/immutable/b45f33ccd976b1e6f1b1f0848c768e315688e6d2df11b817c184416fc48efd09/style.css",
+      3,
+      "200 4.951367",
+      "public, max-age=31536000, immutable",
+      null,
+      null,
+      null,
+      "\"01cd51ab0bac13c3937a23d1e9a71643\""
+    ]
+  ]
+}

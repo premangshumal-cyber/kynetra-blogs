@@ -1,0 +1,57 @@
+import {testServer} from './test-server.mjs';
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+const server=await testServer();
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+try{
+ const page=await browser.newPage();
+ page.setDefaultTimeout(10000);
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.name));
+ page.on('dialog',dialog=>dialog.accept());
+ let writes=0;
+ page.on('request',r=>{if(r.method()==='POST'&&r.postDataJSON().action==='save')writes++});
+ await page.goto(server.url+'/studio');
+ await page.fill('#token',server.secret);
+ await page.click('#connect');
+ await page.waitForSelector('.metric');
+ await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+ await page.click('#new');
+ const title=page.locator('#notice-form [name=title]');
+ await title.fill('Local recovery test');
+ await page.waitForFunction(()=>document.querySelector('#notice-message').textContent.includes('Saved locally'));
+ assert.equal(writes,0);
+ await page.reload();await page.click('#new');
+ await title.waitFor();
+ assert.equal(await title.inputValue(),'Local recovery test');
+ await page.locator('#notice-draft').evaluate(b=>{b.click();b.click()});
+ await page.waitForSelector('.notice-title');
+ assert.equal(writes,1);
+ await page.selectOption('#notice-status-filter','draft');
+ await page.selectOption('#order-filter','deadline');
+ await page.fill('#notice-filter','Local recovery');
+ await page.waitForTimeout(400);
+ assert.equal(await page.locator('.notice-title').count(),1);
+ await page.click('[data-page=dashboard]');
+ await page.click('[data-page=notifications]');
+ await page.goBack();await page.waitForSelector('[data-view=dashboard]');
+ await page.goForward();await page.waitForSelector('[data-view=notifications]');
+ await page.click('.notice-title');
+ await title.waitFor();
+ for(const width of [320,360,390,412,768,1024,1280,1440,1920]){
+  await page.setViewportSize({width,height:800});
+  console.log('editor overflow',width,await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth));
+ }
+ await page.fill('#notice-form [name=description]','Isolated fixture for testing publication.');
+ await page.fill('#notice-form [name=source_url]','https://fixture.invalid/');
+ await page.check('#notice-verified');
+ await page.locator('#notice-publish').evaluate(b=>{b.click();b.click()});
+ await page.waitForSelector('#notice-list-pane');
+ assert.equal(writes,2);
+ const {rows}=await server.db.query('SELECT state,revision FROM opportunities');
+ assert.equal(rows.length,1);
+ assert.equal(rows[0].state,'published');
+ assert.equal(Number(rows[0].revision),2);
+ assert.deepEqual(errors,[]);
+ console.log('Recovery, draft, double-submit and history checks passed');
+}finally{await browser.close();await server.close()}

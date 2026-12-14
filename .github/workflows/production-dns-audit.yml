@@ -1,0 +1,21 @@
+name: Read-only production DNS and HTTP audit
+on:
+  workflow_dispatch:
+  push:
+    branches: ['integration/infra-experience']
+    paths:
+      - 'scripts/production-dns-audit.mjs'
+      - '.github/workflows/production-dns-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/integration/infra-experience'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Observe public DNS and production HTTP (no secrets, no writes)
+        run: node scripts/production-dns-audit.mjs

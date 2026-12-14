@@ -1,0 +1,18 @@
+name: Read-only external PDF exceptions audit
+on:
+  workflow_dispatch:
+  push:
+    branches: ['integration/infra-experience']
+    paths: ['scripts/audit-external-pdfs.mjs', '.github/workflows/external-pdf-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/integration/infra-experience'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node scripts/audit-external-pdfs.mjs

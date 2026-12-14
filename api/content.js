@@ -46,7 +46,7 @@ export function contentHandler({db=database(),read=readLegacy,save=saveLegacy}={
     return res.json({...converted,html:content.safeHtml(converted.html)});
    }
    if(db){
-    if(b.action==='list')return res.json(projectState({...await db.transaction(q=>snapshot(q,b.summaries===true)),storage:'postgres'},user));
+    if(b.action==='list')return res.json({...projectState({...await db.transaction(q=>snapshot(q,b.summaries===true)),storage:'postgres'},user),draftOwner:user.id||'admin'});
     if(b.action==='backup')return res.json(makeBackup(await db.transaction(q=>snapshot(q))));
     if(b.action==='getArticle'){const r=await db.query('SELECT document FROM articles WHERE id=$1',[b.id]);if(!r.rows.length || (user.role==='author'&&r.rows[0].document.ownerId!==user.id))throw problem(404,'Article unavailable');return res.json(r.rows[0].document)}
     if(b.action==='revisions')return res.json((await db.query("SELECT revision,saved_at,document->>'title' AS title FROM article_revisions WHERE article_id=$1 ORDER BY revision DESC LIMIT 100",[b.id])).rows);
