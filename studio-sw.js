@@ -7,7 +7,12 @@ const PAGE_LIMIT=32,MAX_AGE=24*60*60*1000;
 const publicRoute=path=>/^(?:\/|\/(?:notifications|archive|phd-admissions|research-projects|central-government-jobs|state-government-jobs|exams|admit-cards|merit-lists)(?:\/[^/]+)?\/?|\/(?:notice|notification)\/[^/]+\/?)$/.test(path);
 const SHELL=['/studio','/studio-client.js','/studio-ui.css','/editor.css','/style.css','/brand.svg','/fonts/spectral.woff2','/fonts/work.woff2'];
 const studioPath=path=>/^\/studio(?:\.html|\/)?$/.test(path);
-async function prepareStudio(){const cache=await caches.open(VERSION);await cache.addAll(SHELL)}
+async function prepareStudio(){
+ const cache=await caches.open(VERSION);
+ const present=await Promise.all(SHELL.map(path=>cache.match(path)));
+ if(present.every(Boolean))return;
+ await cache.addAll(SHELL.map(path=>new Request(path,{cache:'reload'})));
+}
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  // Preserve a previously installed Studio shell; ordinary readers need not download it.
  const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});

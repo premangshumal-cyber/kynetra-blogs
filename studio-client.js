@@ -8,7 +8,15 @@ const fields=['title','slug','category','author','summary','coverAlt','seoTitle'
 const views=['pages','inbox','seo','notifications','subjects','dashboard','library','local','media','ads','backup','settings','editor','designer','analytics','users'];
 const placements=['header','navigation','feed','inline','sidebar','footer','mobile'];
 const status=text=>$('status').textContent=text;
-const guard=fn=>async(...args)=>{try{return await fn(...args)}catch(e){status(e.message||'Unable to complete this operation.')}};
+const guard=fn=>async(...args)=>{
+ const control=args[0]?.currentTarget;
+ const button=control?.tagName==='BUTTON'?control:null;
+ if(button?.getAttribute('aria-busy')==='true')return;
+ button?.setAttribute('aria-busy','true');
+ try{return await fn(...args)}
+ catch(e){status(e.message||'Unable to complete this operation.')}
+ finally{button?.removeAttribute('aria-busy')}
+};
 const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=guard(fn);return b};
 const row=(title,detail,fn)=>{const b=button(title,fn);b.className='record';const small=document.createElement('small');small.textContent=detail;b.append(small);return b};
 const localTime=iso=>iso?new Date(Date.parse(iso)-new Date(iso).getTimezoneOffset()*60000).toISOString().slice(0,16):'';
@@ -81,7 +89,20 @@ function show(view,opts={}){
  if(view==='designer'&&connected)guard(modules.loadTheme)();
  if(view==='local')guard(listLocal)();if(view==='media')guard(mediaLibrary)();
 }
-for(const b of document.querySelectorAll('[data-page]'))b.onclick=guard(async()=>{await persist();show(b.dataset.page)});
+function navigateSection(view){
+ const target=document.querySelector('[data-page="'+view+'"]');
+ if(!target||target.hidden||!views.includes(view))return;
+ show(view);
+}
+for(const b of document.querySelectorAll('[data-page]'))b.onclick=guard(async()=>{
+ await persist();
+ if(history.state?.studio!==b.dataset.page)history.pushState({studio:b.dataset.page},'');
+ navigateSection(b.dataset.page);
+});
+addEventListener('popstate',guard(async event=>{
+ if(!connected||desk.hidden||$('workspace').hidden||!views.includes(event.state?.studio))return;
+ await persist();navigateSection(event.state.studio);
+}));
 const desk=document.querySelector('#workspace .desk');
 const authMessage=$('auth-message'),starting=$('starting'),retry=$('retry-dashboard');
 let generation=0,signing=false;
@@ -91,10 +112,11 @@ function message(value){
 }
 function ready(data){
  connected=!!data;
- if(data)state=data;
+ if(data){state=data;noticeDesk.identify(data.draftOwner)}
  render();network();
  starting.hidden=true;desk.hidden=false;
  $('login').hidden=true;$('workspace').hidden=false;$('logout').hidden=false;
+ history.replaceState({studio:data?'dashboard':'local'},'');
  show(data?'dashboard':'local');
 }
 const summaries=()=>api('list',{summaries:true});
@@ -137,7 +159,7 @@ function signIn(authenticate){
    message('');
    await dashboard();
   }catch(error){
-   message([401,403].includes(error.status)?'Sign-in failed. Check your credentials and try again.':'Unable to sign in. Check your connection and try again.');
+   message(error.status===429?'Too many attempts. Try again in ten minutes.':[401,403].includes(error.status)?'Sign-in failed. Check your credentials and try again.':'Unable to sign in. Check your connection and try again.');
   }finally{
    signing=false;controls.forEach(el=>el.disabled=false);
    submit.textContent=label;form.removeAttribute('aria-busy');
@@ -149,7 +171,7 @@ $('offline').onclick=guard(()=>{generation++;ready(null)});
 $('logout').onclick=guard(async()=>{
  const lock=$('logout');if(lock.disabled)return;
  lock.disabled=true;lock.textContent='Locking…';generation++;
- try{await persist();if(connected)await api('logout');connected=false;location.reload()}
+ try{if(!noticeDesk.canLock())throw Error('Wait for the current operation or save your draft before locking.');await persist();if(connected)await api('logout');connected=false;noticeDesk.locked();location.reload()}
  catch(error){lock.disabled=false;lock.textContent='Retry lock';throw error}
 });
 $('reload').onclick=guard(async()=>{state=await api('list',{summaries:true});connected=true;render();network();status('Library refreshed')});
