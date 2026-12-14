@@ -61,4 +61,8 @@ try{
 }finally{await browser.close();await server.close()}
 
 // Chromium supports the clipboard permissions exercised by the isolated inbox suite.
-if(engine==='chromium')await import('./inbox-check.mjs');
+if(engine==='chromium'){
+ await import('./inbox-check.mjs');
+ await import('./studio-runtime.mjs');
+ await import('./studio-acceptance.mjs');
+}
