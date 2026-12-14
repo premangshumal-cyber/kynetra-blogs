@@ -24,12 +24,17 @@ if(publishRef!=='integration/infra-experience'||info.production_branch===publish
 // Move through deployment history until the start of the UTC month. Allow at most 12 per day on average.
 console.log('Checking the Pages deployment budget');
 const month=new Date();month.setUTCDate(1);month.setUTCHours(0,0,0,0);
-let count=0,complete=false;
+let count=0,complete=false,latestPreview;
 const seen=new Set();
 for(let page=1;page<=20;page++){
  const {result:d,result_info:pagination}=await get('/deployments?per_page=25&page='+page);
  if(!Array.isArray(d)||d.some(x=>!x.id||!Number.isFinite(Date.parse(x.created_on))||seen.has(x.id)))throw Error('Invalid or repeated deployment history');
- for(const x of d)seen.add(x.id);
+ for(const x of d){
+  seen.add(x.id);
+  if(x.environment==='preview' && x.deployment_trigger?.metadata?.branch===publishRef &&
+     x.latest_stage?.status==='success' && x.latest_stage?.name==='deploy' &&
+     (!latestPreview||Date.parse(x.created_on)>Date.parse(latestPreview.created_on)))latestPreview=x;
+ }
  count+=d.filter(x=>Date.parse(x.created_on)>=month).length;
  if(count>=380)throw Error('Staging project has reached its deployment reserve');
  if(!d.length||(Number.isInteger(pagination?.total_pages)&&page>=pagination.total_pages)||(!pagination?.total_pages&&d.length<25)){complete=true;break}
@@ -90,8 +95,17 @@ try{
   }));
  }
  else if(prior&&['revision','audience','sealVersion','notices','media','files','publicIdSha256'].every(k=>prior[k]===expected[k])){
-  const acceptance=await verifyHostedRelease(out,stableOrigin);
-  console.log('Published content is current',JSON.stringify(acceptance));
+  // A prior upload may have succeeded even when its hosted checks failed.
+  // Recheck both hosts without creating a duplicate deployment.
+  if(!latestPreview||!/^[a-f0-9-]{36}$/.test(latestPreview.id)||
+    latestPreview.url!=='https://'+latestPreview.id.slice(0,8)+'.'+project+'.pages.dev'){
+   console.log('Cannot identify a matching successful integration preview.');
+   throw Error('Missing immutable preview');
+  }
+  console.log('Verifying existing Pages deployment',latestPreview.id);
+  const immutableAcceptance=await verifyHostedRelease(out,latestPreview.url);
+  const movingAcceptance=await verifyHostedRelease(out,stableOrigin);
+  console.log('Published content is current',JSON.stringify({id:latestPreview.id,immutableAcceptance,movingAcceptance}));
  }
  else execFileSync(process.execPath,['scripts/pages-upload.mjs',out],{stdio:'inherit',env:{CLOUDFLARE_ACCOUNT_ID:account,CLOUDFLARE_API_TOKEN:token,
    KYNETRA_PUBLISH_REF:publishRef,GITHUB_ACTIONS:process.env.GITHUB_ACTIONS,GITHUB_REF_NAME:process.env.GITHUB_REF_NAME,GITHUB_SHA:process.env.GITHUB_SHA}});

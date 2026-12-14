@@ -115,6 +115,11 @@ test('integrated static release: immutable assets, public PDF ranges, search, pr
    if(url.pathname==='/')result.headers.delete('X-Robots-Tag');
    return result;
   }}),/staging noindex/);
+  let transient=0;
+  const recoveredRead=await verifyHostedRelease(out,host,{transport:(url,init)=>
+   url.pathname==='/' && !transient++ ? new Response(null,{status:503}):transport(url,init)});
+  assert.equal(recoveredRead.retries,1);
+  assert.equal(recoveredRead.requests,hosted.requests+1);
   assert.equal(hosted.statuses.open.count,1);
   assert.equal(hosted.statuses.archived.count,0);
   assert.equal(hosted.statuses.open.sha256,createHash('sha256').update(published.id).digest('hex'));

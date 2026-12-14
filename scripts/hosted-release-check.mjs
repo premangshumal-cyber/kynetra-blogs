@@ -8,7 +8,13 @@ import {verifyReleaseSeal} from './release-seal.mjs';
 
 const project='kynetra-infra-staging.pages.dev';
 const sha=b=>createHash('sha256').update(b).digest('hex');
-const check=(ok,what)=>{if(!ok)throw Error('Hosted staging acceptance failed: '+what)};
+const check=(ok,what)=>{
+ if(ok)return;
+ // The log can be public. Only a fixed category is safe, never a URL or response.
+ const category=what.match(/^(?:asset HTTP [0-9]{3}|JSON HTTP [0-9]{3}|missing body|asset bytes|oversized asset|HTML content type|staging noindex|JSON mismatch|mobile noindex|listing membership|listing headers|listing envelope|listing ID set|pagination termination|legacy redirect|private route|detail ETag validation|PDF range headers|PDF range bytes)(?= |$)/)?.[0];
+ if(category)console.log('Hosted check failed:',category);
+ throw Error('Hosted staging acceptance failed: '+what);
+};
 export async function verifyHostedRelease(root,origin,{transport=fetch}={}){
  const target=new URL(origin);
  check(target.protocol==='https:'&&!target.port&&!target.username&&!target.password&&target.pathname==='/'&&!target.search&&!target.hash&&
@@ -18,12 +24,26 @@ export async function verifyHostedRelease(root,origin,{transport=fetch}={}){
  const map=JSON.parse(await readFile(join(root,'_data/notices.json'),'utf8'));
  const ids=Object.keys(map).sort();
  check(ids.length<=1000,'notice audit budget');
- let requests=0;
+ let requests=0,retries=0;
  async function get(path,headers={}){
   check(path.startsWith('/')&&!path.startsWith('//'),'unsafe path');
-  requests++;
-  check(requests<=4600,'request audit budget');
-  return transport(new URL(path,target),{method:'GET',headers,redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(20000)});
+  for(let attempt=0;;attempt++){
+   requests++;
+   check(requests<=4600,'request audit budget');
+   let r;
+   try{
+    r=await transport(new URL(path,target),{method:'GET',headers,redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(20000)});
+   }catch(e){
+    if(attempt>=2||retries>=6||!['TypeError','TimeoutError'].includes(e.name))throw e;
+   }
+   if(r){
+    if(![502,503,504].includes(r.status)||attempt>=2||retries>=6)return r;
+    await r.body?.cancel();
+   }
+   // Only retry transient GET failures. Integrity errors and redirects stay fatal.
+   retries++;
+   await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));
+  }
  }
  async function bytes(path,expected,{html=false}={}){
   const r=await get(path);
@@ -118,5 +138,5 @@ export async function verifyHostedRelease(root,origin,{transport=fetch}={}){
    }
   }
  }
- return {notices:ids.length,media:media.length,requests,revision:receipt.revision,statuses};
+ return {notices:ids.length,media:media.length,requests,retries,revision:receipt.revision,statuses};
 }
