@@ -42,7 +42,7 @@ try{
  await reader.locator('#theme').click();assert.equal(await reader.evaluate(()=>document.documentElement.dataset.theme),'dark');
  for(const [k,v] of Object.entries({name:'Test',email:'local@example.org',subject:'New deadline',message:'Please check the closing date.'}))await reader.locator('[name='+k+']').fill(v);
  await reader.locator('[name=consent]').check();await reader.locator('#enquiry button').click();await reader.getByText(/in the Kynetra inbox/).waitFor();
- await enter('inbox');await click('#messages summary');await studio.getByText('Please check the closing date.').waitFor();await studio.getByRole('button',{name:'Resolve',exact:true}).click();await studio.getByText('No messages in this view.').waitFor();
+ await enter('inbox');await click('#messages .mb-open');await studio.locator('#mb-thread').getByText('Please check the closing date.').waitFor();await studio.getByRole('button',{name:'Resolve',exact:true}).click();await studio.getByText('No messages in this view.').waitFor();
  await enter('pages');await studio.locator('#page-key').selectOption('privacy');await studio.waitForFunction(()=>document.querySelector('#page-title').value==='Privacy policy');
  await fill('#page-heading','Reader information');await fill('#page-body','First version <script>ignored</script>');await click('#save-page');await until('Page draft saved');
  await go('/privacy');assert.equal(await reader.getByText('Reader information').count(),0);

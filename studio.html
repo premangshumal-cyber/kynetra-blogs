@@ -36,7 +36,42 @@
 <label>Meta description<textarea id="page-description" maxlength="350" rows="3"></textarea></label>
 <details id="page-preview"><summary>Preview changes</summary><div class="card" id="page-copy"></div></details>
 <div class="controls"><button id="save-page">Save page draft</button><button id="publish-page">Publish page</button></div><h2>Revision history</h2><p>Restore text into the editor, then save or publish it.</p><div id="page-revisions"></div><div hidden><button id="load-comments">Load pending comments</button><div id="moderation"></div></div></section>
-<section data-view="inbox" hidden><h1>Contact inbox</h1><div class="controls"><label>Show<select id="folder"><option value="new">Open</option><option value="resolved">Resolved</option></select></label><button id="inbox-refresh">Refresh</button></div><div id="messages" aria-live="polite"></div><div class="controls"><button id="inbox-prev">Previous</button><button id="inbox-next">Next</button></div></section>
+<section data-view="inbox" class="mb" hidden>
+<div class="mb-top"><div><h1>Contact Inbox</h1><p>Manage enquiries, corrections, feedback and communications.</p></div>
+<div class="mb-row"><button id="mb-stats">Insights</button><button id="mb-settings">Email templates</button></div></div>
+<div id="mb-counts"></div><div id="mb-flash" role="status"></div>
+<div class="mb-split">
+<div id="mb-queue">
+<div class="mb-tools">
+<div class="mb-row"><input type="search" id="mb-search" placeholder="Search enquiries" aria-label="Search enquiries"><button id="mb-refresh" aria-label="Refresh inbox" title="Refresh inbox"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11A8 8 0 1 0 18 17M20 4v7h-7"/></svg></button></div>
+<div class="mb-row"><select id="mb-filter" aria-label="Filter status"></select><select id="mb-topic" aria-label="Filter category"></select></div>
+<details><summary>More filters</summary><div class="mb-row"><input id="mb-date" aria-label="Received date IST" type="date"><select id="mb-order" aria-label="Sort by date"><option>Newest first</option><option>Oldest first</option></select></div><label><input type="checkbox" id="mb-priority"> Important only</label></details>
+<div class="mb-row"><label><input type="checkbox" id="mb-all"> Select page</label><button class="mb-link" id="mb-clear">Clear filters</button></div>
+<div id="mb-bulk" class="mb-row" hidden><select id="mb-action" aria-label="Bulk status"></select><button id="mb-apply">Apply</button></div>
+</div>
+<div id="messages" aria-label="Enquiries"></div>
+<div class="mb-row mb-pages"><button id="inbox-prev">Previous</button><span id="mb-page"></span><button id="inbox-next">Next</button></div>
+</div>
+<article id="mb-reader"><button id="mb-back">‹ Back to inbox</button><div id="mb-thread"></div>
+<form id="mb-compose" hidden>
+<div class="mb-row"><h2 id="mb-compose-title">Reply</h2><span id="mb-saved" role="status"></span></div>
+<div class="mb-pair"><label>From<select name="from"></select></label><label>To<input name="to" type="email" required maxlength="254"></label></div>
+<details><summary>Cc and Bcc</summary><div class="mb-pair"><label>Cc<input name="cc" type="email" multiple></label><label>Bcc<input name="bcc" type="email" multiple></label></div></details>
+<label>Subject<input name="subject" required maxlength="360"></label>
+<div class="mb-row"><select name="template" aria-label="Reply template"></select><button type="button" id="mb-insert">Insert template</button></div>
+<label>Greeting<input name="greeting" required></label>
+<div class="mb-row" id="mb-format"></div><textarea name="body" rows="8" placeholder="Write your response…" required aria-label="Response"></textarea>
+<label id="mb-confirm" hidden><input type="checkbox" name="confirmed"> I verified that the correction is complete</label>
+<label>Signature<input name="signature" required></label>
+<label><input name="disclaimer" type="checkbox"> Include academic disclaimer</label>
+<label>Attachment · included in .eml only, reselect after refresh<input name="file" type="file" accept=".pdf,.jpg,.jpeg,.png"></label><div id="mb-file"></div>
+<div class="mb-row"><button type="button" id="mb-preview">Preview email</button><button type="button" id="mb-save">Save draft</button><button type="button" id="mb-discard">Discard draft</button></div>
+<p class="mb-hint">Manual delivery · Check the sending mailbox and attachments in Zoho. Copying or opening a draft does not send it.</p>
+<div class="mb-row"><button type="button" id="mb-copy">Copy formatted email</button><button type="button" id="mb-plain">Copy plain text</button><button type="button" id="mb-eml">Download .eml draft</button><button type="button" id="mb-mail" class="primary">Open mail app</button><a href="https://mail.zoho.in/" target="_blank" rel="noopener noreferrer">Zoho Mail ↗</a></div>
+<div class="mb-row"><button type="button" id="mb-log">Record manual reply</button><button type="button" id="mb-close">Record and resolve</button></div>
+</form></article></div>
+<dialog id="mb-modal"><div class="mb-row"><h2 id="mb-title"></h2><button id="mb-dismiss" aria-label="Close dialog">Close</button></div><div id="mb-dialog"></div></dialog>
+</section>
 <section data-view="seo" hidden><div class="top"><h1>Search visibility</h1><button id="seo-refresh">Refresh</button></div>
 <p class="lead">Public notices and canonical URLs from Kynetra Core. <a href="/sitemap.xml" target="_blank">Inspect sitemap</a></p><div id="seo-summary" class="metrics"></div>
 <h2>Notices to review</h2><div id="seo-issues"></div><h2>Notice views · last 30 days</h2><div class="card" id="seo-views"></div>

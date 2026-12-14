@@ -1,9 +1,10 @@
+import {mailDesk} from './mail-desk.js';
 import {searchData} from './search-data.js';
 const $=id=>document.getElementById(id);
 function el(tag,value){const node=document.createElement(tag);node.textContent=value;return node}
 function link(label,href){const node=el('a',label);node.href=href;node.target='_blank';node.rel='noopener';return node}
 export function desk({guard,status,button,call}){
- let record,key,offset=0;
+ let record,key;
  const fields=['title','heading','body','seoTitle','description','email'];
  const values=()=>Object.fromEntries(fields.map(k=>[k,$('page-'+k).value.trim()]));
  function preview(){
@@ -38,26 +39,7 @@ export function desk({guard,status,button,call}){
   const r=await call('savePage',{slug,revision:record.revision,...values(),publish});
   if(slug===$('page-key').value){showPage(r);status(publish?'Page published':'Page draft saved')}
  });
- async function queue(action='inbox',extra={}){
-  const folder=$('folder').value;
-  const rows=await call(action,{folder,offset,...extra});
-  if(folder!==$('folder').value)return;
-  const box=$('messages');box.replaceChildren();
-  if(!rows.length)box.append(el('p','No messages in this view.'));
-  $('inbox-prev').disabled=!offset;$('inbox-next').disabled=rows.length<=25;
-  for(const {id,document:d,created_at,resolved} of rows.slice(0,25)){
-   const card=el('details','');card.className='card';
-   card.append(el('summary',d.topic+' · '+d.subject),el('p',new Date(created_at).toLocaleString('en-IN')+' · '+d.name+' · '+d.email),el('p',d.message));
-   if(d.url)card.append(link('Related link · '+new URL(d.url).hostname,d.url),el('br',''));
-   const actions=el('div','');actions.className='controls';
-   actions.append(link('Reply by email','mailto:'+encodeURIComponent(d.email).replace('%40','@')+'?subject='+encodeURIComponent('Re: '+d.subject)),button(resolved?'Reopen':'Resolve',()=>queue('resolve',{id,resolved:!resolved})),button('Delete',()=>{if(confirm('Delete this enquiry permanently?'))return queue('removeEnquiry',{id})}));
-   card.append(actions);box.append(card);
-  }
- }
- async function inbox(){offset=0;await queue()}
- $('folder').onchange=guard(inbox);$('inbox-refresh').onclick=guard(inbox);
- $('inbox-prev').onclick=guard(()=>{offset=Math.max(0,offset-25);return queue()});
- $('inbox-next').onclick=guard(()=>{offset+=25;return queue()});
+ const inbox=mailDesk({call,guard,status});
  async function seo(){
   const {records,pages,duplicate}=await call('seo');
   const issues=records.filter(n=>n.issues.length);

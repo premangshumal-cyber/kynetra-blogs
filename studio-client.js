@@ -171,7 +171,7 @@ $('offline').onclick=guard(()=>{generation++;ready(null)});
 $('logout').onclick=guard(async()=>{
  const lock=$('logout');if(lock.disabled)return;
  lock.disabled=true;lock.textContent='Locking…';generation++;
- try{if(!noticeDesk.canLock())throw Error('Wait for the current operation or save your draft before locking.');await persist();if(connected)await api('logout');connected=false;noticeDesk.locked();location.reload()}
+ try{if(!noticeDesk.canLock())throw Error('Wait for the current operation or save your draft before locking.');await persist();await modules.inbox.flush();if(connected)await api('logout');connected=false;noticeDesk.locked();location.reload()}
  catch(error){lock.disabled=false;lock.textContent='Retry lock';throw error}
 });
 $('reload').onclick=guard(async()=>{state=await api('list',{summaries:true});connected=true;render();network();status('Library refreshed')});
