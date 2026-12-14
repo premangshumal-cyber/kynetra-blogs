@@ -16,7 +16,8 @@ export function managementHandler(db=database()){
    const b=req.body||{};
    if(publicActions.has(b.action))return await handlePublicAction(req,res,db);
    const user=await identity(req,db);if(user?.role!=='administrator')throw problem(403,'Administrator access required');
-   if(['mailList','mailThread','mailChange','mailSettings','mailDraft'].includes(b.action))return res.json(await mailbox(b,db,user));
+   if(b.action==='mailSend'&&(!req.headers.origin||new URL(req.headers.origin).host!==req.headers.host||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')))throw problem(403,'Use the Studio composer.');
+   if(['mailSend','mailList','mailThread','mailChange','mailSettings','mailDraft'].includes(b.action))return res.json(await mailbox(b,db,user));
    if(b.action==='seo')return res.json(await seoReport(db));
    if(['page','savePage'].includes(b.action))return res.json(await pageAction(b,db.query));
    if(['inbox','resolve','removeEnquiry'].includes(b.action))return res.json(await inbox(b,db.query));

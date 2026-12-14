@@ -28,7 +28,7 @@ test('admin-only mailbox, draft conflicts, transactional bulk edits and reversib
  const s=await testServer();
  const post=(action,body={},admin=true)=>fetch(s.url+'/api/management',{method:'POST',headers:{origin:s.url,'content-type':'application/json',...(admin?{authorization:'Bearer '+s.secret}:{})},body:JSON.stringify({...body,action})});
  try{
-  for(const action of ['mailList','mailThread','mailDraft','mailSettings','mailChange']){
+  for(const action of ['mailList','mailThread','mailDraft','mailSettings','mailChange','mailSend']){
    const r=await post(action,{},false);assert.equal(r.status,403);assert.equal(r.headers.get('cache-control'),'no-store');
   }
   for(const name of ['Asha','Robin']){

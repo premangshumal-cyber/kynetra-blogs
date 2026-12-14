@@ -81,7 +81,7 @@ export function mailDesk({call,status}){
    if(totals)threads.clear();
    const result=await call('mailList',{offset,status:$('filter').value,category:$('topic').value,search:$('search').value.trim(),date:$('date').value,oldest:!!$('order').selectedIndex,important:$('priority').checked,stats:totals||!loaded});
    if(ticket!==seq)return;
-   if(result.stats){stats=result.stats;senders=result.senders;loaded=true}
+   if(result.stats){$('direct').hidden=!result.deliveryMode;stats=result.stats;senders=result.senders;loaded=true}
    if(!result.rows.length&&offset){offset-=25;return reload(false)}
    rows=result.rows;counts();display();
    $('page').textContent='Page '+(offset/25+1);document.getElementById('inbox-prev').disabled=!offset;document.getElementById('inbox-next').disabled=!result.more;
@@ -120,10 +120,18 @@ export function mailDesk({call,status}){
   const header=node('div');header.append(node('h2',d.subject),node('small',ref));
   const sender=node('div');sender.append(node('strong',d.name),node('p',d.email),node('time',ist(created_at)));
   thread.replaceChildren(header,row(badge(m.category||d.topic),flag(state),badge(m.important?'Important':'Normal priority')),actions,more,row(node('span',initials(d.name),'mb-avatar'),sender),node('p',d.message,'mb-letter'));
+  if(m.pendingMail){
+   const pending=m.history?.find(x=>x.attempt===m.pendingMail);
+   const uncertain=pending?.state==='unknown'||pending?.state==='sending'&&Date.now()-Date.parse(pending.at)>900000;
+   thread.append(node('p','Submission pending or uncertain. Check Zoho Sent before any further action.','mb-hint'));
+   if(uncertain)thread.append(btn('Review uncertain submission',()=>{
+    if(confirm('Have you checked Zoho Sent? Unlocking will not send anything or confirm delivery. If the email was sent, record it manually.'))return mutate('reconcile',m.pendingMail);
+   }));
+  }
   if(safeURL(d.url)){const a=node('a','View related link · '+new URL(d.url).hostname+' ↗');a.href=safeURL(d.url);a.target='_blank';a.rel='noopener noreferrer';thread.append(a)}
   for(const event of m.history||[]){
    const item=node('div','','mb-event '+event.type);
-   item.append(node('small',(event.type==='note'?'Private note':event.type==='manual'?'Manual record · delivery unverified · '+event.to:'Change')+' · '+event.actor+' · '+ist(event.at)),node('p',event.text));thread.append(item);
+   item.append(node('small',(event.type==='provider'?({sending:'Sending',submitted:'Submitted to Zoho · delivery unverified',failed:'Submission failed',unknown:'Unknown · check Sent',reviewed:'Submission reviewed'}[event.state]+' · '+event.to):event.type==='note'?'Private note':event.type==='manual'?'Manual record · delivery unverified · '+event.to:'Change')+' · '+event.actor+' · '+ist(event.at)),node('p',event.text));thread.append(item);
   }
   const note=node('textarea');note.value=notes.get(current.id)||'';note.oninput=()=>notes.set(current.id,note.value);note.placeholder='Add a private note…';note.rows=2;note.maxLength=4000;note.setAttribute('aria-label','Private note');
   thread.append(note,btn('Add private note',()=>{if(note.value.trim())return mutate('note',note.value)}));
@@ -166,7 +174,7 @@ export function mailDesk({call,status}){
   composeKey='';dirty=false;form.hidden=true;form.reset();$('file').replaceChildren();
  }
  function read(){
-  return {...Object.fromEntries(fields.map(k=>[k,f(k).value])),ref:current.ref,footer:prefs.footer,disclaimer:f('disclaimer').checked,correction:confirmedTemplate};
+  return {...Object.fromEntries(fields.map(k=>[k,f(k).value])),ref:current.ref,hasFile:!!f('file').files.length||!!$('file').querySelector('button'),footer:prefs.footer,disclaimer:f('disclaimer').checked,correction:confirmedTemplate};
  }
  async function flush(){
   clearTimeout(saveTimer);
@@ -218,10 +226,12 @@ export function mailDesk({call,status}){
     f('signature').value=prefs.signature||'Kynetra Support Team';
     f('disclaimer').checked=true;
     if(draft.payload){
-     for(const k of fields)if(typeof draft.payload[k]==='string')f(k).value=draft.payload[k];
+     for(const k of fields)if(typeof draft.payload[k]==='string'&&(k!=='from'||senders.includes(draft.payload.from)))f(k).value=draft.payload[k];
+     if(draft.payload.from!==f('from').value)changed();
+     if(draft.payload.hasFile){$('file').textContent='This draft had an attachment. Reselect it or explicitly clear it before sending.';$('file').append(btn('Clear missing attachment',()=>{$('file').replaceChildren();changed()}))}
      confirmedTemplate=!!draft.payload.correction||requiresReview({id:draft.payload.template});f('disclaimer').checked=draft.payload.disclaimer;
     }
-    $('file').replaceChildren();$('saved').textContent=draft.payload?'Draft restored'+savedAt(draft):'';
+    if(!draft.payload?.hasFile)$('file').replaceChildren();$('saved').textContent=draft.payload?'Draft restored'+savedAt(draft):'';
    }
    if(!forward&&f('subject').value.startsWith('Fwd: ')){
     inform('Forward draft restored. Discard this draft to start a customer reply.');
@@ -275,12 +285,17 @@ export function mailDesk({call,status}){
  on('recipient',()=>copy(validate().d.to));
  on('subject',()=>copy(validate().d.subject));
  on('plain',()=>copy(validate().text));
- on('copy',async()=>{
+ async function copyFormatted(openZoho=false){
   const {text,html}=validate();
   if(!window.ClipboardItem||!navigator.clipboard?.write)throw Error('Formatted clipboard unavailable. Use Copy plain text.');
-  await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);
-  inform('Formatted reply copied. Paste into Zoho and check the recipient.');
- });
+  if(openZoho&&current.document.desk?.pendingMail)throw Error('Check the pending submission in Zoho Sent first.');
+  const write=navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);
+  if(openZoho)window.open('https://mail.zoho.in/zm/#compose','_blank','noopener,noreferrer');
+  try{await write}catch{throw Error('Copy failed. Return here and use Copy formatted email or Copy plain text before pasting.')}
+  inform('Formatted reply copied. Paste it into Zoho first. If the tab was blocked, use New Zoho message.');
+ }
+ on('copy',()=>copyFormatted());
+ on('zoho',()=>copyFormatted(true));
  on('eml',async()=>{
   const result=validate(),data=await eml(result,f('file').files[0]);
   const a=node('a');a.download=result.d.ref+'.eml';
@@ -315,6 +330,23 @@ export function mailDesk({call,status}){
   form.inert=true;
   try{await flush();await mutate('manual',{text,to:d.to,subject:d.subject,resolve,draftRevision:draftRev})}finally{form.inert=false}
  }
+ async function send(resolve){
+  if(changing||form.inert||!composeKey||$('direct').hidden)return;
+  const {d}=validate(),id=composeKey,version=current.document.desk?.version||0;
+  if($('file').querySelector('button')||d.hasFile||d.cc||d.bcc||d.to!==current.document.email||!d.from)throw Error('Use Zoho for attachments, additional recipients or forwarding.');
+  if(!confirm('Submit this reply from '+d.from+' to '+d.to+(resolve?' and resolve on provider acceptance?':'?')))return;
+  form.inert=true;
+  try{
+   await flush();
+   let result;
+   try{result=await call('mailSend',{id,revision:draftRev,version,resolve,reviewed:f('confirmed').checked})}
+   catch(e){throw Error((e.message||'Submission not confirmed.')+' Check Sent and refresh before retrying.')}
+   if(result.state==='submitted')resetComposer();
+   inform(result.state==='submitted'?'Submitted to Zoho. Delivery unverified.':result.state==='failed'?'Submission failed. Draft retained.':'Unknown submission status. Check Zoho Sent before continuing.');
+   await Promise.all([reload(false,true),open(id,true)]);
+  }finally{form.inert=false}
+ }
+ on('send',()=>send(false));on('send-close',()=>send(true));
  on('log',()=>log(false));on('close',()=>log(true));
  f('file').onchange=run(async()=>{
   URL.revokeObjectURL(objectURL);$('file').replaceChildren();

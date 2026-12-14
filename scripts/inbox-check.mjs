@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 const root=process.argv[2]||'/tmp/inbox-check';
 await mkdir(root,{recursive:true});
+process.env.KYNETRA_VERIFIED_SENDERS='fixture@kynetra.in';
 const server=await testServer(),browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
 const page=await browser.newPage({viewport:{width:1440,height:960},serviceWorkers:'block',permissions:['clipboard-read','clipboard-write']});
 page.setDefaultTimeout(9000);
@@ -39,6 +40,8 @@ try{
  await page.fill('#mb-thread textarea','Private fixture note');await action('Add private note');await wait('.mb-event.note');
  await action('Reply via Mail');await page.selectOption('#mb-compose [name=template]','t3');await click('#mb-insert');
  await page.waitForFunction(()=>document.querySelector('#mb-saved').textContent.startsWith('Draft saved'));
+ assert.equal(await page.inputValue('#mb-compose [name=from]'),'fixture@kynetra.in');
+ assert.equal(await page.locator('#mb-direct').isVisible(),false);
  await snap('composer');
  await page.reload();await navigate();await action('Reply via Mail');await wait('#mb-compose');
  assert.match(await page.inputValue('#mb-compose [name=body]'),/institution/i);
@@ -55,6 +58,15 @@ try{
  await click('#mb-plain');await page.waitForFunction(()=>document.querySelector('#mb-flash').textContent.includes('Copied'));
  assert.doesNotMatch(await page.evaluate(()=>navigator.clipboard.readText()),/Private fixture/);
  await click('#mb-copy');await page.waitForFunction(()=>document.querySelector('#mb-flash').textContent.includes('Formatted reply'));
+ await page.context().route('https://mail.zoho.in/**',r=>r.fulfill({contentType:'text/html',body:'<p>Mock compose</p>'}));
+ const opened=page.context().waitForEvent('page',{timeout:7000});
+ await click('#mb-zoho');
+ const composer=await opened;
+ await composer.waitForLoadState('domcontentloaded');
+ assert.equal(composer.url(),'https://mail.zoho.in/zm/#compose');
+ await composer.close();
+ await page.bringToFront();
+ assert.equal(await page.locator('.mb-event.manual').count(),0);
  for(const id of ['t19','t20','t21','t2']){
   await page.selectOption('#mb-compose [name=template]',id);await click('#mb-insert');await click('#mb-copy');
  await page.getByText('Verify the stated outcome before continuing.',{exact:true}).first().waitFor();
