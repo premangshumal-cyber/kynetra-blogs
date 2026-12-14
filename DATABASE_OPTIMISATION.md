@@ -1,5 +1,7 @@
 # Database optimisation
 
+> **[14 December 2026 review](docs/RELEASE_REVIEW_20261214.md)** · Both Neon snapshots matched all 130 public IDs, 749 term links and 104 eligibility metadata records. Production retains one additional verified document outside public notices.
+
 The production source is Neon PostgreSQL 17 in Singapore. A recovery branch pinned the source at LSN 0/2724B68. The source snapshot contained 22 application tables, 36 indexes and 40 constraints. Verification compared their definitions and all 1,158 rows after an isolated restore.
 
 An EXPLAIN ANALYZE with BUFFERS on the isolated branch selected visible, open PhD notices ordered by closing date, publication time and ID. It returned 18 rows, removed 93 in a sequential scan, used a 27 kB in-memory quicksort, hit 31 shared buffers and read zero. Planning took 0.719 ms and execution 0.107 ms. At this size an additional index has no demonstrated benefit. Production indexes were preserved.

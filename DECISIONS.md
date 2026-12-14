@@ -1,5 +1,7 @@
 # Decisions
 
+> **[14 December 2026 review](docs/RELEASE_REVIEW_20261214.md)** · Keep the live Vercel route unchanged. Fail closed is now selected on isolated Pages. Do not enrol in services requiring overage authority under the current budget.
+
 ## 11 December 2026 · infrastructure staging
 
 - Retain the existing HTML renderer, source stylesheets and compatibility URLs. Exact before/after screenshots can then test the infrastructure change independently from a redesign.

@@ -1,5 +1,7 @@
 # Kynetra infrastructure upgrade
 
+> **[14 December 2026 review](docs/RELEASE_REVIEW_20261214.md)** · Publishing to isolated Pages and complete hosted ID verification passed. Production promotion, historical deployment withdrawal and scheduled lifecycle qualification remain open.
+
 ## Release status · 11 December 2026
 
 [Cloudflare staging deployment](https://c82a5721.kynetra-infra-staging.pages.dev) · [source commit](https://github.com/premangshumal-cyber/kynetra-blogs/commit/9dd9555b99dc836bc3b2df5965b850e2ed069dda)

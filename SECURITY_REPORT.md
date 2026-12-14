@@ -1,5 +1,7 @@
 # Security report
 
+> **[14 December 2026 review](docs/RELEASE_REVIEW_20261214.md)** · Staging fails closed at quota exhaustion. The publisher now rejects missing or invalid branch receipts. Access authentication remains unconfigured. Historical deployments remain a release gate.
+
 The staging release is built from explicitly visible notices. Public media are discovered from rendered links and copied only after validation against their content hash. A valid identifier alone does not expose a private object. Search projections omit Studio identities, session digests, enquiries and drafts. Recovery packets contain private records and are encrypted independently of the public deployment.
 
 The original Studio protects session cookies with Secure, HttpOnly and SameSite=Strict. Its authenticated actions use role checks, bound SQL parameters and origin checks where appropriate. The existing public CSP restricts script, frame and object sources. Pages includes nosniff and noindex on staging. Dynamic HTML and private responses have explicit cache policies. A hosted check confirmed a draft route and direct search-context access returned 404. The production dependency audit returned zero advisories in the lockfile tested.

@@ -1,5 +1,7 @@
 # Scalability report
 
+> **[14 December 2026 review](docs/RELEASE_REVIEW_20261214.md)** · Pages Preview reported 994 successful function requests and zero errors for the observed 24 hours. The optional Workers candidate still requires per-route measurement.
+
 The first snapshot contains 106 notices, 661 build files and three verified public PDFs. Ordinary public pages read static assets. A filtered category query reads the context and that category’s shard. An all-category query can read all seven. Shard filtering is linear in the records scanned. PDF bandwidth and Worker invocations can become limiting before database compute.
 
 | Simultaneous visitors | Modeled requests/s at one navigation per visitor per 30 s | Origin misses/s at an assumed 99% hit rate |

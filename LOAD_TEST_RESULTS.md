@@ -1,5 +1,7 @@
 # Controlled load results
 
+> **[14 December 2026 review](docs/RELEASE_REVIEW_20261214.md)** · All 925 loopback candidate requests succeeded. The 100-client burst reached p95 624.32 ms. No live load test was run.
+
 All load ran on 127.0.0.1. The five equally represented routes were the homepage, archive, research projects, sitemap and an NTA search. Timings include the full response body. Every completed run returned zero HTTP failures.
 
 | Target | Clients | Requests | Requests/s | p50 ms | p95 ms | p99 ms |

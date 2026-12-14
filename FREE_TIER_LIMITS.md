@@ -1,5 +1,7 @@
 # Free-tier limits and operating controls
 
+> **[14 December 2026 review](docs/RELEASE_REVIEW_20261214.md)** · No paid plan or overage agreement was accepted. Check Vercel Hobby use before enabling advertising. Pages and Workers request accounting differ.
+
 | Resource | Observed or documented limit | Control and remaining evidence |
 |---|---|---|
 | Cloudflare Pages Free | 500 builds/month, 20,000 files, 25 MiB per individual file | Generator rejects oversized files and stops below 19,001 files. Staging publisher counts monthly project deployments, warns at 50/75/90/95% of a 400-deployment internal budget and stops at 380. Account-wide usage is a separate check. |

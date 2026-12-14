@@ -1,5 +1,7 @@
 # Kynetra Academic & Careers architecture
 
+> **[14 December 2026 review](docs/RELEASE_REVIEW_20261214.md)** · The Pages preview uses a read-only staging snapshot. Direct exclusions cover 54 canonical notices. All 130 would be asset-first in the unqualified Workers configuration.
+
 ## Infrastructure staging
 
 Kynetra’s public staging site uses Cloudflare Pages. A release contains the original portal HTML, the sitemap and RSS feed, public media addressed by SHA-256, and search data split by category. The build uses the same templates as the Vercel reader. An isolated Neon database and a branch-scoped Vercel preview serve as the staging administration environment.

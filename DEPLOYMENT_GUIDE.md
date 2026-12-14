@@ -1,5 +1,7 @@
 # Deployment and migration
 
+> **[14 December 2026 review](docs/RELEASE_REVIEW_20261214.md)** · Use integration/infra-experience only for the protected Pages publisher. Verify both hosts against the new seal and preserve the web routing diff. No production rollout is authorised until all gates pass.
+
 The authorised target is the GitHub branch infra/performance-upgrade and the isolated Pages project kynetra-infra-staging. Its pages.dev hostname is separate from kynetra.in. The former Vercel production deployment at c94cfd4 remains the rollback reference recorded at audit.
 
 1. Build the reviewed source with npm ci and npm run build. Run npm test.

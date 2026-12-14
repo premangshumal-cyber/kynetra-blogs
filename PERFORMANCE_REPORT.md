@@ -1,5 +1,7 @@
 # Performance report
 
+> **[14 December 2026 review](docs/RELEASE_REVIEW_20261214.md)** · Loopback median was 3.05 ms on the candidate and 37.78 ms on main. Mobile Lighthouse scored 91 in the first run. See the dated review for limitations.
+
 The original branch builds from c94cfd4 plus the infrastructure changes through 664a28d. The comparison used the same restored dataset, the same host and the same public route mix. The reference rendered through PostgreSQL-compatible PGlite. The candidate read static assets and search shards from local disk. These are localhost measurements.
 
 | Five-route sample, 25 sequential requests | Median full response | p95 full response | Requests/s |

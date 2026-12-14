@@ -1,5 +1,7 @@
 # Visual regression report
 
+> **[14 December 2026 review](docs/RELEASE_REVIEW_20261214.md)** · Initial screenshot hashes matched on 132 of 138 public pairs and 11 of 12 Studio pairs. See the new review for settled-view results.
+
 The same restored content rendered through the original branch checkout and the static release. Playwright compared viewport PNGs at 1280 × 800 and 390 × 844 in Chromium with both color schemes. The browser waited for fonts, disabled animation during capture and blocked external requests and writes. The SHA-256 of each PNG matched in all 92 pairs.
 
 The 23 routes covered home, notifications, search, archive, seven category listings, the category directory, one institution, one detail, one subject and eight information or policy pages. The test checks the visible viewport. It does not exhaustively exercise every notice or interaction.

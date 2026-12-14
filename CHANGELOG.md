@@ -1,5 +1,7 @@
 # Changelog
 
+> **[14 December 2026 review](docs/RELEASE_REVIEW_20261214.md)** · Added hosted status-by-ID comparison, bounded read retries, receipt validation, optional preview Access checks and signed loopback Studio lifecycle tests. No design changes.
+
 Active development covers Kynetra Academic & Careers, browser-based Kynetra Studio and Kynetra Core. Earlier release records below describe their original scope.
 
 ## Infrastructure development branch · 11 December 2026

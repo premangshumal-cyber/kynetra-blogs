@@ -1,5 +1,7 @@
 # Kynetra — final production readiness checkpoint, 12 December 2026 IST
 
+> **[14 December 2026 review](RELEASE_REVIEW_20261214.md)** · Hold production. Recovery rehearsal, public data comparison and Pages verification passed. Hosted lifecycle, historical URL controls, commercial eligibility and rollback approval remain unresolved.
+
 **Verdict: HOLD production and DNS cutover.** Existing production remains live on the last verified deployment; this is not a completed migration. The owner authorised production deployment subject to safe release checks. Several gates remain objectively unmet.
 
 | Requirement | Evidence and current status |

@@ -1,5 +1,7 @@
 # Disaster recovery
 
+> **[14 December 2026 review](docs/RELEASE_REVIEW_20261214.md)** · The independent encrypted post-correction backup restored 22 tables and 1,236 rows to isolated PGlite. Repeat capture and restoration at the actual cutover. Retain both media packets separately.
+
 The production database was isolated at LSN 0/2724B68. A logical export sealed all 22 application tables and their catalogue with an OpenPGP recipient. The archive and separate recovery identity are in the owner's private files. Both are under the same account's access controls. A full account compromise can expose both. Neither belongs in Git or a public deployment.
 
 An empty local PostgreSQL-compatible database restored 1,158 rows. SHA-256 matched for the ordered JSONB rows of every table. Column definitions, 36 index definitions, 40 constraints and four sequence states were checked. The archive also includes three public PDF originals verified against their filename hashes. A separate encrypted archive covers the private production and recovery object namespaces. Provider-level roles, deployment secrets and registrar account settings are outside the database archive.
