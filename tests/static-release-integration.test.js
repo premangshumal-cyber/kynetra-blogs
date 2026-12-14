@@ -115,6 +115,20 @@ test('integrated static release: immutable assets, public PDF ranges, search, pr
    if(url.pathname==='/')result.headers.delete('X-Robots-Tag');
    return result;
   }}),/staging noindex/);
+  assert.equal(hosted.statuses.open.count,1);
+  assert.equal(hosted.statuses.archived.count,0);
+  assert.equal(hosted.statuses.open.sha256,createHash('sha256').update(published.id).digest('hex'));
+  for(const incorrect of ['wrong-status','duplicate','omitted']){
+   await assert.rejects(verifyHostedRelease(out,host,{transport:async(url,init)=>{
+    const r=await transport(url,init);
+    if(url.searchParams.get('archive')!=='0')return r;
+    const data=await r.json();
+    if(incorrect==='duplicate')data.items.push(data.items[0]);
+    if(incorrect==='omitted')data.items=[];
+    if(incorrect==='wrong-status')data.items[0].status='archived';
+    return Response.json(data,{headers:{'X-Robots-Tag':'noindex'}});
+   }}),/listing membership|listing ID set/);
+  }
   assert.equal(hosted.notices,1);assert.equal(hosted.media,1);assert.equal(hosted.revision,summary.revision);
   await assert.rejects(verifyHostedRelease(out,'https://kynetra.in',{transport}),/unexpected staging host/);
   await assert.rejects(verifyHostedRelease(out,host,{transport:(url,init)=>url.pathname===map[published.id]?new Response('changed',{headers:{'content-type':'text/html','X-Robots-Tag':'noindex'}}):transport(url,init)}),/asset bytes/);

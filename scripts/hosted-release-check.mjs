@@ -57,12 +57,15 @@ export async function verifyHostedRelease(root,origin,{transport=fetch}={}){
  await json('/_release.json',receipt);
  await bytes('/',await readFile(join(root,'index.html')),{html:true});
  await bytes('/sitemap.xml',await readFile(join(root,'sitemap.xml')));
+ const membership={open:[],upcoming:[],archived:[]};
  for(const id of ids){
   const path=map[id];
   check(/^[a-f0-9-]{36}$/.test(id)&&path.startsWith('/notice/')&&path.endsWith('/'),'canonical path');
   await bytes(path,await readFile(join(root,path.slice(1),'index.html')),{html:true});
   const api='/api/public-notices?id='+id;
   const item=JSON.parse(await readFile(join(root,'_data/item-'+id+'.json'),'utf8'));
+  check(item.id===id && Object.hasOwn(membership,item.status),'sealed item membership');
+  membership[item.status].push(id);
   const etag=await json(api,{version:1,item});
   check(!!etag,'missing detail ETag');
   const cached=await get(api,{'If-None-Match':etag});
@@ -72,6 +75,30 @@ export async function verifyHostedRelease(root,origin,{transport=fetch}={}){
   check(alias.status===308&&new URL(alias.headers.get('location')||'/',target).href===new URL(path,target).href,'legacy redirect');
   await alias.body?.cancel();
  }
+ // Independently traverse hosted pagination. A matching count alone can hide
+ // a stale listing, a duplicate or an ID on the wrong side of a deadline.
+ const seen=new Set();
+ for(const archive of [0,1]){
+  const listed=[];
+  for(let page=1;page<=Math.ceil(ids.length/24)+1;page++){
+   const r=await get('/api/public-notices?archive='+archive+'&page='+page);
+   check(r.status===200 && /noindex/i.test(r.headers.get('x-robots-tag')||''),'listing headers');
+   const data=await r.json();
+   check(data.version===1 && data.page===page && Array.isArray(data.items) &&
+    typeof data.more==='boolean' && data.items.length<=24,'listing envelope');
+   for(const row of data.items){
+    check(!seen.has(row.id) && Object.hasOwn(membership,row.status) &&
+     membership[row.status].includes(row.id) && (row.status==='archived')===!!archive,'listing membership');
+    seen.add(row.id);listed.push(row.id);
+   }
+   if(!data.more)break;
+   check(data.items.length && page<=Math.ceil(ids.length/24),'pagination termination');
+  }
+  const expected=archive?membership.archived:[...membership.open,...membership.upcoming];
+  check(isDeepStrictEqual(listed.sort(),expected.sort()),'listing ID set');
+ }
+ const statuses=Object.fromEntries(Object.entries(membership).map(([state,group])=>
+  [state,{count:group.length,sha256:sha(group.sort().join('\n'))}]));
  for(const path of ['/_data/context.json','/draft/','/preview/','/api/public-notices?id=00000000-0000-0000-0000-000000000000']){
   const r=await get(path);check(r.status===404,'private route '+path);await r.body?.cancel();
  }
@@ -91,5 +118,5 @@ export async function verifyHostedRelease(root,origin,{transport=fetch}={}){
    }
   }
  }
- return {notices:ids.length,media:media.length,requests,revision:receipt.revision};
+ return {notices:ids.length,media:media.length,requests,revision:receipt.revision,statuses};
 }
