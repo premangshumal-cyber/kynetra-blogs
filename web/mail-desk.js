@@ -1,5 +1,5 @@
 import {eml,validateFile} from './mail-draft.js';
-import {states,categories,brand,formatMail,ist,fill,address,safeURL,library} from '../lib/mail-format.js';
+import {states,categories,brand,formatMail,ist,fill,address,safeURL,library,requiresReview} from '../lib/mail-format.js';
 import {topics} from '../lib/editorial.js';
 
 const $=id=>document.getElementById('mb-'+id);
@@ -175,12 +175,15 @@ export function mailDesk({call,status}){
   if(dirty)await flush();
  }
  function changed(){
+  f('confirmed').checked=false;
   dirty=true;$('saved').textContent='Unsaved changes';clearTimeout(saveTimer);
   saveTimer=setTimeout(run(flush),500);
  }
  window.addEventListener('beforeunload',e=>{if(dirty||saving){e.preventDefault();e.returnValue=true}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty)void flush().catch(error)});
- form.oninput=changed;form.onsubmit=e=>e.preventDefault();on('save',flush);
+ form.oninput=e=>{
+  if(e.target!==f('confirmed'))changed();
+ };form.onsubmit=e=>e.preventDefault();on('save',flush);
  function values(){
   const {document:d,ref,actor,notice}=current;
   return {'Recipient Name':d.name||'Reader','Recipient Email':d.email,'Enquiry ID':ref,'Enquiry Subject':d.subject,'Enquiry Category':d.desk?.category||d.topic,'Notification Title':notice?.title,'Notification URL':notice?.url,'Official URL':safeURL(notice?.official),'Current Date':ist(Date.now(),false),'Current Year':String(new Date(Date.now()+19800000).getUTCFullYear()),'Administrator Name':actor,'Verified Official Business Email':f('from').value};
@@ -207,10 +210,10 @@ export function mailDesk({call,status}){
     f('to').value=d.email;f('subject').value='Re: '+d.subject.replace(/[\r\n]+/g,' ')+' | '+brand+' ['+current.ref+']';
     f('greeting').value='Dear '+(d.name||'Reader')+',';
     f('signature').value=prefs.signature||'Kynetra Support Team';
-    f('disclaimer').checked=!/Advertising|Advertisement|Technical/.test(d.desk?.category||d.topic);
+    f('disclaimer').checked=true;
     if(draft.payload){
      for(const k of fields)if(typeof draft.payload[k]==='string')f(k).value=draft.payload[k];
-     confirmedTemplate=!!draft.payload.correction;f('disclaimer').checked=draft.payload.disclaimer;
+     confirmedTemplate=!!draft.payload.correction||requiresReview({id:draft.payload.template});f('disclaimer').checked=draft.payload.disclaimer;
     }
     $('file').replaceChildren();$('saved').textContent=draft.payload?'Draft restored':'';
    }
@@ -228,7 +231,7 @@ export function mailDesk({call,status}){
   if(!t)return;
   if(f('body').value&&!confirm('Replace the response with this template?'))return;
   f('body').value=fill(t.body,values());f('signature').value=prefs.signature||'Kynetra '+t.team+' Team';
-  confirmedTemplate=t.confirm||t.id==='t2';$('confirm').hidden=!confirmedTemplate;f('confirmed').checked=false;changed();
+  confirmedTemplate=requiresReview(t);$('confirm').hidden=!confirmedTemplate;f('confirmed').checked=false;changed();
  });
  const edit=(before,after='',list=false)=>{
   const area=f('body'),s=area.value.slice(area.selectionStart,area.selectionEnd);
@@ -249,7 +252,7 @@ export function mailDesk({call,status}){
  function validate(){
   const d=read();
   if(!composeKey||!current||composeKey!==active||!form.reportValidity()||![d.to,...[d.cc,d.bcc].filter(Boolean).flatMap(x=>x.split(',').map(s=>s.trim()))].every(address)||/[\r\n\x00-\x1f]/.test(d.subject)||!d.body.trim())throw Error('Check recipients, subject and response.');
-  if(confirmedTemplate&&!f('confirmed').checked)throw Error('Confirm that the correction is complete first.');
+  if(confirmedTemplate&&!f('confirmed').checked)throw Error('Verify the stated outcome before continuing.');
   const mail=formatMail(d);
   if(/[{}]{2}/.test(mail.text+d.subject))throw Error('Replace every placeholder before handing off the reply.');
   return {d,...mail};
@@ -327,7 +330,7 @@ export function mailDesk({call,status}){
   list.onchange=()=>displayTemplate(list.value);category.onchange=suggest;
   defaultFor.onchange=()=>draft.suggestions[category.value]=defaultFor.value;
   name.oninput=()=>t.name=name.value;team.oninput=()=>t.team=team.value;body.oninput=()=>t.body=body.value;disabled.onchange=()=>{t.disabled=disabled.checked;displayTemplate(t.id)};
-  function add(dup){const item={...(dup?t:library.at(-1)),name:dup?t.name+' copy':'New template',id:crypto.randomUUID()};draft.templates.push(item);displayTemplate(item.id)}
+  function add(dup){const item={...(dup?t:library.at(-1)),confirm:dup&&requiresReview(t),name:dup?t.name+' copy':'New template',id:crypto.randomUUID()};draft.templates.push(item);displayTemplate(item.id)}
   displayTemplate();
   const sample=node('div');
   dialog('Email templates',label('Template',list),row(btn('New',()=>add(false)),btn('Duplicate',()=>add(true)),btn('Restore defaults',()=>{if(confirm('Replace all templates with the originals? Save to apply.')){draft.templates=structuredClone(library);draft.suggestions={};displayTemplate()}})),

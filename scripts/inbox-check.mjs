@@ -55,8 +55,13 @@ try{
  await click('#mb-plain');await page.waitForFunction(()=>document.querySelector('#mb-flash').textContent.includes('Copied'));
  assert.doesNotMatch(await page.evaluate(()=>navigator.clipboard.readText()),/Private fixture/);
  await click('#mb-copy');await page.waitForFunction(()=>document.querySelector('#mb-flash').textContent.includes('Formatted reply'));
- await page.selectOption('#mb-compose [name=template]','t2');await click('#mb-insert');await click('#mb-copy');
- await page.getByText('Confirm that the correction is complete first.',{exact:true}).first().waitFor();
+ for(const id of ['t19','t20','t21','t2']){
+  await page.selectOption('#mb-compose [name=template]',id);await click('#mb-insert');await click('#mb-copy');
+ await page.getByText('Verify the stated outcome before continuing.',{exact:true}).first().waitFor();
+  await page.check('#mb-confirm input');
+  await page.fill('#mb-compose [name=body]','Revised outcome');
+  assert.equal(await page.isChecked('#mb-confirm input'),false);
+ }
  await page.selectOption('#mb-compose [name=template]','t3');await click('#mb-insert');
  await click('#mb-settings');await wait('#mb-dialog select');await action('Duplicate');await action('Save settings');await page.locator('#mb-modal').waitFor({state:'hidden'});
  await page.locator('#mb-log').evaluate(el=>{el.click();el.click()});await page.getByText(/Manual record ·/).first().waitFor();

@@ -2,12 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {testServer} from '../scripts/test-server.mjs';
 import {eml,validateFile} from '../web/mail-draft.js';
-import {library,address,fill,formatMail} from '../lib/mail-format.js';
+import {requiresReview,library,address,fill,formatMail} from '../lib/mail-format.js';
 
 test('mail rendering escapes untrusted fields and local MIME drafts reject unsafe headers',async()=>{
  assert.equal(library.length,25);
  assert.equal(new Set(library.map(t=>t.id)).size,25);
- assert.equal(library[2].confirm,true);
+ assert.deepEqual(library.filter(requiresReview).map(t=>t.id),['t2','t19','t20','t21']);
+ assert.ok(requiresReview({id:'t20',confirm:false}));
+ assert.ok(requiresReview({id:'copy',confirm:true}));
  assert.equal(fill('{{Recipient Name}} · {{Missing}}',{'Recipient Name':'Asha'}),'Asha · {{Missing}}');
  assert.equal(address('a@b.invalid\r\nBcc: a@b.invalid'),false);
  const d={to:'a@example.invalid',subject:'Enquiry · আবেদন',greeting:'Dear <script>',ref:'KYN-1',body:'<img onerror=alert(1)> **Hello** [link](javascript:alert(1))',signature:'Support',disclaimer:true};
