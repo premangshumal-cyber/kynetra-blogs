@@ -37,7 +37,7 @@ function element(tag, className, markup = '') {
   return node;
 }
 
-export function mount(initializeExtraChips) {
+export function mount() {
   const controller = new AbortController();
   const {signal} = controller;
   const restore = [];
@@ -225,10 +225,10 @@ export function mount(initializeExtraChips) {
     function open() {
       form.reset();
       reset = false;
-      fields.kind.value = search.elements.kind.value;
+      fields.kind.value = home ? 'phd' : search.elements.kind.value;
       fields.subject_name.value = layout.dataset.subject || '';
       fields.region.value = search.elements.region.value;
-      fields.sort.value = params.get('sort') === 'newest' || (!params.has('sort') && (home || archive)) ? 'newest' : 'closing';
+      fields.sort.value = params.get('sort') === 'newest' || (!params.has('sort') && archive) ? 'newest' : 'closing';
       dialog.showModal();
       $('.mp-scroll',dialog).scrollTop = 0;
     }
@@ -304,33 +304,9 @@ export function mount(initializeExtraChips) {
       all.href = '/search?sort=closing';
       all.setAttribute('aria-label','View all upcoming deadlines');
     }
-    const section = $('.layout > section');
-    compactCards(section);
-    if (home) {
-      // The desktop home is a PhD list. Fetch the cross-category feed only
-      // on phones, keeping the SSR list as a network/offline fallback.
-      const request = new AbortController();
-      listen(signal,'abort',() => request.abort());
-      const timeout = setTimeout(() => request.abort(),6000);
-      const loadLatest = async () => {
-        const response = await fetch(latest,{signal:request.signal});
-        if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) return;
-        const doc = new DOMParser().parseFromString(await response.text(),'text/html');
-        const feed = $('.layout > section',doc);
-        if (!feed || request.signal.aborted || section.contains(document.activeElement) || section.querySelector('[data-expanded]') || !section.isConnected || !$('.notice-entry',feed)) return;
-        const list = $('.list',feed);
-        const recent = element('section','mp-recent',`<div class="sechead"><h2>Latest notices</h2><a href="${latest}">View all</a></div>`);
-        for (const card of [...list.children].slice(8)) card.remove();
-        recent.append(list);
-        section.replaceWith(recent);
-        restore.push(() => recent.replaceWith(section));
-        compactCards(recent);
-        initializeExtraChips(recent);
-      };
-      loadLatest().catch(() => {
-        // Keep the server-rendered list on a slow or unavailable network.
-      }).finally(() => clearTimeout(timeout));
-    } else if (location.pathname.replace(/\/$/,'') === '/search' && !params.has('q')) {
+    // Keep the server's category, order and pagination at every viewport size.
+    compactCards($('.layout > section'));
+    if (location.pathname.replace(/\/$/,'') === '/search' && !params.has('q')) {
       const prior = heading.textContent;
       heading.textContent = search.elements.kind.value ?
         search.elements.kind.selectedOptions[0].text : params.get('sort') === 'closing' ? 'Closing soon' : 'Latest notices';

@@ -157,7 +157,7 @@ if (document.body.hasAttribute('data-portal') && typeof HTMLDialogElement !== 'u
   if (!narrow.matches) return;
   try {
    const {mount} = await import('/mobile-portal.js');
-   if (current === revision && narrow.matches) cleanup = mount(initializeExtraChips);
+   if (current === revision && narrow.matches) cleanup = mount();
   } catch {
    // The server-rendered layout remains usable offline or after a failed download.
   }

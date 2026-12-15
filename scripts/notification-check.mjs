@@ -103,16 +103,26 @@ try{
  }
  // Phone-only controls must work across navigation and detach when switching
  // back to a desktop viewport, including while a modal is open.
- await layoutReader.setViewportSize({width:390,height:844});
+ await save('First doctoral intake',[],'phd');
+ await save('Second doctoral intake',[],'phd');
+ await server.db.transaction(q=>saveNotice(q,{title:'Kerala recruitment',kind:'state',region:'Kerala',description:'Official test notice.',source_url:'https://example.edu/state.pdf',state:'published',terms:[],metadata:{}},admin));
+ const homeLinks=()=>layoutReader.locator('.layout[data-home] .list a.t').evaluateAll(links=>links.map(a=>a.pathname));
+ const feedRequests=[];
+ layoutReader.on('request',r=>{if(new URL(r.url()).pathname==='/search')feedRequests.push(r.url());});
  await layoutReader.goto(server.url+'/');
- const latest=layoutReader.locator('.mp-recent');
- await latest.waitFor();
- assert.equal(await latest.locator('.notice-entry').count(),6);
+ const desktop=await homeLinks();
+ assert.equal(desktop.length,2);
+ assert.equal(await layoutReader.locator('.layout .list [data-kind=phd]').count(),2);
+ await layoutReader.setViewportSize({width:390,height:844});
+ const mark=layoutReader.locator('.layout[data-home] .mp-bookmark').first();
+ await mark.waitFor();
+ assert.deepEqual(await homeLinks(),desktop);
  assert.equal(await layoutReader.locator('.mp-shortcuts > *').count(),4);
- const mark=latest.locator('.mp-bookmark').first();
  await mark.click();
  await layoutReader.reload();
- await latest.waitFor();
+ await mark.waitFor();
+ assert.deepEqual(await homeLinks(),desktop);
+ assert.deepEqual(feedRequests,[]);
  assert.equal(await mark.getAttribute('aria-pressed'),'true');
  await layoutReader.locator('.mp-nav [data-saved]').click();
  await layoutReader.locator('.mp-saved-row button').click();
@@ -120,6 +130,8 @@ try{
  await layoutReader.keyboard.press('Escape');
  await layoutReader.locator('.mp-filter').click();
  assert.equal(await layoutReader.locator('.mp-grid input').count(),8);
+ assert.equal(await layoutReader.locator('.mp-grid input:checked').inputValue(),'phd');
+ assert.equal(await layoutReader.locator('.mp-sort input:checked').inputValue(),'closing');
  await layoutReader.locator('.mp-grid input[value=project]').check();
  await layoutReader.locator('.mp-field [name=subject_name]').selectOption('Climate Science');
  await layoutReader.locator('.mp-sort [value=closing]').check();

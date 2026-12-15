@@ -1,6 +1,6 @@
 # How discovery works
 
-The existing form renders once. The desktop and narrow layouts use the same HTML. Example anchors are valid GET links with JavaScript off. With JavaScript, a click fills the existing input and submits current form values through site.js. The original conditional import, 767px media query, menu, bookmarks, independent latest feed and archive remain in place. Search pages remain noindex. No browser model, CDN asset, chatbot or second service worker is needed.
+The existing form renders once. The desktop and narrow layouts use the same HTML. Example anchors are valid GET links with JavaScript off. With JavaScript, a click fills the existing input and submits current form values through site.js. The original conditional import, 767px media query, menu, bookmarks, All notifications link and archive remain in place. Search pages remain noindex. No browser model, CDN asset, chatbot or second service worker is needed.
 
 ## Retrieval
 
