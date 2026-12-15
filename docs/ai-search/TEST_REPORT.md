@@ -45,3 +45,7 @@ Tested authenticated Studio HTTP operations on dpl_6V4XXzYymFbF8AGMUxPvRVveJtMY.
 This exercised hosted Studio APIs and public routes with an operator bridge. Direct PostgreSQL DNS from this workspace failed, so native CLI execution was tested separately on loopback. Protected hosted binary upload and the continuous queue are unverified. Browser-driven PDF upload and the generic retry control were exercised locally. No production write occurred.
 
 The privacy follow-up passed a fresh build, all 58 tests with the loopback PostgreSQL service, and all three Chromium suites. The shared reader checks now cover the privacy headers with metrics explicitly enabled in disposable data. Recheck the latest commit's hosted CI status directly on PR 30.
+
+### Responsive test follow-up
+
+GitHub runs 49579389952 and 49580440361 passed Firefox, Edge and the server tests. Chromium failed the link hit test for /privacy when switching from 375 to 1440 px. Stressing the switch locally also timed out waiting for the bottom of the page. The test scrolled using a height measured before the asynchronous dock change had necessarily completed. It now explicitly waits for the mounted phone dock or its desktop removal. The bottom, link centre hit tests, reduced motion and absence of the floating Top button remain mandatory. Local Chromium passed 20 consecutive 375/1440 cycles and a fresh normal run. No product styling changed. Use the CI run for the new branch head for final hosted status.

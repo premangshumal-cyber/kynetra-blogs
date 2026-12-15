@@ -10,6 +10,7 @@
 | Hosted Studio | In progress | Authenticated API lifecycle passed with controlled transfer. Rehearse hosted upload and direct worker on an isolated preview. |
 | Language and eligibility | Implemented | Controlled multilingual and pathway fixtures pass. Independent real-world adjudication pending. |
 | Responsive behaviour | Verified | Chromium 20 widths, matching results, PhD defaults, failure and no-JS navigation. |
+| Footer resize regression | Implemented | Local Chromium passed 20 cycles with explicit dock checks. Confirm the latest GitHub verify job. |
 | Security and privacy | In progress | Local guards and isolation checks passed. Check distributed limits and current editorial privacy provisions. |
 | Infrastructure integration | Pending | Recheck dynamic search, caches and Studio work if integrating PR 22, 23 or 25. |
 | Monetisation and budgets | Blocked | Confirm Vercel plan and permitted use. No paid upgrades. |

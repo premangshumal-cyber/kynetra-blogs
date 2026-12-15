@@ -19,3 +19,4 @@ All entries are from 15 December 2026. Commit IDs refer to GitHub, which stores 
 | Search and layout follow-up | Rechecked all incomplete documents, recovered 19 fully and added partial pages to another. Expanded query tests, protected server controls on mobile bundle failure, and repeated the same 262 labels plus 54 scenarios. |
 | ca3abf7 | The retrieval and layout preview passed 24 protected GET checks, including all five examples. |
 | Privacy follow-up | Verified opt-out behaviour for DNT, GPC and HEAD. Refreshed the recovery instructions and release gates. |
+| af38105 and test follow-up | All 24 protected reads passed. Two CI runs failed a footer check on resize. Wait for the actual dock transition before measuring. A 20-cycle Chromium stress test and a regular notification run passed locally. |
