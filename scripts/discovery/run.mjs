@@ -1,3 +1,4 @@
+import {dueJob} from '../../lib/discovery/queue.js';
 // Operator-run only. There is no web endpoint that accepts a download URL.
 import postgres from 'postgres';
 import {model} from '../../lib/discovery/model.js';
@@ -32,8 +33,7 @@ async function processQueue(q,encode,fetchPdf,max,noticeId){
   const lease=randomUUID();
   const row=(await q(`WITH next AS (
     SELECT * FROM discovery.public_jobs
-    WHERE ($2::uuid IS NULL OR id=$2) AND (state='pending' OR (state IN ('partial','failed') AND attempts<3 AND retry_at<=now())
-    OR (state='running' AND attempts<3 AND last_attempt<now()-interval '20 minutes') OR (state='ready' AND has_pdf AND retry_at<=now()))
+    WHERE ($2::uuid IS NULL OR id=$2) AND ${dueJob}
     ORDER BY (publication='published' AND (closes IS NULL OR closes>=(now() AT TIME ZONE 'Asia/Kolkata')::date)) DESC, (state='pending') DESC,retry_at NULLS FIRST,publish_at DESC,closes,id LIMIT 1
    ), claimed AS (
     INSERT INTO discovery.jobs AS j(id,revision,lease,state,attempts,last_attempt)

@@ -1,3 +1,4 @@
+import {nextJob} from '../../lib/discovery/queue.js';
 import postgres from 'postgres';
 import {encoder} from './prepare.mjs';
 import {runBatch} from './run.mjs';
@@ -22,10 +23,7 @@ async function main(){
    };
    const pdf=url=>validateSource(url).hostname==='kynetra.in'?previewPdf(url):download(url);
    while(processed<10 && Date.now()<stop-18000){
-    const [next]=(await q(`SELECT id FROM discovery.public_jobs WHERE
-      (SELECT enabled FROM discovery.settings WHERE singleton) AND
-      (state='pending' OR (state='running' AND last_attempt<now()-interval '20 minutes'))
-      ORDER BY publish_at,id LIMIT 1`)).rows;
+    const [next]=(await q(nextJob)).rows;
     if(!next)break;
     const result=await runBatch(q,encode,pdf,1,next.id);
     if(result.busy)break;

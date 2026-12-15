@@ -154,3 +154,29 @@ test('Literal merit-list titles survive inferred PhD intent while explicit filte
   assert.equal(assess({...row,exact_title:true,eligibility},parseIntent('Hydrology projects without GATE')),null);
  }finally{await db.close()}
 });
+
+test('Doctoral synonyms, research roles and academic deadlines respect scope',async()=>{
+ const doctoral=parseIntent('Doctoral admission in Geography');
+ assert.deepEqual(doctoral.kind,['phd']);
+ assert.equal(doctoral.mapped,'geography');
+ assert.equal(parseIntent('postdoctoral').kind,null);
+ for(const raw of ['Remote sensing research fellowship','Environmental science research positions'])
+  assert.deepEqual(parseIntent(raw).kind,['project']);
+ const assistant=parseIntent('GIS research assistant positions');
+ assert.equal(assistant.mapped,'gis');
+ assert.equal(assess({...row,core:'GIS',title:'Programme Assistant'},assistant),null);
+ assert.ok(assess({...row,core:'GIS',title:'Research Assistant'},assistant));
+ const f={q:'Academic vacancies with approaching deadlines'};
+ const intent=parseIntent(f.q);
+ const faculty={...row,title:'Assistant Professor',kind:'state'};
+ assert.ok(assess(faculty,intent));
+ assert.equal(assess({...faculty,closes:null},intent),null);
+ assert.equal(assess({...faculty,kind:'admit'},intent),null);
+ assert.equal(assess({...faculty,title:'Office Assistant'},intent),null);
+ const q=async sql=>({rows:sql.includes('SELECT enabled')?[{enabled:true,model}]:[]});
+ const explicit={...f,sort:'newest'};
+ await discover(q,f,noticeFilters);
+ await discover(q,explicit,noticeFilters);
+ assert.equal(f.sort,'closing');
+ assert.equal(explicit.sort,'newest');
+});

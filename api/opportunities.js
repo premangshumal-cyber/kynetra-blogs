@@ -49,7 +49,7 @@ export function opportunityHandler(db,afterCommit=()=>{}){return async(req,res)=
    }
    case 'term':
     if(user.role==='author')throw problem(403,'Editor access required.');
-    return res.json(await db.transaction(q=>changeTerm(q,b)));
+    return committed(await db.transaction(q=>changeTerm(q,b)),!!b.id&&!b.remove);
   }
   if(user.role!=='administrator')throw problem(403,'Administrator access required.');
   if(b.action==='discovery')return committed(await manageSearch(db,b),['one','retry','batch'].includes(b.operation));

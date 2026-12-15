@@ -1,3 +1,5 @@
+import {nextJob as pick} from '../../lib/discovery/queue.js';
+import {drain} from '../../lib/discovery/background.js';
 import {PGlite} from '@electric-sql/pglite';
 import {vector} from '@electric-sql/pglite-pgvector';
 import {readFile,mkdtemp,rm,symlink,writeFile} from 'node:fs/promises';
@@ -147,3 +149,48 @@ assert.equal(packet.checksum,digest(packet.packet));
 const restored=await decrypt({message:await readMessage({binaryMessage:packet.packet}),decryptionKeys:pair.privateKey,format:'binary'});
 assert.equal(JSON.parse(gunzipSync(restored.data)).entries[0].data,content.toString('base64'));
 console.log('Private recovery packet passed.');
+
+// An isolated notice uses the same drain and claim logic as the packaged worker.
+const isolated=new PGlite({extensions:{vector}});
+try{
+ const q=isolated.query.bind(isolated);
+ for(const file of ['schema','discovery'])await isolated.exec(await readFile(new URL('../../db/'+file+'.sql',import.meta.url),'utf8'));
+ await q('UPDATE discovery.settings SET enabled=true');
+ const plan={name:(await q('SELECT current_database() name')).rows[0].name};
+ const {id}=(await q(`INSERT INTO opportunities(id,title,kind,description,state,publish_at)
+  VALUES(gen_random_uuid(),'Research','project','GIS','published',now()) RETURNING id`)).rows[0];
+ let attempts=0;
+ const fail=()=>drain(q,plan,async()=>{
+  const next=(await q(pick)).rows[0];
+  assert.equal(next.id,id);
+  await runBatch(q,async()=>{attempts++;throw Error('offline')},null,1,id);
+ });
+ const due=()=>q("UPDATE discovery.jobs SET retry_at=now()-interval '1 minute'");
+ for(let n=1;n<=3;n++){
+  await fail();
+  const row=(await q('SELECT state,attempts,round(extract(epoch from retry_at-last_attempt)/3600)::int hours FROM discovery.jobs')).rows[0];
+  assert.deepEqual(row,{state:'failed',attempts:n,hours:2**n});
+  await fail();
+  assert.equal(attempts,n);
+  await due();
+ }
+ await fail();
+ assert.equal(attempts,3);
+ for(let i=0;i<2;i++)await manageSearch({query:q},{operation:'one',id});
+ assert.equal((await q('SELECT count(*)::int n FROM discovery.jobs')).rows[0].n,1);
+ const encode=async()=>[1,...Array(383).fill(0)];
+ const race=await runBatch(q,async()=>{
+  for(let i=0;i<2;i++)await q("UPDATE opportunities SET revision=revision+1,title=title||' update'");
+  return encode();
+ },null,1,id);
+ assert.equal(race.superseded,1);
+ assert.equal((await runBatch(q,encode,null,1,id)).indexed,1);
+ assert.equal((await q('SELECT revision FROM discovery.parts')).rows[0].revision,3);
+ await q("UPDATE opportunities SET state='draft'");
+ assert.equal((await q('SELECT * FROM discovery.public_jobs')).rows.length,0);
+ await q("UPDATE opportunities SET state='deleted'");
+ assert.equal((await q('SELECT * FROM discovery.public_jobs')).rows.length,0);
+ await q('DELETE FROM opportunities');
+ for(const table of ['jobs','parts'])assert.equal((await q('SELECT * FROM discovery.'+table)).rows.length,0);
+ console.log('Hosted retries, terminal failure, duplicate queueing, rapid edits, withdrawal and deletion passed.');
+}finally{await isolated.close()}
