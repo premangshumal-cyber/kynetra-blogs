@@ -33,7 +33,7 @@ try{
  await go('/');await reader.locator('.soon a.soon-card').waitFor();
  for(const width of [320,360,390]){await reader.setViewportSize({width,height:780});assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Deadline links at '+width)}
  assert.equal(await reader.locator('.mp-due').getAttribute('href'),'/search?sort=closing');
- await reader.locator('.mp-recent .list .row').first().click();await reader.getByText('ENV-123').waitFor();
+ await reader.locator('.layout[data-home] .list [data-kind=phd] .row').first().click();await reader.getByText('ENV-123').waitFor();
  await enter('ads');await click('#newad');await fill('#ad-title','Isolated banner');await fill('#ad-url','https://example.org/');
  await studio.locator('#ad-slot').selectOption('header');await studio.locator('#ad-enabled').check();await click('#savead');await until('Campaign saved');
  await go('/');await reader.getByText('Isolated banner').waitFor();
