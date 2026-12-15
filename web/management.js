@@ -2,9 +2,9 @@ import {desk} from './desk.js';
 const $=id=>document.getElementById(id);
 const request=async(endpoint,body)=>{
  const r=await fetch('/api/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
- const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d;
+ const d=await r.json();if(!r.ok)throw Object.assign(Error(d.error||'Request failed'),{status:r.status});return d;
 };
-export function management({guard,status,button,download,enter}){
+export function management({guard,status,button,download,signIn}){
  let page,theme,report=[],users=[];
  const call=(action,extra={})=>request('management',{action,...extra});
  const design=()=>({accent:$('brand-colour').value,paper:$('paper-colour').value,width:+$('story-width').value,articleSize:+$('story-size').value,font:$('story-font').value,showContents:$('contents-enabled').checked,analytics:$('counts-enabled').checked,comments:$('comments-enabled').checked,sections:[...document.querySelectorAll('[name="home-section"]:checked')].map(x=>x.value)});
@@ -40,6 +40,6 @@ export function management({guard,status,button,download,enter}){
  }
  $('load-users').onclick=guard(async()=>showUsers(await request('accounts',{action:'list'})));
  $('add-user').onsubmit=guard(async e=>{e.preventDefault();const list=await request('accounts',{action:'create',username:$('new-username').value,password:$('new-password').value,role:$('new-role').value});$('new-password').value='';await showUsers(list);status('Account created')});
- $('password-login').onsubmit=guard(async e=>{e.preventDefault();await request('accounts',{action:'login',username:$('username').value,password:$('password').value});$('password').value='';await enter(true);status('Signed in')});
+ $('password-login').onsubmit=signIn(()=>request('accounts',{action:'login',username:$('username').value,password:$('password').value}));
  return {loadTheme,...desk({guard,status,button,call})};
 }
