@@ -1,5 +1,4 @@
-// Vercel Web Analytics initialization
 import { inject } from '@vercel/analytics';
+import { startReaderAnalytics } from './reader-analytics.js';
 
-// Initialize analytics with default configuration
-inject();
+startReaderAnalytics(inject, window);
