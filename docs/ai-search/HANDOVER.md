@@ -1,0 +1,5 @@
+# Search preview · 15 December 2026
+
+Resume on feature/hybrid-ai-search in premangshumal-cyber/kynetra-blogs. Production main 327bc698ca917a1332b1e4b0404aa3ecd43d1f9d on dpl_Ag6oAWqSTk4GLWJ669gd2woyaSDE. Keep PRs 22, 23 and 25 separate. The infrastructure branch a4f1ada uses static delivery and needs an explicit dynamic search route before switching traffic. Preserve mobile db03856, Top removal 327bc69 and newer changes. No production writes.
+
+Isolated Neon Free project raspy-snow-97409744, branch br-curly-shadow-biaudclj, database kynetra_search. Baseline schema applied. Use public rows only. Production has 267 visible records, 242 active, versus infrastructure staging 130 and 105. Core baseline build, Chromium notification and workflow checks passed. Unit tests 47 passed with native PG test skipped. Workers account plan verification blocked by browser policy. Use local E5 with a separate model namespace. Keep all spend at zero. Stop new work at 5% visible allowance and checkpoint. Next step is preview indexing and testing.
