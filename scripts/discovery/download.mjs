@@ -1,3 +1,6 @@
+import {createHash} from 'node:crypto';
+import {open,constants} from 'node:fs/promises';
+import {isAbsolute,join} from 'node:path';
 import {get} from 'node:https';
 import {lookup} from 'node:dns/promises';
 import ipaddr from 'ipaddr.js';
@@ -23,4 +26,29 @@ export async function download(url){
   });
   req.on('error',reject);
  });
+}
+
+// In a protected preview, local uploads live in the branch namespace.
+// Read an operator-staged, content-addressed copy. Never send auth to a PDF host.
+export function mediaReader(directory){
+ if(!directory||!isAbsolute(directory))throw Error('Absolute media directory required');
+ return async url=>{
+  const u=validateSource(url);
+  if(u.hostname!=='kynetra.in')return download(url);
+  const id=u.searchParams.get('id');
+  const file=await open(join(directory,id),constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
+  try{
+   const info=await file.stat();
+   if(!info.isFile()||info.size<5||info.size>12000000)throw Error('Invalid staged PDF');
+   const data=Buffer.alloc(info.size);
+   let offset=0;
+   while(offset<data.length){
+    const {bytesRead}=await file.read(data,offset,data.length-offset,offset);
+    if(!bytesRead)throw Error('Short staged PDF');
+    offset+=bytesRead;
+   }
+   if(data.toString('ascii',0,5)!=='%PDF-'||createHash('sha256').update(data).digest('hex')+'.pdf'!==id)throw Error('Staged PDF mismatch');
+   return data;
+  }finally{await file.close()}
+ };
 }

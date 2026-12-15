@@ -2,34 +2,37 @@
 import postgres from 'postgres';
 import {model} from '../../lib/discovery/model.js';
 import {prepare,encoder,concepts,digest,source} from './prepare.mjs';
-import {download} from './download.mjs';
+import {download,mediaReader} from './download.mjs';
 import {resolve} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 // q must be pinned to a dedicated PostgreSQL session. Never use a transaction pooler.
 const key=71837245;
-export async function runBatch(q,encode,fetchPdf,max=3){
+export async function runBatch(q,encode,fetchPdf,max=3,noticeId=null){
+ if(noticeId!==null&&(typeof noticeId!=='string'||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(noticeId)))throw Error('Invalid notice UUID');
  if(!Number.isInteger(max)||max<1||max>10)throw Error('Expected a batch of 1–10');
  const config=(await q('SELECT model FROM discovery.settings WHERE singleton')).rows[0];
  if(config?.model!==model)throw Error('Unexpected model');
  if(!(await q('SELECT pg_try_advisory_lock($1::bigint) AS acquired',[key])).rows[0].acquired)return {busy:true};
- try{return await processQueue(q,encode,fetchPdf,max)}
+ try{return await processQueue(q,encode,fetchPdf,max,noticeId)}
  finally{await q('SELECT pg_advisory_unlock($1::bigint)',[key])}
 }
-async function processQueue(q,encode,fetchPdf,max){
+async function processQueue(q,encode,fetchPdf,max,noticeId){
  const report={indexed:0,unchanged:0,failed:0,partial:0,superseded:0};
  // A crash on the final attempt must not result in an infinite retry loop.
  await q(`UPDATE discovery.jobs SET state='failed',lease=null,error='Interrupted worker',retry_at=null
-  WHERE state='running' AND attempts>=3 AND last_attempt<now()-interval '20 minutes'`);
+  WHERE ($1::uuid IS NULL OR id=$1) AND state='running' AND attempts>=3 AND last_attempt<now()-interval '20 minutes'`,[noticeId]);
 
- const cached=new Set((await q('SELECT topic FROM discovery.topics')).rows.map(r=>r.topic));
- for(const topic of concepts)if(!cached.has(topic))await q('INSERT INTO discovery.topics VALUES($1,$2) ON CONFLICT DO NOTHING',[topic,JSON.stringify(await encode(topic,true))]);
- await q("DELETE FROM discovery.metrics WHERE day<(now() AT TIME ZONE 'UTC')::date-29");
- for(let i=0;i<max;i++){
+ if(noticeId===null){
+  const cached=new Set((await q('SELECT topic FROM discovery.topics')).rows.map(r=>r.topic));
+  for(const topic of concepts)if(!cached.has(topic))await q('INSERT INTO discovery.topics VALUES($1,$2) ON CONFLICT DO NOTHING',[topic,JSON.stringify(await encode(topic,true))]);
+  await q("DELETE FROM discovery.metrics WHERE day<(now() AT TIME ZONE 'UTC')::date-29");
+ }
+ for(let i=0;i<(noticeId===null?max:1);i++){
   const lease=randomUUID();
   const row=(await q(`WITH next AS (
     SELECT * FROM discovery.public_jobs
-    WHERE (state='pending' OR (state IN ('partial','failed') AND attempts<3 AND retry_at<=now())
+    WHERE ($2::uuid IS NULL OR id=$2) AND (state='pending' OR (state IN ('partial','failed') AND attempts<3 AND retry_at<=now())
     OR (state='running' AND attempts<3 AND last_attempt<now()-interval '20 minutes') OR (state='ready' AND has_pdf AND retry_at<=now()))
     ORDER BY (publication='published' AND (closes IS NULL OR closes>=(now() AT TIME ZONE 'Asia/Kolkata')::date)) DESC, (state='pending') DESC,retry_at NULLS FIRST,publish_at DESC,closes,id LIMIT 1
    ), claimed AS (
@@ -43,7 +46,7 @@ async function processQueue(q,encode,fetchPdf,max){
     RETURNING id,revision,lease)
     SELECT o.id,o.revision,o.title,o.description,o.pdf,o.source_url,o.metadata->'research_specialisations' AS topics,
     (SELECT json_agg(json_build_object('name',t.name) ORDER BY t.kind,t.name) FROM opportunity_terms t JOIN opportunity_links l ON l.term_id=t.id WHERE l.notice_id=o.id) terms,
-    c.lease,n.source_hash,n.state AS previous FROM claimed c JOIN opportunities o USING(id,revision) JOIN next n USING(id,revision)`,[lease])).rows[0];
+    c.lease,n.source_hash,n.state AS previous FROM claimed c JOIN opportunities o USING(id,revision) JOIN next n USING(id,revision)`,[lease,noticeId])).rows[0];
   if(!row)break;
   try{
    let bytes;
@@ -82,7 +85,9 @@ async function main(){
    if((await q('SELECT current_database() AS name')).rows[0].name!==name)throw Error('Unexpected database');
    let local;
    const encode=async(...args)=>{local??=await encoder(resolve(dir));return local(...args)};
-   const result=await runBatch(q,encode,download,Number(process.argv[2]??3));
+   const {DISCOVERY_NOTICE_ID:id,DISCOVERY_MEDIA_DIR:media}=process.env;
+   // A targeted rehearsal never sweeps unrelated due jobs or the metrics table.
+   const result=await runBatch(q,encode,media===undefined?download:mediaReader(media),Number(process.argv[2]??3),id);
    console.log(JSON.stringify(result));
    if(result.failed)process.exitCode=1;
   }finally{session.release()}

@@ -1,14 +1,34 @@
 import {PGlite} from '@electric-sql/pglite';
 import {vector} from '@electric-sql/pglite-pgvector';
-import {readFile} from 'node:fs/promises';
+import {readFile,mkdtemp,rm,symlink,writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {digest} from './prepare.mjs';
 import assert from 'node:assert/strict';
-import {validateSource} from './download.mjs';
+import {validateSource,mediaReader} from './download.mjs';
 import {changeTerm} from '../../lib/opportunities.js';
 import {runBatch} from './run.mjs';
 import {applySnapshot,makeSnapshot} from '../../lib/web-recovery.js';
 import {manageSearch} from '../../lib/discovery/admin.js';
 for(const url of ['http://university.ac.in/a.pdf','https://127.0.0.1/','https://user@university.ac.in/a.pdf','https://kynetra.in/studio','https://other.org/test.pdf'])assert.throws(()=>validateSource(url));
 assert.equal(validateSource('https://university.ac.in/notice.pdf').protocol,'https:');
+assert.throws(()=>mediaReader('relative'));
+const dir=await mkdtemp(join(tmpdir(),'kynetra-media-'));
+try{
+ const pdf=Buffer.from('%PDF-staged-test'),id=digest(pdf)+'.pdf';
+ const url='https://kynetra.in/api/media?id='+id,file=join(dir,id);
+ const read=mediaReader(dir);
+ await assert.rejects(read(url),{code:'ENOENT'});
+ await writeFile(file,'other content');
+ await assert.rejects(read(url),/mismatch/);
+ await writeFile(file,pdf);
+ assert.deepEqual(await read(url),pdf);
+ await assert.rejects(read('https://kynetra.in/api/media?id=../other'));
+ if(process.platform!=='win32'){
+  await symlink(file,join(dir,'a'.repeat(64)+'.pdf'));
+  await assert.rejects(read('https://kynetra.in/api/media?id='+'a'.repeat(64)+'.pdf'),{code:'ELOOP'});
+ }
+}finally{await rm(dir,{recursive:true,force:true})}
 const db=new PGlite({extensions:{vector}}),q=db.query.bind(db);
 try{
  for(const file of ['schema','discovery'])await db.exec(await readFile(new URL('../../db/'+file+'.sql',import.meta.url),'utf8'));
@@ -58,5 +78,17 @@ try{
  await db.transaction(tx=>applySnapshot(tx.query.bind(tx),backup));
  assert.equal((await panel()).pending,2);
  assert.equal((await panel()).indexed,0);
+ const target=(await q("SELECT id FROM opportunities WHERE state='published' AND source_url=''")).rows[0].id;
+ await assert.rejects(runBatch(q,encode,unavailable,1,''),/UUID/);
+ await q("INSERT INTO discovery.metrics(day,topic,hits) VALUES(current_date-90,'fixture',1)");
+ await q('DELETE FROM discovery.topics');
+ assert.equal((await runBatch(q,encode,unavailable,10,target)).indexed,1);
+ assert.equal((await panel()).pending,1);
+ assert.equal((await panel()).topics,0);
+ assert.equal((await q('SELECT * FROM discovery.metrics')).rows.length,1);
+ const after=calls;
+ assert.equal((await runBatch(q,encode,unavailable,1,target)).indexed,0);
+ assert.equal(calls,after);
+ assert.equal((await panel()).pending,1);
  console.log('Worker queue, deduplication, backoff, retry, private isolation and disposable snapshot restore passed.');
 }finally{await db.close()}
