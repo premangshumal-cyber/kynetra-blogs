@@ -1,3 +1,4 @@
+import {pageText} from './pdf-text.js';
 import {getDocument,GlobalWorkerOptions} from 'pdfjs-dist/build/pdf.mjs';
 GlobalWorkerOptions.workerSrc='/pdf-worker.js';
 export async function extractPdf(file,progress){
@@ -8,7 +9,7 @@ export async function extractPdf(file,progress){
   for(let i=1;i<=doc.numPages;i++){
    progress('Reading PDF page '+i+' of '+doc.numPages);
    const page=await doc.getPage(i);
-   try{const parts=await page.getTextContent();text+=parts.items.map(item=>(item.str||'')+(item.hasEOL?'\n':' ')).join('')+'\n'}finally{page.cleanup()}
+   try{const parts=await page.getTextContent();text+=pageText(parts)+'\n'}finally{page.cleanup()}
    if(text.length>=200000)return {text:text.slice(0,200000).trim(),message:'Indexed the first 200,000 characters.'};
   }
   text=text.trim();return {text,message:text?'PDF text extracted.':'This PDF has no selectable text. Enter its description manually.'};

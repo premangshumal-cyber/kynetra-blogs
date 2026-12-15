@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+import {vector} from '@electric-sql/pglite-pgvector';
+import {parseIntent,assess} from '../lib/discovery/intent.js';
+import {discover,ranking} from '../lib/discovery/search.js';
+import {listNotices,noticeFilters,subjectCounts} from '../lib/opportunities.js';
+import {model} from '../lib/discovery/model.js';
+import {split,extract} from '../scripts/discovery/prepare.mjs';
+import {opportunityHandler} from '../api/opportunities.js';
+const row={title:'Water research',core:'hydrology MSc',context:'Fellowship ₹35,000. GATE mandatory.',kind:'project',closes:'2027-01-01',region:'Gujarat'};
+test('English, Bengali and Hindi intents and explicit constraints',()=>{
+ assert.equal(parseIntent('ভূগোলে পিএইচডি').mapped,'geography');
+ assert.deepEqual(parseIntent('एमएससी के लिए सरकारी नौकरी').kind,['central','state']);
+ assert.equal(parseIntent('PhD opportunities in West Bengal').location,'West Bengal');
+ assert.equal(parseIntent('Geograpyh projects').mapped,'geography');
+ assert.equal(parseIntent('NET qualified for PhD admission only').netOnly,true);
+ for(const q of ['Research projects with fellowship above ₹40,000','Hydrology projects with GATE without GATE','projects closing before 2026-12-01','PhD in hydrology','projects in Delhi','xyzabcq'])assert.equal(assess(row,parseIntent(q)),null,q);
+ for(const q of ['Research projects with fellowship above ₹30,000','projects in Gujarat','Hydrology projects without GATE','Research projects related to river morphology'])assert.ok(assess(row,parseIntent(q)),q);
+});
+test('Reviewed alternatives, incomplete evidence, no CGPA conversion and nonbinding criteria',()=>{
+ const route={subjectMode:'any',criteria:[{type:'confirm',label:'GATE mandatory?'}]};
+ const check=(paths,q='Hydrology projects without GATE')=>assess({...row,eligibility:{verified:true,complete:true,pathways:paths}},parseIntent(q));
+ assert.equal(check([route]),null);
+ assert.ok(check([route,{subjectMode:'unknown',criteria:[]}]));
+ assert.ok(check([{...route,criteria:[{...route.criteria[0],advisory:true}]}]));
+ const marks={...route,criteria:[{type:'minimum',unit:'%',label:'Marks',value:60}]};
+ assert.equal(check([marks],'projects with 55% marks'),null);
+ assert.match(check([marks],'projects with 7 CGPA').verification,/verification/);
+ assert.match(assess(row,parseIntent('Hydrology projects without GATE')).verification,/verification/);
+});
+test('Bounded extraction and chunk overlap',()=>{
+ assert.throws(()=>extract(Buffer.from('invalid')));
+ const parts=split('word '.repeat(1300));assert.ok(parts.length>6&&parts.every(s=>s.length<=950));
+ assert.ok(parts[1].startsWith(parts[0].slice(-96)));
+});
+test('Only Studio administrators can control indexing',async()=>{
+ const res={setHeader(){},status(n){this.code=n;return this},json(){}};
+ await opportunityHandler({query:async()=>({rows:[]})})({method:'POST',headers:{},body:{action:'discovery'}},res);
+ assert.equal(res.code,401);
+});
+test('Real pgvector, revision isolation, filters, pagination, excerpts, kill switch and model mismatch',async()=>{
+ const db=new PGlite({extensions:{vector}}),q=db.query.bind(db);
+ try{
+ for(const path of ['schema','discovery','discovery'])await db.exec(await readFile(new URL('../db/'+path+'.sql',import.meta.url),'utf8'));
+ const v=JSON.stringify([1,...Array(383).fill(0)]);
+ await q("INSERT INTO discovery.topics VALUES('hydrology',$1)",[v]);
+ await q("INSERT INTO discovery.passages(hash,body,embedding) VALUES('abc','special palaeochannel monitoring by a research group',$1)",[v]);
+ await q("INSERT INTO opportunities(id,title,kind,region,description,state,publish_at,closes) SELECT gen_random_uuid(),'Hydrology '||i,'project','Gujarat','description','published',now()-i*interval '1 hour',current_date+i FROM generate_series(1,30)i");
+ const id=(await q('SELECT id FROM opportunities ORDER BY title LIMIT 1')).rows[0].id;
+ const payload={model,documents:[{id,revision:1,parts:[{hash:'abc',page:7}]}]};
+ await q('SELECT discovery.ingest($1)',[JSON.stringify(payload)]);
+ await assert.rejects(q('SELECT discovery.ingest($1)',[JSON.stringify({...payload,model:'bad'})]));
+ const search=async (raw,extra={})=>{const f={q:raw,kind:'project',...extra};await discover(q,f,noticeFilters,true);return f};
+ assert.equal((await search('hydrology'))[ranking],undefined);
+ await q('UPDATE discovery.settings SET enabled=true');
+ const f=await search('Hydrology projects without GATE',{sort:'closing'});
+ assert.equal(f[ranking].length,30);assert.ok(f[ranking].some(x=>x.semantic>0.99));
+ assert.equal((await subjectCounts(q,f)).total,30);
+ assert.equal((await listNotices(q,f)).items[0].title,'Hydrology 1');
+ assert.equal((await listNotices(q,{...f,page:2})).items.length,6);
+ assert.equal((await search('hydrology',{region:'Delhi'}))[ranking].length,0);
+ const hit=await search('palaeochannel');
+ assert.match(hit[ranking][0].reason,/page 7/);
+ assert.match(hit[ranking][0].excerpt,/palaeochannel/);
+ await q("UPDATE opportunities SET revision=2 WHERE id=$1",[id]);
+ assert.equal((await search('palaeochannel'))[ranking].length,0);
+ assert.equal((await listNotices(q,hit)).items.length,0);
+ await q("UPDATE opportunities SET state='draft' WHERE id=$1",[id]);
+ assert.equal((await search('hydrology'))[ranking].length,29);
+ }finally{await db.close()}
+});

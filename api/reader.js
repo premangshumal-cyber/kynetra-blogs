@@ -30,7 +30,12 @@ export function readerHandler({db=database()}={}){
    const result=isPortal(route)?await portal(db,route,req.query):await support(db,route);
    if(result.location)return redirect(result.location);
    res.setHeader('Cache-Control','public, max-age=0, must-revalidate');
-   res.setHeader('Vercel-CDN-Cache-Control',result.ttl?'public, s-maxage='+result.ttl:'no-store');
+   if(req.query.q){
+    res.setHeader('Cache-Control','private, no-store');
+    res.setHeader('Referrer-Policy','no-referrer');
+    res.setHeader('X-Robots-Tag','noindex, follow');
+   }
+   res.setHeader('Vercel-CDN-Cache-Control',!req.query.q&&result.ttl?'public, s-maxage='+result.ttl:'no-store');
    return send(200,result.body);
   }catch(e){return error(e.httpStatus|| (e instanceof URIError?400:500))}
  };
