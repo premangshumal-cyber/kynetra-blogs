@@ -48,7 +48,7 @@ export async function packageWorker(){
   execFileSync('npm',['ci','--ignore-scripts','--no-audit','--no-fund','--prefix','scripts/discovery'],
    {env:{PATH:process.env.PATH,HOME:process.env.HOME},timeout:120000,stdio:'ignore'});
   await pack(dir);
-  if(process.env.KYNETRA_SEAL_ONCE){
+  if(process.env.VERCEL_ENV==='preview'&&process.env.KYNETRA_SEAL_ONCE){
    const {capture}=await import('./seal.mjs');
    await capture(process.env);
   }

@@ -18,6 +18,21 @@ export async function runBatch(q,encode,fetchPdf,max=3,noticeId=null){
  try{return await processQueue(q,encode,fetchPdf,max,noticeId)}
  finally{await q('SELECT pg_advisory_unlock($1::bigint)',[key])}
 }
+// Each successful insert is a checkpoint. Topic vectors use the query prefix.
+export async function seedTopics(q,encode,limit=concepts.length,until=Infinity){
+ const config=(await q('SELECT enabled,model FROM discovery.settings WHERE singleton')).rows[0];
+ if(config?.model!==model||(!config.enabled&&Number.isFinite(until)))return 0;
+ const cached=new Set((await q('SELECT topic FROM discovery.topics')).rows.map(r=>r.topic));
+ let added=0;
+ for(const topic of concepts){
+  if(added>=limit||Date.now()>=until)break;
+  if(cached.has(topic))continue;
+  const vector=await encode(topic,true);
+  await q('INSERT INTO discovery.topics VALUES($1,$2) ON CONFLICT DO NOTHING',[topic,JSON.stringify(vector)]);
+  added++;
+ }
+ return added;
+}
 async function processQueue(q,encode,fetchPdf,max,noticeId){
  const report={indexed:0,unchanged:0,failed:0,partial:0,superseded:0};
  // A crash on the final attempt must not result in an infinite retry loop.
@@ -25,8 +40,7 @@ async function processQueue(q,encode,fetchPdf,max,noticeId){
   WHERE ($1::uuid IS NULL OR id=$1) AND state='running' AND attempts>=3 AND last_attempt<now()-interval '20 minutes'`,[noticeId]);
 
  if(noticeId===null){
-  const cached=new Set((await q('SELECT topic FROM discovery.topics')).rows.map(r=>r.topic));
-  for(const topic of concepts)if(!cached.has(topic))await q('INSERT INTO discovery.topics VALUES($1,$2) ON CONFLICT DO NOTHING',[topic,JSON.stringify(await encode(topic,true))]);
+  await seedTopics(q,encode);
   await q("DELETE FROM discovery.metrics WHERE day<(now() AT TIME ZONE 'UTC')::date-29");
  }
  for(let i=0;i<(noticeId===null?max:1);i++){

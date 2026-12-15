@@ -5,6 +5,7 @@
       "maxDuration": 240
     }
   },
+  "crons": [{"path": "/api/opportunities", "schedule": "0 1 * * *"}],
   "cleanUrls": true,
   "buildCommand": "npm run build",
   "outputDirectory": "public",

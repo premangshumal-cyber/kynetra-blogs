@@ -52,9 +52,19 @@ export async function auditObjects(expected,api={list,get},collect){
 export async function previewPdf(url){
  const u=validateSource(url),prefix=namespace();
  if(u.hostname!=='kynetra.in'||!prefix.startsWith('kynetra-preview/'))throw Error('Preview only');
+ return readUploaded(u,prefix);
+}
+
+export async function productionPdf(url){
+ const u=validateSource(url),prefix=namespace();
+ if(process.env.VERCEL_ENV!=='production'||u.hostname!=='kynetra.in'||prefix!=='kynetra-v2/')throw Error('Production only');
+ return readUploaded(u,prefix);
+}
+
+async function readUploaded(u,prefix){
  const id=u.searchParams.get('id');
  const response=await get(prefix+'media/'+id,{access:'private',useCache:false});
- if(response?.statusCode!==200)throw Error('Preview upload unavailable');
+ if(response?.statusCode!==200)throw Error('Upload unavailable');
  let size=0;const parts=[];
  for await(const part of response.stream){
   if((size+=part.byteLength)>12000000)throw Error('Upload exceeds limit');

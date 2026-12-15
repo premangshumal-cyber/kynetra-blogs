@@ -1,4 +1,4 @@
-import {schedule} from '../lib/discovery/background.js';
+import {schedule,sweepAuthorized,target,drain} from '../lib/discovery/background.js';
 import {manageSearch} from '../lib/discovery/admin.js';
 import {withDatabase} from '../lib/active-storage.js';
 import {identity} from '../lib/accounts.js';
@@ -68,4 +68,15 @@ export function opportunityHandler(db,afterCommit=()=>{}){return async(req,res)=
   return res.status(status).json({error:status===500?'Operation failed. Reload and try again.':conflict?'The record already exists or is still in use.':e.message});
  }
 }}
-export default withDatabase((req,res,db)=>opportunityHandler(db,schedule)(req,res));
+const studio=withDatabase((req,res,db)=>opportunityHandler(db,schedule)(req,res));
+const sweep=withDatabase(async(req,res,db)=>{
+ if(!db)return res.status(503).end();
+ try{await drain(db.query,target(process.env));return res.status(204).end()}
+ catch{return res.status(503).end()}
+});
+export default function handler(req,res){
+ if(req.method!=='GET')return studio(req,res);
+ res.setHeader('Cache-Control','private, no-store');
+ if(!sweepAuthorized(req,process.env))return res.status(401).end();
+ return sweep(req,res);
+}

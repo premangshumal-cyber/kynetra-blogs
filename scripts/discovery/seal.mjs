@@ -23,7 +23,7 @@ export async function seal(key,api={get,list}){
 
 export async function capture(env){
  const plan=target(env),[sha,recipient]=String(env.KYNETRA_SEAL_ONCE||'').split(':');
- if(!plan||sha!==env.VERCEL_GIT_COMMIT_SHA||!/^([a-f0-9]{40})$/.test(sha))return;
+ if(env.VERCEL_ENV!=='preview'||!plan||sha!==env.VERCEL_GIT_COMMIT_SHA||!/^([a-f0-9]{40})$/.test(sha))return;
  const key=await readKey({binaryKey:Buffer.from(recipient,'base64')});
  const sql=postgres(plan.url,{max:1,ssl:'verify-full',prepare:false,connect_timeout:10});
  try{

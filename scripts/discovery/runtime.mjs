@@ -1,9 +1,9 @@
 import {nextJob} from '../../lib/discovery/queue.js';
 import postgres from 'postgres';
 import {encoder} from './prepare.mjs';
-import {runBatch} from './run.mjs';
+import {seedTopics,runBatch} from './run.mjs';
 import {validateSource,download} from './download.mjs';
-import {previewPdf} from './rehearse.mjs';
+import {previewPdf,productionPdf} from './rehearse.mjs';
 
 async function main(){
  const {DISCOVERY_DATABASE_URL:url,DISCOVERY_DATABASE_NAME:name,DISCOVERY_DEADLINE}=process.env;
@@ -21,7 +21,12 @@ async function main(){
     local??=await encoder(process.cwd()+'/model');
     return local(...args);
    };
-   const pdf=url=>validateSource(url).hostname==='kynetra.in'?previewPdf(url):download(url);
+   const production=process.env.VERCEL_ENV==='production';
+   if(production?(name!=='kynetra'||process.env.VERCEL_GIT_COMMIT_REF!=='main'):
+    (process.env.VERCEL_ENV!=='preview'||!name.endsWith('_search')))throw Error('Worker scope mismatch');
+   const upload=production?productionPdf:previewPdf;
+   const pdf=url=>validateSource(url).hostname==='kynetra.in'?upload(url):download(url);
+   if(production)await seedTopics(q,encode,32,stop-30000);
    while(processed<10 && Date.now()<stop-18000){
     const [next]=(await q(nextJob)).rows;
     if(!next)break;

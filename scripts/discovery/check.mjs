@@ -10,7 +10,7 @@ import {digest} from './prepare.mjs';
 import assert from 'node:assert/strict';
 import {validateSource,mediaReader} from './download.mjs';
 import {changeTerm} from '../../lib/opportunities.js';
-import {runBatch} from './run.mjs';
+import {runBatch,seedTopics} from './run.mjs';
 import {applySnapshot,makeSnapshot} from '../../lib/web-recovery.js';
 import {manageSearch} from '../../lib/discovery/admin.js';
 for(const url of ['http://university.ac.in/a.pdf','https://127.0.0.1/','https://user@university.ac.in/a.pdf','https://kynetra.in/studio','https://other.org/test.pdf'])assert.throws(()=>validateSource(url));
@@ -155,6 +155,14 @@ const isolated=new PGlite({extensions:{vector}});
 try{
  const q=isolated.query.bind(isolated);
  for(const file of ['schema','discovery'])await isolated.exec(await readFile(new URL('../../db/'+file+'.sql',import.meta.url),'utf8'));
+ await q('UPDATE discovery.settings SET enabled=true');
+ const topicEncoder=async(text,query)=>{assert.equal(query,true);return [1,...Array(383).fill(0)]};
+ assert.equal(await seedTopics(q,topicEncoder,32,Date.now()-1),0);
+ assert.equal(await seedTopics(q,topicEncoder,32,Date.now()+30000),32);
+ assert.equal(await seedTopics(q,topicEncoder,32,Date.now()+30000),32);
+ assert.equal((await q('SELECT count(*)::int n FROM discovery.topics')).rows[0].n,64);
+ await q('UPDATE discovery.settings SET enabled=false');
+ assert.equal(await seedTopics(q,topicEncoder,32,Date.now()+30000),0);
  await q('UPDATE discovery.settings SET enabled=true');
  const plan={name:(await q('SELECT current_database() name')).rows[0].name};
  const {id}=(await q(`INSERT INTO opportunities(id,title,kind,description,state,publish_at)

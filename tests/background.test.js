@@ -1,7 +1,7 @@
 import {nextJob} from '../lib/discovery/queue.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {target,drain} from '../lib/discovery/background.js';
+import {target,drain,sweepAuthorized} from '../lib/discovery/background.js';
 import {opportunityHandler} from '../api/opportunities.js';
 import {testServer} from '../scripts/test-server.mjs';
 
@@ -75,5 +75,57 @@ test('hosted reservation and selection agree on due retries, refreshes and aband
   assert.equal((await q(nextJob)).rows.length,0);
   await q("UPDATE opportunities SET state='deleted',revision=revision+1");
   assert.equal((await q(nextJob)).rows.length,0);
+ }finally{await app.close()}
+});
+
+test('production needs a separate pin, verified cutover routing and authenticated daily sweep',()=>{
+ const env={VERCEL_ENV:'production',VERCEL_GIT_REPO_OWNER:'premangshumal-cyber',VERCEL_GIT_REPO_SLUG:'kynetra-blogs',
+  VERCEL_GIT_COMMIT_REF:'main',KYNETRA_PRODUCTION_INDEX_TARGET:'ep-demo.region.neon.tech/kynetra',
+  KYNETRA_CANDIDATE_DATABASE_URL:'postgresql://ep-demo-pooler.region.neon.tech/kynetra?sslmode=require',
+  CRON_SECRET:'fixture-'.repeat(5)};
+ const req={method:'GET',headers:{authorization:'Bearer '+env.CRON_SECRET}};
+ assert.deepEqual(target(env),{name:'kynetra',production:true,url:'postgresql://ep-demo.region.neon.tech/kynetra'});
+ assert.equal(sweepAuthorized(req,env),true);
+ for(const bad of [{VERCEL_ENV:'preview'},{VERCEL_GIT_COMMIT_REF:'feature/hybrid-ai-search'},
+  {VERCEL_GIT_REPO_OWNER:'other'},{VERCEL_GIT_REPO_SLUG:'other'},{KYNETRA_PRODUCTION_INDEX_TARGET:''},
+  {DATABASE_URL:env.KYNETRA_CANDIDATE_DATABASE_URL},{KYNETRA_CANDIDATE_DATABASE_URL:'postgres://ep-demo.region.neon.tech/kynetra_search'},
+  {KYNETRA_PRODUCTION_INDEX_TARGET:'ep-other.region.neon.tech/kynetra'}]){
+  assert.equal(target({...env,...bad}),undefined);
+  assert.equal(sweepAuthorized(req,{...env,...bad}),false);
+ }
+ for(const bad of [{CRON_SECRET:''},{CRON_SECRET:'short'},{KYNETRA_ADMIN_TOKEN:env.CRON_SECRET}])
+  assert.equal(sweepAuthorized(req,{...env,...bad}),false);
+ assert.equal(sweepAuthorized({...req,method:'POST'},env),false);
+ assert.equal(sweepAuthorized({method:'GET',headers:{}},env),false);
+ assert.equal(sweepAuthorized({method:'GET',headers:{authorization:'Bearer other'}},env),false);
+});
+test('missing production topics can start a capped drain with no pending notices',async()=>{
+ const app=await testServer({discovery:true});
+ try{
+  const q=app.db.query,plan={name:(await q('SELECT current_database() name')).rows[0].name,production:true};
+  let calls=0;
+  const run=async(_,seconds)=>{calls++;assert.ok(seconds<=150)};
+  await drain(q,plan,run);
+  assert.equal(calls,1);
+  await q('UPDATE discovery.worker_budget SET seconds=240');
+  await drain(q,plan,run);
+  assert.equal(calls,1);
+ }finally{await app.close()}
+});
+
+test('backfill starts with new open publications and preserves the older queue',async()=>{
+ const app=await testServer({discovery:true});
+ try{
+  const q=app.db.query;
+  await q(`INSERT INTO opportunities(id,title,kind,description,state,publish_at)
+    SELECT gen_random_uuid(),title,'project','notice',status,now()-delay
+    FROM (VALUES ('archived','archived',interval '1 minute'),('new','published',interval '1 hour'),
+                 ('old','published',interval '1 day'),('scheduled','published',interval '-1 day')) x(title,status,delay)`);
+  const next=async()=>(await q('select title from opportunities where id=('+nextJob+')')).rows[0].title;
+  assert.equal(await next(),'new');
+  await q("UPDATE opportunities SET state='draft' WHERE title='new'");
+  assert.equal(await next(),'old');
+  await q("UPDATE opportunities SET state='draft' WHERE title='old'");
+  assert.equal(await next(),'archived');
  }finally{await app.close()}
 });
