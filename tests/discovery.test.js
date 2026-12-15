@@ -8,6 +8,7 @@ import {discover,ranking} from '../lib/discovery/search.js';
 import {listNotices,noticeFilters,subjectCounts} from '../lib/opportunities.js';
 import {model} from '../lib/discovery/model.js';
 import {split,extract} from '../scripts/discovery/prepare.mjs';
+import {manageSearch} from '../lib/discovery/admin.js';
 import {opportunityHandler} from '../api/opportunities.js';
 const row={title:'Water research',core:'hydrology MSc',context:'Fellowship ₹35,000. GATE mandatory.',kind:'project',closes:'2027-01-01',region:'Gujarat'};
 test('English, Bengali and Hindi intents and explicit constraints',()=>{
@@ -55,6 +56,12 @@ test('Real pgvector, revision isolation, filters, pagination, excerpts, kill swi
  const search=async (raw,extra={})=>{const f={q:raw,kind:'project',...extra};await discover(q,f,noticeFilters,true);return f};
  assert.equal((await search('hydrology'))[ranking],undefined);
  await q('UPDATE discovery.settings SET enabled=true');
+ const panel=await manageSearch({query:q},{operation:'status'});
+ assert.equal(panel.status.indexed,1);assert.equal(panel.status.pending,29);
+ await manageSearch({query:q},{operation:'one',id});
+ await manageSearch({query:q},{operation:'batch'});
+ await manageSearch({query:q},{operation:'retry'});
+ await assert.rejects(manageSearch({query:q},{operation:'one',id:'invalid'}));
  const f=await search('Hydrology projects without GATE',{sort:'closing'});
  assert.equal(f[ranking].length,30);assert.ok(f[ranking].some(x=>x.semantic>0.99));
  assert.equal((await subjectCounts(q,f)).total,30);

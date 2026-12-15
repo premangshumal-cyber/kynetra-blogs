@@ -1,3 +1,4 @@
+import {searchManagement} from './discovery-admin.js';
 import {createEligibilityEditor} from './eligibility-editor.js';
 import {canonicalSubject} from '../lib/subject-aliases.js';
 import {searchPlan,subjectMatch} from '../lib/search-vocabulary.js';
@@ -217,6 +218,7 @@ export function notices({guard,status,role,navigate}){
  $('db-backup').onclick=guard(async()=>{await request('backup');await backups();status('Private database backup created.')});
  $('db-list').onclick=guard(backups);
  $('db-restore').onclick=guard(async()=>{const name=$('db-snapshots').value;if(name&&confirm('Replace the current publishing database with this snapshot and revoke named sessions? A pre-restore snapshot will be retained.')){await request('restore',{name,confirm:name});location.reload()}});
+ searchManagement(request,guard);
  $('core-monitor').onclick=guard(async()=>{const s=await request('monitor');$('core-health').textContent='Database responded in '+s.query_ms+' ms · '+s.notifications+' notifications · '+s.scheduled+' scheduled · '+s.articles+' articles · '+new Date(s.checked_at).toLocaleString()});
  return {open,overview,subjects};
 }

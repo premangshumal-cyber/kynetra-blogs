@@ -269,7 +269,7 @@ export function mount(initializeExtraChips) {
     filter.setAttribute('aria-label','Filter notices');
     filter.onclick = open;
     const input = search.elements.q;
-    change(input,'placeholder','Search jobs, PhDs, exams');
+    change(input,'placeholder','Search topics, jobs, PhDs');
     change(input,'enterkeyhint','search');
     const submit = $('.btn',search);
     change(submit,'aria-label','Search');

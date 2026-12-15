@@ -1,3 +1,4 @@
+import {manageSearch} from '../lib/discovery/admin.js';
 import {withDatabase} from '../lib/active-storage.js';
 import {identity} from '../lib/accounts.js';
 import {listNotices,getNotice,saveNotice,editSelected,termList,changeTerm} from '../lib/opportunities.js';
@@ -45,6 +46,7 @@ export function opportunityHandler(db){return async(req,res)=>{
     return res.json(await db.transaction(q=>changeTerm(q,b)));
   }
   if(user.role!=='administrator')throw problem(403,'Administrator access required.');
+  if(b.action==='discovery')return res.json(await manageSearch(db,b));
   if(b.action==='monitor'){
    const start=Date.now();
    const stats=(await db.query("SELECT now() AS checked_at,current_database() AS database,(SELECT count(*) FROM opportunities) AS notifications,(SELECT count(*) FROM articles) AS articles,(SELECT count(*) FROM opportunities WHERE state='published' AND publish_at>now()) AS scheduled")).rows[0];
