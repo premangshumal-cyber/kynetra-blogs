@@ -1,0 +1,9 @@
+# Security and privacy
+
+Only the admin branch of the existing authenticated Studio POST endpoint serves management operations. Browser sessions retain the established same-origin check. Requests cannot submit SQL, provider model IDs, prompt instructions or PDF download destinations. There is no online model endpoint. Only the search preview branch has the new sensitive Vercel database variable.
+
+The public search route validates length, reuses existing structured SQL filters, binds parameters and builds ranking information with a server-only Symbol. A second visibility and revision check guards the final result. Default active results exclude expired records, with the original archive and document-category semantics preserved. The isolated integration tests cover withdrawal, revision changes, role isolation, stale result rejection, mismatched model input and controlled failures.
+
+Query responses use private no-store, no-referrer and noindex headers. Existing service-worker query exclusion is preserved. The analytics client drops query-bearing page events. When enabled, database metrics aggregate only recognised topics without a parsed profile. The worker prunes daily counts older than 30 days during runs. Retention depends on regular execution. A URL can remain in history and hosting logs. Check the live, Studio-managed privacy text before launch, as saved editorial content can override the repository template.
+
+No credentials, extracted documents, query logs or authentication data belong in Git. The benchmark contains public IDs and curated test queries. No external AI calls were made. The new rate limiter is local to each server instance. A distributed abuse-control test, a complete independent security audit and a hosted authenticated preview publishing cycle are outstanding.
