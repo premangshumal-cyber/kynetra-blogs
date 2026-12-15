@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 import {vector} from '@electric-sql/pglite-pgvector';
-import {parseIntent,assess} from '../lib/discovery/intent.js';
+import {parseIntent,assess,fuse} from '../lib/discovery/intent.js';
 import {discover,ranking} from '../lib/discovery/search.js';
 import {listNotices,noticeFilters,subjectCounts} from '../lib/opportunities.js';
 import {model} from '../lib/discovery/model.js';
@@ -11,6 +11,12 @@ import {split,extract} from '../scripts/discovery/prepare.mjs';
 import {manageSearch} from '../lib/discovery/admin.js';
 import {opportunityHandler} from '../api/opportunities.js';
 const row={title:'Water research',core:'hydrology MSc',context:'Fellowship ₹35,000. GATE mandatory.',kind:'project',closes:'2027-01-01',region:'Gujarat'};
+test('named topics outrank broad subject lists without overriding exact titles',()=>{
+ const p=parseIntent('remote sensing');
+ const hit=(id,title,similarity,exact_title=false)=>assess({...row,id,revision:1,title,similarity,exact_title,subjects:['remote sensing']},p);
+ const rows=fuse([hit('a','General project recruitment',0.91),hit('z','Microwave Remote Sensing and Forest Biomass',0.85),hit('b','Remote sensing',0.81,true)]);
+ assert.deepEqual(rows.map(r=>r.reason),['Exact title','Title match','Subject match']);
+});
 test('English, Bengali and Hindi intents and explicit constraints',()=>{
  assert.equal(parseIntent('ভূগোলে পিএইচডি').mapped,'geography');
  assert.deepEqual(parseIntent('एमएससी के लिए सरकारी नौकरी').kind,['central','state']);

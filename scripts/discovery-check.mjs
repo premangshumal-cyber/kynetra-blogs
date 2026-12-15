@@ -98,7 +98,12 @@ try{
  await p.locator('[data-page=analytics]').click({timeout:7000});
  await p.locator('.search-management summary').click();await p.locator('[data-index-action=status]').click();
  await p.locator('#search-health').getByText(/of 3 notices indexed/).waitFor({timeout:5000});
+ await p.locator('#search-health').getByText(/0 PDF refreshes due · 240 of 240/).waitFor({timeout:5000});
  await p.locator('#search-toggle').click();await p.locator('#search-health').getByText(/^Disabled/).waitFor({timeout:5000});
+ await p.locator('#search-health').getByText('Keyword search only').waitFor({timeout:5000});
+ const fallbackHtml=await (await fetch(url+'/search?q=geography')).text();
+ assert.match(fallbackHtml,/Geography doctoral admission/);
+ assert.doesNotMatch(fallbackHtml,/AI-assisted topic matches/);
  await p.locator('#search-toggle').click();await p.locator('#search-health').getByText(/^Enabled/).waitFor({timeout:5000});
  assert.deepEqual(errors,[]);
  console.log('Passed 20 viewports, query counts, mobile remount during search, bookmarks and Studio status/toggles.');

@@ -28,3 +28,14 @@ Set DISCOVERY_NOTICE_ID to one queued public UUID for a targeted run. This skips
 - A same-revision PDF retry preserves earlier page evidence if the source is unavailable. A new revision cannot borrow the previous revision's PDF passages. OCR treats a complete white raster with no selectable text as a blank page. Scans with marks remain flagged.
 - Run scripts/discovery/check.mjs after installing the locked worker dependencies. It covers scheduling, failed refresh, invalidation, scope and restore manifest checks.
 - An optional protected preview rehearsal requires an exact Git SHA, direct isolated Neon host, isolated database name ending in _search and restored manifest digest in a branch-only KYNETRA_SEARCH_DRILL setting, separated by colons. Leave this unset during ordinary builds. The build must verify the TLS target, checksums of the model files and preview upload, a failed attempt, retry, idle run, stale lease, identical links and rollback. Compare the separate media match flag. Clear the setting after the drill. This does not install a production scheduler.
+
+## 16 December 2026 IST · current review
+
+This section supersedes older rollout estimates above. Production remains on field search.
+
+- Verified branch and production public IDs, revisions and normalized mappings. Preview has current passages for all 267 notices, including 261 ready and six partial. Leave the 21 unlinked passages intact pending attribution.
+- Confirmed separate key custody and an isolated restore checkpoint. Recheck database and media drift before an authorized rollout.
+- Checked team-wide Hobby usage, Neon Free counters and the absence of a paid model dependency. Keep the existing daily reservation and review observed costs and Neon activity before expanding batches.
+- Fixed hosted retention on idle days and when capped. Prioritize literal topic titles over broad subject tags. Studio now shows due refreshes and elapsed budget separately from provider allowances.
+- Regression checks cover the UTC retention boundary, wrong target, disabled and capped states, title ordering, due jobs and keyword fallback. Recheck CI and the protected preview at the new head.
+- Pending release review, approved migration and environment changes, controlled backfill, coverage assessment, reader activation and post-release checks. Production stays unchanged until separate authorization.

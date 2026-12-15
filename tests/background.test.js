@@ -1,3 +1,4 @@
+import {manageSearch} from '../lib/discovery/admin.js';
 import {nextJob} from '../lib/discovery/queue.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -66,6 +67,8 @@ test('hosted reservation and selection agree on due retries, refreshes and aband
   ]){
    await q(`UPDATE discovery.jobs SET state=$1,attempts=$2,retry_at=now()+$3*interval '1 minute',
     last_attempt=now()+$3*interval '1 minute'`,[state,attempts,minutes]);
+   const {status}=await manageSearch(app.db,{operation:'status'});
+   assert.equal(status.refresh_due,Number(state==='ready'&&expected));
    let runs=0;
    await drain(q,plan,async()=>{runs++});
    assert.equal(runs,Number(expected),state);
@@ -98,6 +101,29 @@ test('production needs a separate pin, verified cutover routing and authenticate
  assert.equal(sweepAuthorized({...req,method:'POST'},env),false);
  assert.equal(sweepAuthorized({method:'GET',headers:{}},env),false);
  assert.equal(sweepAuthorized({method:'GET',headers:{authorization:'Bearer other'}},env),false);
+});
+test('hosted maintenance expires only out-of-window UTC counts on a quiet or capped day',async()=>{
+ const app=await testServer({discovery:true});
+ try{
+  const q=app.db.query,plan={name:(await q('SELECT current_database() name')).rows[0].name};
+  const run=()=>assert.fail('cleanup must not launch a model');
+  const seed=()=>q(`INSERT INTO discovery.metrics(day,topic,hits)
+   SELECT (now() AT TIME ZONE 'UTC')::date-age,'geography',1 FROM unnest(ARRAY[0,29,30,90]) a(age)
+   ON CONFLICT DO NOTHING`);
+  const counts=async()=>Number((await q('SELECT count(*) n FROM discovery.metrics')).rows[0].n);
+  await seed();
+  await drain(q,{name:'wrong'},run);assert.equal(await counts(),4);
+  await drain(q,plan,run);assert.equal(await counts(),2);
+  assert.equal((await q('SELECT seconds FROM discovery.worker_budget')).rows[0].seconds,0);
+  await seed();
+  await q('UPDATE discovery.worker_budget SET seconds=240');
+  await q('UPDATE discovery.settings SET enabled=false');
+  await drain(q,plan,run);assert.equal(await counts(),2);
+  assert.equal((await q('SELECT seconds FROM discovery.worker_budget')).rows[0].seconds,240);
+  const {status}=await manageSearch(app.db,{operation:'status'});
+  assert.equal(status.seconds_left,0);assert.equal(status.reader,false);
+  assert.equal((await q("SELECT min(day)=(now() AT TIME ZONE 'UTC')::date-29 AS boundary FROM discovery.metrics")).rows[0].boundary,true);
+ }finally{await app.close()}
 });
 test('missing production topics can start a capped drain with no pending notices',async()=>{
  const app=await testServer({discovery:true});
