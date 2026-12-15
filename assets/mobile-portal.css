@@ -20,8 +20,6 @@ header.site #theme {width:44px;height:44px;min-width:44px;display:block;color:tr
 .mp-nav [aria-current] {color:var(--brand)}
 .mp-nav [aria-current] .mp-icon {fill:currentColor}
 .mp-nav [data-explore] .mp-icon {fill:none}
-#back-to-top {bottom:calc(var(--dock) + 12px)}
-body.has-quick-actions #back-to-top {bottom:calc(var(--dock) + 122px)}
 .sticky-deadline {bottom:var(--dock);padding-bottom:8px}
 .mp-feedback:not(:empty) {position:fixed;z-index:66;bottom:var(--dock);padding:12px;background:var(--ink);color:var(--surface)}
 

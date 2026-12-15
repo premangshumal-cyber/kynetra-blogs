@@ -16,7 +16,7 @@
 - Vercel preview SSR returned HTTP 503 before the final changes, while static assets loaded and production returned 200. Preview does not have working publishing storage; do not change production secrets or database configuration to bypass that restriction.
 - Run npm test and npm run build.
 - Verify 375px, 720px and desktop listing/detail/archive/search/404 pages in a Vercel preview.
-- Verify keyboard navigation, skip link, focus after back-to-top, image dialog Escape and download, card nested actions, and reduced-motion behavior.
+- Verify keyboard navigation, skip link, unobstructed Privacy and Terms footer links, image dialog Escape and download, card nested actions, and reduced-motion behavior.
 - Verify open/closed/upcoming notices, missing PDFs and URLs, examination and results notices.
 - Verify search success/failure, history, category changes, result counts, pagination, filters, subject chips and normal SSR with JavaScript disabled.
 - Verify Studio service worker, eligibility checker, theme persistence, comments, enquiries and analytics behavior.

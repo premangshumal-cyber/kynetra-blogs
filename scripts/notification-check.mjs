@@ -156,11 +156,25 @@ try{
   await page.locator('.on-this-page a[href="#key-facts"]').waitFor();
   assert.equal(await page.locator('#sticky-deadline').count(),1);
   await page.evaluate(()=>window.scrollTo(0,Math.min(700,document.documentElement.scrollHeight-innerHeight)));
-  await page.locator('#back-to-top').waitFor({state:'visible'});
   await page.locator('#sticky-deadline').waitFor({state:'visible'});
   assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollBehavior),'auto');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-  await page.locator('#back-to-top').click();
+  // The footer must stay clickable above the notice actions and mobile navigation.
+  for(const width of [375,1440]){
+   await page.setViewportSize({width,height:720});
+   await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+   await page.waitForFunction(()=>scrollY>400 && scrollY+innerHeight>=document.documentElement.scrollHeight-1);
+   assert.equal(await page.locator('#back-to-top').count(),0);
+   for(const path of ['/privacy','/terms']){
+    const link=page.locator('footer a[href="'+path+'"]');
+    assert.ok(await link.evaluate(a=>{
+     const r=a.getBoundingClientRect();
+     return a.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    }),path+' footer link covered at '+width);
+   }
+  }
+  await page.setViewportSize({width:375,height:720});
+  await page.evaluate(()=>window.scrollTo(0,0));
   await page.waitForFunction(()=>scrollY===0);
   await page.locator('#sticky-deadline').waitFor({state:'hidden'});
   await page.reload();

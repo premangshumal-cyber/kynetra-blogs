@@ -72,25 +72,19 @@ document.addEventListener('keydown',event=>{
 
 // Public interaction enhancements. Keep ordinary links and forms as the baseline.
 const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-const btt=document.createElement('button');
-btt.id='back-to-top';btt.type='button';btt.hidden=true;btt.textContent='↑ Top';
-btt.setAttribute('aria-label','Back to top');document.body.append(btt);
 const quick=byId('sticky-deadline');
-const updateScrollControls=()=>{
- btt.hidden=scrollY<400;
- if(quick){const hero=document.querySelector('.hero.slim'),header=document.querySelector('header.site');
+if(quick){
+ const updateDeadline=()=>{
+  const hero=document.querySelector('.hero.slim'),header=document.querySelector('header.site');
   quick.hidden=!hero||hero.getBoundingClientRect().bottom>(header?.getBoundingClientRect().bottom||0);
   document.body.classList.toggle('has-quick-actions',!quick.hidden);
- }
-};
-let scrollFrame=0;
-const scheduleScrollControls=()=>{if(!scrollFrame)scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;updateScrollControls()})};
-addEventListener('scroll',scheduleScrollControls,{passive:true});
-addEventListener('resize',scheduleScrollControls,{passive:true});updateScrollControls();
-btt.addEventListener('click',()=>{
- const main=byId('main');if(main){main.setAttribute('tabindex','-1');main.focus({preventScroll:true})}
- window.scrollTo({top:0,behavior:reduceMotion()?'instant':'smooth'});
-});
+ };
+ let scrollFrame=0;
+ const scheduleDeadline=()=>{if(!scrollFrame)scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;updateDeadline()})};
+ addEventListener('scroll',scheduleDeadline,{passive:true});
+ addEventListener('resize',scheduleDeadline,{passive:true});
+ updateDeadline();
+}
 document.addEventListener('click',event=>{
  if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
  const card=event.target.closest('.notice-entry');
@@ -130,7 +124,6 @@ document.addEventListener('submit',async event=>{
   initializeExtraChips(main);
   document.dispatchEvent(new Event('kynetra:listing'));
   const heading=main.querySelector('.sechead h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start',behavior:reduceMotion()?'instant':'smooth'})}
-  scheduleScrollControls();
  }catch{location.assign(target.href)}
  finally{clearTimeout(timeout);searchPending=false;form.removeAttribute('aria-busy');if(button){button.textContent=oldLabel;button.disabled=false}}
 });
