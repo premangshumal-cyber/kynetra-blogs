@@ -14,6 +14,8 @@ export function searchManagement(request,guard){
      (enabled?'Enabled':'Disabled')+' · '+s.model+' · '+s.topics+' cached topics',
      s.indexed+' of '+s.searchable+' notices indexed · '+s.chunks+' passages',
      s.complete+' of '+s.pdf+' PDF references fully indexed'+(s.pdf?' ('+Math.round(100*s.complete/s.pdf)+'%)':''),
+     s.missing+' PDFs without searchable pages · '+s.ready+' successful jobs',
+     s.stale?s.stale+' interrupted jobs · run the offline worker for recovery':'No expired worker leases',
      s.pending+' pending · '+s.running+' running · '+s.partial+' incomplete · '+s.failed+' failed jobs',
      'Last attempt '+date(s.attempted)+' · last index update '+date(s.indexed_at),
      'Local model · online AI calls disabled · no provider quota used by this pipeline',

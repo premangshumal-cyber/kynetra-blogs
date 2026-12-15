@@ -20,7 +20,7 @@ export function split(body){
 export function extract(bytes){
  if(!bytes||bytes.length>12000000||bytes.subarray(0,5).toString()!=='%PDF-')throw Error('Invalid PDF');
  const r=spawnSync(process.execPath,['--max-old-space-size=256',fileURLToPath(new URL('./extract.mjs',import.meta.url))],{
-  input:bytes,timeout:30000,maxBuffer:1500000,env:{PATH:process.env.PATH,KYNETRA_OCR:process.env.KYNETRA_OCR,OMP_THREAD_LIMIT:'1'}});
+  input:bytes,timeout:process.env.KYNETRA_OCR==='1'?65000:30000,maxBuffer:1500000,env:{PATH:process.env.PATH,KYNETRA_OCR:process.env.KYNETRA_OCR,OMP_THREAD_LIMIT:'1'}});
  if(r.status!==0)throw Error('Protected, unreadable or timed out');
  return JSON.parse(r.stdout);
 }

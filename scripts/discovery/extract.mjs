@@ -8,12 +8,13 @@ const task=getDocument({data:new Uint8Array(bytes),isEvalSupported:false,useWasm
 try{
  const doc=await task.promise;
  if((await doc.getPermissions())?.some?.(()=>true))throw Error('restricted');
- const pages=[];let count=0,error=null;
+ const pages=[];let count=0,error=null,ocrPages=0;
  for(let i=1;i<=doc.numPages;i++){
   if(i>110||count>=200000){error='Page or text limit';break}
   const page=await doc.getPage(i);
   let body=pageText(await page.getTextContent()).replaceAll('\0',' ').trim();
-  if(body.length<25 && i<=4 && process.env.KYNETRA_OCR==='1'){
+  if(body.length<25 && ocrPages<12 && process.env.KYNETRA_OCR==='1'){
+   ocrPages++;
    try{
     const run=(name,args,input)=>execFileSync(name,args,{input,timeout:5000,maxBuffer:10000000,stdio:['pipe','pipe','ignore']});
     const img=run('pdftoppm',['-singlefile','-f',String(i),'-l',String(i),'-scale-to','1600','-png','-'],bytes);

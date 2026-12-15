@@ -2,6 +2,10 @@
 
 Resume the actual implementation for Kynetra Academic & Careers at https://kynetra.in and https://kynetra.in/studio. Work in https://github.com/premangshumal-cyber/kynetra-blogs on feature/hybrid-ai-search and inspect https://github.com/premangshumal-cyber/kynetra-blogs/pull/30 first. Read every report under docs/ai-search and run git diff main...HEAD before editing. Keep the current branch, newer approved commits and existing production functionality. Do not restart.
 
+## New checkpoint from 9a8ae98, 15 December 2026
+
+Main advanced to 313989bded1d8b37e476117ae9f64a1c2ef0aee2 on dpl_6Y6SCuN4tc4f9ktsZp7SoKmUBtm9. Both branches carry the PhD homepage fix. The public notice IDs and revisions, taxonomy associations, eligibility after null normalisation and PDF references match the isolated fixture. Use the latest branch head, never reset it. The controlled worker now uses a dedicated locked session and bounded interrupted attempts. Disposable queue checks passed. No schedule was enabled. The protected preview at 9a8ae98 was dpl_D5gDyM88VLKESGnYw7uDjvsim3vD. Recheck after each push.
+
 ## First task
 
 Recheck the current GitHub head, PR checks, Vercel aliases, Neon branch and index counts. Then make the offline worker repeatable on an authorised, zero-cost runner and verify hosted Studio publication through indexing, replacement, archive, withdrawal, retry and recovery on isolated data. Never put database or API credentials in a message, log or repository. Never reuse a production secret in an isolated test. Do not enable a recurring job without verified free execution capacity.
