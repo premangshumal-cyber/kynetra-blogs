@@ -62,6 +62,15 @@ async function processQueue(q,encode,fetchPdf,max,noticeId){
     if((await q('SELECT 1 FROM discovery.passages WHERE hash=$1',[hash])).rows.length)return;
     await q('INSERT INTO discovery.passages(hash,body,embedding) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[hash,body,JSON.stringify(await encode(body))]);
    });
+   // A retry after an outage must not erase previously verified PDF text.
+   // public_jobs only exposes a digest for the current notice revision.
+   if(doc.error && row.source_hash && (!doc.digest || doc.digest===row.source_hash) &&
+      (await q('SELECT 1 FROM discovery.parts WHERE id=$1 AND revision=$2 AND page>0 LIMIT 1',[row.id,row.revision])).rows.length){
+    report.partial++;
+    await q(`UPDATE discovery.jobs SET state='partial',lease=null,error=$3,
+     retry_at=now()+interval '1 hour'*power(2,least(attempts,5)) WHERE id=$1 AND lease=$2`,[row.id,lease,doc.error]);
+    continue;
+   }
    const applied=(await q('SELECT discovery.ingest($1::text::jsonb) AS n',[JSON.stringify({model,documents:[doc]})])).rows[0].n;
    if(!applied)report.superseded++;
    else if(doc.error)report.partial++;

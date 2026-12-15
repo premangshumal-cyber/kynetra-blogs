@@ -3,6 +3,7 @@ import {vector} from '@electric-sql/pglite-pgvector';
 import {readFile,mkdtemp,rm,symlink,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {model} from '../../lib/discovery/model.js';
 import {digest} from './prepare.mjs';
 import assert from 'node:assert/strict';
 import {validateSource,mediaReader} from './download.mjs';
@@ -90,5 +91,49 @@ try{
  assert.equal((await runBatch(q,encode,unavailable,1,target)).indexed,0);
  assert.equal(calls,after);
  assert.equal((await panel()).pending,1);
+ // Fresh offline imports must receive the same weekly schedule as queued imports.
+ const file=(await q("SELECT id,revision FROM opportunities WHERE state='published' AND source_url<>''")).rows[0];
+ const hash=(await q("SELECT hash FROM discovery.parts LIMIT 1")).rows[0].hash;
+ const payload={model,documents:[{...file,digest:'a'.repeat(64),parts:[{page:1,hash}]}]};
+ await q('SELECT discovery.ingest($1::jsonb)',[JSON.stringify(payload)]);
+ const state=async()=>(await q(`SELECT j.attempts,j.state,j.retry_at>=j.last_attempt+interval '7 days' weekly,
+  (SELECT count(*)::int FROM discovery.parts p WHERE p.id=j.id AND p.revision=j.revision AND page>0) pages
+  FROM discovery.jobs j WHERE j.id=$1`,[file.id])).rows[0];
+ assert.deepEqual(await state(),{attempts:0,state:'ready',weekly:true,pages:1});
+ const due=()=>q("UPDATE discovery.jobs SET retry_at=now() WHERE id=$1",[file.id]);
+ await due();
+ assert.equal((await runBatch(q,encode,unavailable,1,file.id)).failed,1);
+ await due();
+ assert.equal((await runBatch(q,encode,unavailable,1,file.id)).partial,1);
+ assert.deepEqual(await state(),{attempts:2,state:'partial',weekly:false,pages:1});
+ await q("UPDATE opportunities SET revision=revision+1 WHERE id=$1",[file.id]);
+ assert.equal((await runBatch(q,encode,unavailable,1,file.id)).partial,1);
+ assert.equal((await state()).pages,0,'never reuse a previous revision');
  console.log('Worker queue, deduplication, backoff, retry, private isolation and disposable snapshot restore passed.');
 }finally{await db.close()}
+
+import {blankRaster} from './blank.mjs';
+import {scope} from './preview.mjs';
+import {auditObjects} from './rehearse.mjs';
+const white=Buffer.concat([Buffer.from('P5\n1200 1600\n255\n'),Buffer.alloc(1200*1600,255)]);
+assert.ok(blankRaster(white));
+assert.ok(!blankRaster(white.subarray(0,-1)));
+white[white.length-1]=254;
+assert.ok(!blankRaster(white));
+const sha='a'.repeat(40),host='ep-unit.example.neon.tech';
+const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_SHA:sha,VERCEL_GIT_COMMIT_REF:'feature/hybrid-ai-search',
+ KYNETRA_SEARCH_DRILL:[sha,host,'test_search','b'.repeat(64)].join(':'),
+ DATABASE_URL:'postgres://ep-unit-pooler.example.neon.tech/test_search?sslmode=require'};
+assert.equal(scope(env).url,'postgres://'+host+'/test_search');
+for(const override of [{VERCEL_ENV:'production'},{VERCEL_GIT_COMMIT_REF:'main'},{VERCEL_GIT_COMMIT_SHA:'b'.repeat(40)}])
+ assert.equal(scope({...env,...override}),undefined);
+for(const url of ['postgres://ep-other.example.neon.tech/test_search','postgres://'+host+'/other'])
+ assert.throws(()=>scope({...env,DATABASE_URL:url}));
+const path='kynetra-v2/example',content=Buffer.from('sample');
+const expected=digest(JSON.stringify([{path,size:6,sha256:digest(content)}]));
+const api={list:async({prefix})=>({blobs:path.startsWith(prefix)?[{pathname:path,size:6,etag:'version'}]:[]}),
+ get:async()=>({statusCode:200,stream:[content]})};
+assert.deepEqual(await auditObjects(expected,api),{objects:1,bytes:6,match:true});
+assert.equal((await auditObjects('x',api)).match,false);
+await assert.rejects(auditObjects(expected,{...api,get:async()=>({statusCode:200,stream:[]})}),/Incomplete/);
+console.log('Preview scope, inventory and blank page controls passed.');

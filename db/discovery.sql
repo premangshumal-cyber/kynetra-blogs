@@ -48,7 +48,8 @@ CREATE OR REPLACE FUNCTION discovery.ingest(payload jsonb) RETURNS integer
   IF NOT FOUND THEN CONTINUE; END IF;
   INSERT INTO discovery.jobs AS j(id,revision,state,source_hash,error,indexed_at,last_attempt,attempts,retry_at)
    VALUES ((d->>'id')::uuid,(d->>'revision')::int,CASE WHEN d->>'error' IS NULL THEN 'ready' ELSE 'partial' END,
-    d->>'digest',d->>'error',now(),now(),1,now()+interval '1 hour')
+    d->>'digest',d->>'error',now(),now(),CASE WHEN d->>'error' IS NULL THEN 0 ELSE 1 END,
+    now()+CASE WHEN d->>'error' IS NULL THEN interval '7 days' ELSE interval '2 hours' END)
    ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,state=excluded.state,error=excluded.error,
    source_hash=excluded.source_hash,indexed_at=now(),last_attempt=now(),lease=null,
    attempts=CASE WHEN excluded.error IS NULL THEN 0 ELSE j.attempts END,

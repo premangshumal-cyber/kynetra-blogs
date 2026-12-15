@@ -21,3 +21,10 @@
 ## One-notice worker verification
 
 Set DISCOVERY_NOTICE_ID to one queued public UUID for a targeted run. This skips global topic creation and metrics pruning. Set DISCOVERY_MEDIA_DIR to an absolute directory containing the verified, hash-named PDF copies from the same isolated deployment. Missing or invalid staged uploads fail without a production fallback. The ordinary external source restrictions still apply. Run the existing CLI twice and confirm that the second run has no work. Leave both variables unset for a normal batch.
+
+## Queue and recovery verification
+
+- First imports now use the same weekly PDF refresh as successful worker runs. Apply the additive discovery function update to the isolated index before testing. Review early refreshes separately. Existing jobs are preserved.
+- A same-revision PDF retry preserves earlier page evidence if the source is unavailable. A new revision cannot borrow the previous revision's PDF passages. OCR treats a complete white raster with no selectable text as a blank page. Scans with marks remain flagged.
+- Run scripts/discovery/check.mjs after installing the locked worker dependencies. It covers scheduling, failed refresh, invalidation, scope and restore manifest checks.
+- An optional protected preview rehearsal requires an exact Git SHA, direct isolated Neon host, isolated database name ending in _search and restored manifest digest in a branch-only KYNETRA_SEARCH_DRILL setting, separated by colons. Leave this unset during ordinary builds. The build must verify the TLS target, checksums of the model files and preview upload, a failed attempt, retry, idle run, stale lease, identical links and rollback. Compare the separate media match flag. Clear the setting after the drill. This does not install a production scheduler.

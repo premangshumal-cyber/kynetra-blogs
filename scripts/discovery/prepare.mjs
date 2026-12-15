@@ -51,7 +51,7 @@ export async function prepare(n,fetchPdf,add){
   try{
    const bytes=await fetchPdf(url);
    hash=digest(bytes);
-   if(/^[0-9a-f]{64}\.pdf$/.test(n.pdf)&&hash+'.pdf'!==n.pdf)throw Error('Digest mismatch');
+   if(/^[0-9a-f]{64}\.pdf$/.test(n.pdf)&&hash+'.pdf'!==n.pdf){hash=null;throw Error('Digest mismatch')}
    ({pages,error}=extract(bytes));
   }catch{error='PDF unavailable or extraction failed'}
   if(pages){
