@@ -63,3 +63,13 @@ CREATE OR REPLACE FUNCTION discovery.ingest(payload jsonb) RETURNS integer
  END LOOP;
  RETURN n;
  END $fn$;
+
+-- Optional Studio worker. Deployment must explicitly opt in as well.
+CREATE TABLE IF NOT EXISTS discovery.worker_budget (
+ singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
+ day date NOT NULL DEFAULT (now() AT TIME ZONE 'UTC')::date,
+ seconds int NOT NULL DEFAULT 0 CHECK(seconds BETWEEN 0 AND 240),
+ reserved int NOT NULL DEFAULT 0 CHECK(reserved BETWEEN 0 AND 150),
+ until_at timestamptz NOT NULL DEFAULT '-infinity'
+);
+INSERT INTO discovery.worker_budget DEFAULT VALUES ON CONFLICT DO NOTHING;

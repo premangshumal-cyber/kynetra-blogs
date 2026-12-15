@@ -7,7 +7,7 @@ import {digest} from './prepare.mjs';
 import {runBatch} from './run.mjs';
 import {validateSource} from './download.mjs';
 
-export async function auditObjects(expected,api={list,get}){
+export async function auditObjects(expected,api={list,get},collect){
  const limit=32*1024*1024;
  async function inventory(){
   const rows=[];
@@ -34,14 +34,15 @@ export async function auditObjects(expected,api={list,get}){
   const response=await api.get(path,{access:'private',useCache:false});
   if(response?.statusCode!==200)throw Error('Object unavailable');
   const hash=createHash('sha256');
-  let n=0;
+  let n=0;const chunks=[];
   for await(const chunk of response.stream){
    n+=chunk.byteLength;
    if(n>size)throw Error('Too large');
-   hash.update(chunk);
+   hash.update(chunk);if(collect)chunks.push(chunk);
   }
   if(n!==size)throw Error('Incomplete');
   manifest.push({path,size,sha256:hash.digest('hex')});
+  if(collect)collect({...manifest.at(-1),type:response.blob?.contentType},Buffer.concat(chunks));
   bytes+=size;
  }
  if(JSON.stringify(before)!==JSON.stringify(await inventory()))throw Error('Inventory changed');

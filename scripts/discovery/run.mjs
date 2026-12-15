@@ -102,7 +102,7 @@ async function main(){
   }finally{session.release()}
  }finally{await sql.end({timeout:5})}
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+if(import.meta.url.endsWith('/run.mjs')&&process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const timer=setTimeout(()=>{console.error('Worker time limit reached');process.exit(1)},15*60*1000);
  try{await main()}catch{console.error('Indexing stopped. Check the direct database, local model and batch size.');process.exitCode=1}
  finally{clearTimeout(timer)}

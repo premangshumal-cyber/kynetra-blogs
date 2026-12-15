@@ -43,3 +43,5 @@ if(process.env.VERCEL_ENV==='preview' && process.env.KYNETRA_SEARCH_DRILL){
  const {verifyPreview}=await import('./discovery/preview.mjs');
  await verifyPreview();
 }
+const {packageWorker}=await import('./discovery/package.mjs');
+await packageWorker();

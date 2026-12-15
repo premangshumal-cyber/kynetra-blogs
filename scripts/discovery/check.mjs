@@ -137,3 +137,13 @@ assert.deepEqual(await auditObjects(expected,api),{objects:1,bytes:6,match:true}
 assert.equal((await auditObjects('x',api)).match,false);
 await assert.rejects(auditObjects(expected,{...api,get:async()=>({statusCode:200,stream:[]})}),/Incomplete/);
 console.log('Preview scope, inventory and blank page controls passed.');
+const {seal}=await import('./seal.mjs');
+const {generateKey,readMessage,decrypt}=await import('openpgp');
+const {gunzipSync}=await import('node:zlib');
+const pair=await generateKey({type:'rsa',rsaBits:3072,userIDs:[{name:'Test'}],format:'object'});
+await assert.rejects(seal(pair.privateKey,api),/Public recipient/);
+const packet=await seal(pair.publicKey,api);
+assert.equal(packet.checksum,digest(packet.packet));
+const restored=await decrypt({message:await readMessage({binaryMessage:packet.packet}),decryptionKeys:pair.privateKey,format:'binary'});
+assert.equal(JSON.parse(gunzipSync(restored.data)).entries[0].data,content.toString('base64'));
+console.log('Private recovery packet passed.');
