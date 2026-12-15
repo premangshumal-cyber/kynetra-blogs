@@ -12,3 +12,11 @@ Checked 15 December 2026. No paid service, plan change, additional storage produ
 | Blob | [Usage](https://vercel.com/docs/vercel-blob/usage-and-pricing) lists Hobby allowances of 1 GB storage and 10 GB transfer. No new production upload or backup was made. The preview uses public links and derived passages. |
 
 The application uses the existing database pool of two connections per instance. Query vectors are immutable for the model version. No personalised result cache is used. The reader has per-instance search pressure relief for recognised client addresses, 40 requests per minute. This is not a distributed network limit. Online AI usage and overage exposure from this implementation are both zero. Provider-wide usage was not audited.
+
+## Follow-up evidence
+
+The repository is public. [GitHub billing](https://docs.github.com/en/actions/concepts/billing-and-usage) covers standard hosted runners on public repositories. This does not establish database headroom, protected secret provisioning, schedule reliability or approval for an ongoing indexing service. No cron job, persistent runner, actions secret, paid plan or new service was enabled. Keep the bounded operator method. Neon reported a Free organisation and the isolated project reported 485 compute seconds, 1,932 active seconds and 7,106,743 transfer bytes at one check of its current period. These are project counters and may lag. Do not infer charges or exact remaining quota from them.
+
+Cloudflare authentication and the BGE-M3 catalogue entry were confirmed. The subscription request did not yield a verifiable plan. The [daily free allocation](https://developers.cloudflare.com/workers-ai/platform/pricing/) is 10,000 neurons, shared. No model request, credential or switch was made. Retain offline E5.
+
+[Vercel Terms §4](https://vercel.com/legal/terms) restrict Hobby to personal or non-commercial use. Team metadata did not return the plan and costs queries returned costs_not_found. Neither proves eligibility to monetise. Review the actual plan and intended advertising use before release. No spend was authorised. No paid service was started. No account-wide invoice audit is claimed.

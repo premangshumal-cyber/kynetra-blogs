@@ -15,7 +15,10 @@ try{
  await db.query("INSERT INTO discovery.parts(id,revision,ordinal,page,hash) VALUES($1,1,1,7,'pdf')",[river.id]);
  await save('MSc recruitment','state','Gujarat');
  const errors=[];
- for(const width of [320,360,375,390,412,430,600,767,768,900,980,1024,1280,1366,1440,1536,1920]){
+ const expected=['PhD in Geography without JRF','Research projects related to river morphology','Government jobs for MSc graduates','Hydrology projects without GATE','PhD opportunities in West Bengal'];
+ const baseline=new Map();
+ let step=0;
+ for(const width of [320,360,375,390,412,414,430,480,600,767,768,820,900,980,1024,1280,1366,1440,1536,1920]){
   const p=await browser.newPage({viewport:{width,height:850},colorScheme:width%3?'light':'dark',reducedMotion:'reduce'});
   p.on('pageerror',e=>errors.push(e.message));
   let modules=0,requests=0;
@@ -25,12 +28,17 @@ try{
   assert.equal(await p.locator('a[data-example]').count(),5);
   assert.equal(await p.locator('.mp-nav button,.mp-nav a').count(),width<768?4:0);
   assert.equal(requests,0);if(width>=768)assert.equal(modules,0);
-  const choice=p.locator('a[data-example]').nth(width%5),query=await choice.textContent();
+  assert.deepEqual(await p.locator('a[data-example]').allTextContents(),expected);
+  assert.deepEqual(await p.locator('.list [data-notice-card]').evaluateAll(rows=>rows.map(r=>r.dataset.kind)),['phd']);
+  const choice=p.locator('a[data-example]').nth(step++%5),query=await choice.textContent();
   await choice.click();await p.waitForFunction(q=>new URLSearchParams(location.search).get('q')===q,query);
   await p.locator('.list .notice-entry').first().waitFor({timeout:5000});
   if(width<768)await p.locator('.mp-filter').waitFor();
   assert.equal(await p.locator('form.search [name=q]').inputValue(),query);
   assert.equal(requests,1);
+  const links=await p.locator('.list a.t').evaluateAll(rows=>rows.map(r=>r.pathname));
+  if(baseline.has(query))assert.deepEqual(links,baseline.get(query));
+  else baseline.set(query,links);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   if([390,1366].includes(width)){
    const response=await p.goto(url+'/search?q=palaeochannel');
@@ -42,6 +50,21 @@ try{
   }
   await p.close();
  }
+ for(const javaScriptEnabled of [false,true]){
+  const fallback=await browser.newPage({javaScriptEnabled,viewport:{width:390,height:820}});
+  if(javaScriptEnabled)await fallback.route('**/mobile-portal.js',route=>route.abort());
+  await fallback.goto(url);
+  await fallback.locator('form.search select[name=kind]').waitFor({state:'visible',timeout:5000});
+  await fallback.locator('a[data-example]').first().click();
+  await fallback.waitForURL(/q=/);
+  assert.equal(await fallback.locator('.list a.t').count(),1);
+  await fallback.close();
+ }
+ const blocked=await browser.newPage({viewport:{width:390,height:820}});
+ await blocked.route('**/site.js',route=>route.abort());
+ await blocked.goto(url);
+ await blocked.locator('form.search select[name=kind]').waitFor({state:'visible',timeout:6000});
+ await blocked.close();
  const p=await browser.newPage({viewport:{width:390,height:820}});
  p.on('pageerror',e=>errors.push(e.message));
  let unblock,started;
@@ -67,5 +90,5 @@ try{
  await p.locator('#search-toggle').click();await p.locator('#search-health').getByText(/^Disabled/).waitFor({timeout:5000});
  await p.locator('#search-toggle').click();await p.locator('#search-health').getByText(/^Enabled/).waitFor({timeout:5000});
  assert.deepEqual(errors,[]);
- console.log('Passed 17 viewports, query counts, mobile remount during search, bookmarks and Studio status/toggles.');
+ console.log('Passed 20 viewports, query counts, mobile remount during search, bookmarks and Studio status/toggles.');
 }finally{await browser.close();await server.close()}

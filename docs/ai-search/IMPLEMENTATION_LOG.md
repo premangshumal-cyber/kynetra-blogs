@@ -11,3 +11,9 @@ All entries are from 15 December 2026. Commit IDs refer to GitHub, which stores 
 | fee86f3 | Narrowed overly broad hydrology matching, added privacy and rate controls, disposable recovery and 17-width checks. |
 | d55d22e | Expanded E5 topic coverage, raised long-document limits, recovered ten PDFs and fixed an obstructed PDF excerpt control. Updated 262-case benchmark. |
 | Documentation checkpoint | Consolidated index, security, cost, release, remaining limitations and resumption instructions. No runtime changes after d55d22e. |
+
+| Follow-up | Outcome |
+| --- | --- |
+| 9a8ae98 / 313989b | Compared the later mobile default fix with production. Both browser test files matched. Only the search listener and placeholder differed in the overlapping runtime files. |
+| 00c5b96 | Reconciled main with a second parent. Added CLI exclusion, bounded recovery, taxonomy invalidation, diagnostics and sparse-page OCR. [CI](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/49574666500) passed. Hosted Studio API exercise and fixture cleanup recorded in TEST_REPORT.md. |
+| Search and layout follow-up | Rechecked all incomplete documents, recovered 19 fully and added partial pages to another. Expanded query tests, protected server controls on mobile bundle failure, and repeated the same 262 labels plus 54 scenarios. |

@@ -4,6 +4,8 @@ import {database} from '../../lib/database.js';
 import {discover} from '../../lib/discovery/search.js';
 import {concepts} from '../../lib/discovery/model.js';
 import {listNotices,noticeFilters} from '../../lib/opportunities.js';
+import {readFile} from 'node:fs/promises';
+import {parseIntent} from '../../lib/discovery/intent.js';
 import {pathToFileURL} from 'node:url';
 export async function evaluate(q){
  const labels=(await q(`SELECT o.kind,lower(t.name) AS topic,array_agg(o.id::text) AS ids
@@ -31,8 +33,25 @@ export async function evaluate(q){
  }
  return cases;
 }
+// Keep free-form scenarios separate from the fixed, labelled subject benchmark.
+export async function evaluateScenarios(q){
+ const queries=JSON.parse(await readFile(new URL('../../docs/ai-search/scenarios.json',import.meta.url),'utf8'));
+ const results=[];
+ for(const {query} of queries){
+  const filters={q:query,archive:parseIntent(query).archive?'1':''};
+  const start=performance.now();
+  const keyword=await listNotices(q,filters);
+  const split=performance.now();
+  if(!await discover(q,filters,noticeFilters))throw Error('Enable the isolated search index first');
+  const hybrid=await listNotices(q,filters);
+  results.push({query,keyword:keyword.total,hybrid:hybrid.total,milliseconds:Math.round(performance.now()-split),
+   first:hybrid.items[0]?.id??null,keywordMs:Math.round(split-start),top:hybrid.items.slice(0,5).map(item=>item.id)});
+ }
+ return results;
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  if(!process.env.DISCOVERY_DATABASE_URL)throw Error('Set an isolated evaluation database');
  const db=database(process.env.DISCOVERY_DATABASE_URL);
- try{console.log(JSON.stringify(await evaluate(db.query),null,2))}finally{await db.close()}
+ const run=process.argv.includes('--scenarios')?evaluateScenarios:evaluate;
+ try{console.log(JSON.stringify(await run(db.query),null,2))}finally{await db.close()}
 }

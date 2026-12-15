@@ -1,14 +1,18 @@
-# AI search tasks
+# AI Search release checklist · 15 December 2026
 
-| Phase | State | Next action |
+| Work | State | Evidence or next action |
 | --- | --- | --- |
-| 1. Baseline | Verified | Refresh GitHub, aliases, schema and account permissions on resumption. Cloudflare account inspection was incomplete. |
-| 2. Backend | Verified | Local E5 and pgvector active. BGE-M3 remains blocked. Preserve the zero online budget. |
-| 2a. Batch worker | Implemented | Dedicated session lock, 1–10 notice batches, three-attempt cap and stale claim recovery tested on disposable data. Direct CLI and unattended scheduling still require operator verification. |
-| 3. Documents | In progress | 267 searchable notices, 127 complete and 12 partial PDF references. Verify the 18 missing references and arrange a durable operator schedule. |
-| 4. Eligibility | In progress | Expand fixtures for institution-specific labels, alternatives and category-specific thresholds. No automatic entitlement. |
-| 5. Responsive design | In progress | Recheck interaction on physical devices and investigate mobile layout shift. |
-| 6. Studio | Implemented | Disposable Studio controls passed. Hosted authenticated edit, upload, withdrawal and retry still pending. |
-| 7. Evaluation | Verified | 262 labelled queries, 30 scenarios, Chromium, Firefox and Edge evidence. Refresh after edits. |
-| 8. Production | Blocked | Validate a current encrypted backup, deployment terms, worker operation, private-media isolation and all release checks. |
-| 9. Post-release checks | Pending | Verify live domain, links, Studio, search examples, usage and recovery after a future authorised release. |
+| Reconcile main | Verified | 313989b incorporated in 00c5b96. Recheck before any release. |
+| Shared retrieval | Verified | Isolated 267-notice snapshot, original 262 labels and 54 scenarios. |
+| Controlled worker | Verified | Native PostgreSQL 17 and E5 batch test, lock, idle, edit and recovery. |
+| Direct hosted runner | Blocked | Prove a private direct database connection on a permitted zero-cost host. No schedule enabled. |
+| PDF recovery | In progress | 146 complete, three sparse, eight inaccessible or oversized. See INDEXING_STATUS.md. |
+| Hosted Studio | In progress | Authenticated API lifecycle passed with controlled transfer. Rehearse hosted upload and direct worker on an isolated preview. |
+| Language and eligibility | Implemented | Controlled multilingual and pathway fixtures pass. Independent real-world adjudication pending. |
+| Responsive behaviour | Verified | Chromium 20 widths, matching results, PhD defaults, failure and no-JS navigation. |
+| Security and privacy | In progress | Local guards and isolation checks passed. Check distributed limits and current editorial privacy provisions. |
+| Infrastructure integration | Pending | Recheck dynamic search, caches and Studio work if integrating PR 22, 23 or 25. |
+| Monetisation and budgets | Blocked | Confirm Vercel plan and permitted use. No paid upgrades. |
+| Production backup and restoration | Blocked | Need a secure operator with source and isolated recovery access, verified encrypted storage and private media restoration. |
+| Production release | Blocked | Keep the draft open and discovery off in production until all gates pass. |
+| Live smoke tests | Pending | Follow verified release only. |

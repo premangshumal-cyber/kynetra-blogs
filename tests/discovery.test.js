@@ -95,3 +95,39 @@ test('The public topic catalogue and additional language aliases stay aligned',(
   assert.equal(parseIntent(q).mapped,expected);
  }
 });
+test('Mixed languages, longer questions and explicit alternative exams preserve intent',()=>{
+ for(const [text,topic,place] of [
+  ['ভূগোলে পিএইচডি করার সুযোগ','geography'],
+  ['पश्चिम बंगाल में भूगोल पीएचडी','geography','West Bengal'],
+  ['PhD in Geography with NET but without JRF','geography'],
+  ['Hydrology research without mandatory GATE','hydrology'],
+  ['GATE ছাড়া জলবিদ্যা গবেষণা','hydrology'],
+  ['Research opportunities related to river sediment transport','sediment transport'],
+  ['Climate science PhD in West Bengal','climate science','West Bengal']
+ ]){
+  const p=parseIntent(text);
+  assert.equal(p.mapped,topic,text);assert.equal(p.location,place,text);
+ }
+ const net=parseIntent('PhD in Geography with NET but without JRF');
+ assert.deepEqual(net.negative,['jrf']);assert.deepEqual(net.exams,['net']);
+ for(const text of ['Hydrology research without mandatory GATE','GATE ছাড়া জলবিদ্যা গবেষণা']){
+  assert.deepEqual(parseIntent(text).negative,['gate']);assert.deepEqual(parseIntent(text).exams,[]);
+ }
+ assert.deepEqual(parseIntent('Hydrology research without mandatory GATE').kind,['project']);
+ assert.deepEqual(parseIntent('Geography PhD research without JRF').kind,['phd']);
+ assert.ok(assess({...row,context:'Satellite data from ERA5'},parseIntent('Research projects involving CHIRPS or ERA5 data')));
+ assert.ok(assess({...row,core:'Remote sensing synthetic aperture radar'},parseIntent('Remote sensing projects involving SAR')));
+ assert.ok(assess({...row,core:'Senior Research Fellow'},parseIntent('SRF opportunities')));
+ assert.ok(assess({...row,core:'Project Associate I'},parseIntent('Project Associate positions')));
+});
+test('Mandatory JRF and alternative entrance routes are distinct and never confer eligibility',()=>{
+ const query=parseIntent('PhD in Geography with NET but without JRF');
+ const check=(labels,complete=true)=>assess({...row,kind:'phd',core:'Geography NET',context:'NET admitted for doctoral research',eligibility:{
+  verified:true,complete,pathways:labels.map(label=>({subjectMode:'any',criteria:[{type:'confirm',label}]}))
+ }},query);
+ assert.equal(check(['JRF mandatory']),null);
+ for(const labels of [['NET mandatory'],['JRF mandatory','Institute entrance examination accepted'],['JRF mandatory','GATE qualified'],['JRF exemption available'],['JRF preferred'],['NET qualified for PhD admission only']]){
+  assert.match(check(labels).verification,/verification required/);
+ }
+ assert.match(check(['JRF mandatory'],false).verification,/verification required/);
+});

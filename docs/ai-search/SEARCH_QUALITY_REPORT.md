@@ -25,3 +25,17 @@ A separate 30-query run covered the 25 requested categories, including Bengali, 
 ## Eligibility boundaries
 
 A verified exhaustive mandatory GATE condition and a verified minimum-score failure excluded the controlled cases. Alternative routes and advisory conditions remained available. CGPA was not converted into percentage. Incomplete eligibility stayed unconfirmed. No adjudicated real-world eligibility labels were available for a false-positive rate. Age, payable amount, degree and qualification parsing are deliberately limited to recognisable text. For example, a percentage query may return notices without a known threshold, with a warning to verify. A NET admission-only score cannot establish a JRF, Assistant Professor status or entry through an unrecognised pathway.
+
+## Controlled rerun, 15 December 2026
+
+The original labels and all 262 query texts in benchmark.json are unchanged. The latest build prioritises exact catalogue subjects over incidental mentions. Labels come from the same taxonomy, so this improvement is specific to that benchmark. It does not prove better admission decisions. Run the read-only evaluator on an isolated indexed copy, then add `--scenarios` for the 54-query list.
+
+| Mean Recall@5 | Original rerun | More PDF evidence | More evidence and subject priority |
+| --- | ---: | ---: | ---: |
+| Keyword | 32.47% | 32.47% | 32.47% |
+| E5 cosine | 52.60% | 53.38% | 53.38% |
+| Hybrid | 88.55% | 88.50% | 90.89% |
+
+The five visible examples returned 14, 2, 2, 2 and 3 results on the fixture. The expanded scenarios use 24 more queries. Seven Bengali, Hindi and mixed-language comparisons returned the same ordered top five as their English equivalents (including shorter lists). This includes Geography PhD, West Bengal Geography PhD, government MSc jobs and hydrology projects without GATE. Full IISER Pune and abbreviated wording agreed. Environmental Science jobs for MSc graduates, Climate science PhD in West Bengal and CHIRPS or ERA5 research returned zero. A zero does not rule out relevant work outside the index. The test set includes no independently adjudicated eligibility outcomes. The mandatory JRF, NET-only, optional, alternative entrance, GATE and exemption branches have synthetic assertions. Results retain verification warnings.
+
+The 54-query file records total hits, first ID, ordered first five IDs and elapsed milliseconds per method on local PGlite. The original 30 queries in this run had median / nearest-rank p95 of 60.5 / 240 ms hybrid and 96 / 251 ms keyword. Across all 54 they measured 54.5 / 224 ms hybrid and 97.5 / 251 ms keyword. These measure search functions including database reads. Concurrent local checks and machine differences affect latency. The historical 38.5 / 137 ms cannot be treated as a hosted baseline.

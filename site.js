@@ -155,11 +155,13 @@ if (document.body.hasAttribute('data-portal') && typeof HTMLDialogElement !== 'u
   cleanup?.();
   cleanup = undefined;
   if (!narrow.matches) return;
+  document.body.removeAttribute('data-mobile-failed');
   try {
    const {mount} = await import('/mobile-portal.js');
    if (current === revision && narrow.matches) cleanup = mount();
   } catch {
    // The server-rendered layout remains usable offline or after a failed download.
+   if (current === revision) document.body.setAttribute("data-mobile-failed","");
   }
  }
  narrow.addEventListener('change', syncMobile);
