@@ -30,9 +30,10 @@ try{
  await click('.notice-title');await fill('#notice-form [name=title]','Doctoral position in ecology and assessment of Indian river corridors and floodplains');
  await fill('#notice-form [name=closes]',new Date(Date.now()+86400000).toISOString().slice(0,10));
  await studio.locator('#notice-verified').check();await click('#notice-publish');await studio.getByText('Notification published or scheduled.',{exact:true}).first().waitFor();
- await go('/');await reader.locator('.soon a').waitFor();
+ await go('/');await reader.locator('.soon a.soon-card').waitFor();
  for(const width of [320,360,390]){await reader.setViewportSize({width,height:780});assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Deadline links at '+width)}
- await reader.locator('.list .row').first().click();await reader.getByText('ENV-123').waitFor();
+ assert.equal(await reader.locator('.mp-due').getAttribute('href'),'/search?sort=closing');
+ await reader.locator('.mp-recent .list .row').first().click();await reader.getByText('ENV-123').waitFor();
  await enter('ads');await click('#newad');await fill('#ad-title','Isolated banner');await fill('#ad-url','https://example.org/');
  await studio.locator('#ad-slot').selectOption('header');await studio.locator('#ad-enabled').check();await click('#savead');await until('Campaign saved');
  await go('/');await reader.getByText('Isolated banner').waitFor();

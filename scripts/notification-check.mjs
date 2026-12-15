@@ -82,9 +82,11 @@ try{
  for(const width of [320,390,768,900,1024,1100,1280,1360,1366,1440,1536,1920]){
   await layoutReader.setViewportSize({width,height:900});
   await layoutReader.goto(server.url+'/research-projects/');
+  if(width<768)await layoutReader.locator('.mp-filter').waitFor();
+  else assert.equal(await layoutReader.locator('.mp-nav').count(),0);
   const m=await layoutReader.evaluate(()=>{
    const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,right:r.right,w:r.width,y:r.y}};
-   const controls=[...document.querySelectorAll('form.search > *')].map(x=>{const r=x.getBoundingClientRect();return {x:r.x,right:r.right,y:r.y,h:r.height}});
+   const controls=[...document.querySelectorAll('form.search > *, .mp-filter')].filter(x=>x.getClientRects().length).map(x=>{const r=x.getBoundingClientRect();return {x:r.x,right:r.right,y:r.y,h:r.height}});
    return {header:rect('header .logo'),main:rect('.hero h1'),form:rect('.searchbar'),layout:rect('.layout'),footer:rect('footer .wrap > span'),sidebar:rect('.subj'),list:rect('.layout > :last-child'),controls,overflow:document.documentElement.scrollWidth-innerWidth,viewport:innerWidth};
   });
   assert.ok(m.overflow<=1,'Horizontal overflow at '+width+': '+JSON.stringify(m));
@@ -99,6 +101,38 @@ try{
   }
   console.log('Portal layout '+width+'px: '+Math.round(m.main.w)+'px content; '+Math.round(m.main.x)+'px gutter; overflow '+m.overflow);
  }
+ // Phone-only controls must work across navigation and detach when switching
+ // back to a desktop viewport, including while a modal is open.
+ await layoutReader.setViewportSize({width:390,height:844});
+ await layoutReader.goto(server.url+'/');
+ const latest=layoutReader.locator('.mp-recent');
+ await latest.waitFor();
+ assert.equal(await latest.locator('.notice-entry').count(),6);
+ assert.equal(await layoutReader.locator('.mp-shortcuts > *').count(),4);
+ const mark=latest.locator('.mp-bookmark').first();
+ await mark.click();
+ await layoutReader.reload();
+ await latest.waitFor();
+ assert.equal(await mark.getAttribute('aria-pressed'),'true');
+ await layoutReader.locator('.mp-nav [data-saved]').click();
+ await layoutReader.locator('.mp-saved-row button').click();
+ assert.equal(await mark.getAttribute('aria-pressed'),'false');
+ await layoutReader.keyboard.press('Escape');
+ await layoutReader.locator('.mp-filter').click();
+ assert.equal(await layoutReader.locator('.mp-grid input').count(),8);
+ await layoutReader.locator('.mp-grid input[value=project]').check();
+ await layoutReader.locator('.mp-field [name=subject_name]').selectOption('Climate Science');
+ await layoutReader.locator('.mp-sort [value=closing]').check();
+ await layoutReader.locator('.mp-apply [type=submit]').click();
+ await layoutReader.locator('.mp-bookmark').first().waitFor();
+ assert.deepEqual(await layoutReader.locator('.list a.t').allTextContents(),['Climate Science example fellowship']);
+ await layoutReader.locator('.mp-nav [data-explore]').click();
+ await layoutReader.locator('.mp-apply [type=reset]').click();
+ assert.equal(await layoutReader.locator('.mp-grid input:checked').inputValue(),'');
+ await layoutReader.setViewportSize({width:980,height:850});
+ await layoutReader.locator('.mp-nav').waitFor({state:'detached'});
+ assert.equal(await layoutReader.locator('dialog[open]').count(),0);
+ await layoutReader.locator('.layout .subj #subject-filter').waitFor();
  await layoutReader.close();
 
  // Additive public experience: card activation, TOC, scroll controls, search,

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 216 150" fill="none" stroke="#e3f1ff" stroke-linejoin="round" stroke-linecap="round">
+ <defs>
+  <g id="column" stroke-width=".85"><path d="M0 0h10v3H0zm1 4h8l-1 39H2zM0 44h10v3H0z" fill="#bad8ff" fill-opacity=".24"/><path d="M3 5v37m2-37v37M7 5v37"/></g>
+  <g id="window" stroke-width=".85"><path d="M0 16V5a5 5 0 0 1 10 0v11zm-1 2h12M5 0v16M0 6h10m-10 5h10"/></g>
+  <g id="bay"><use xlink:href="#window"/><use xlink:href="#window" y="23"/><path d="M-4-1v42m17-42v42"/></g>
+  <g id="tree" stroke-width=".7"><path fill="#254ba5" d="M-6 3q-8 1-6-5-8-3 0-9-4-7 2-7-2-6 4-6-1-5 5-5 5-5 8 2 7-1 6 7 6 0 4 6 6 5 0 8 1 7-6 6-4 4-10 1z"/><path d="M0 17V-9l-7-7m7 19 9-13M1 17l1-13 4-4M-1 2l-6-8m2-16q0-4 5-3m-12 13 4-4 2-3m-6 12 4-4m10-11 3-4m0 6 5-4M6-16l6-3M-7-2l1-2m12-7 8-4m-4 11 4-3M1-15l3-3m-7 4 2-4m-6 8 2 1m9 4 2-3"/></g>
+ </defs>
+ <g stroke-width="1.2">
+  <path d="M136 1v8m-3 2a3 3 0 0 1 6 0m-8 2h10l-5-5zM133 14v6m3-6v6m3-6v6M130 21h12"/>
+  <path d="M102 56q0-26 29-34h10q29 8 29 34z" fill="#e4f2ff" fill-opacity=".2"/>
+  <path d="M106 56q1-24 25-34m-16 34q0-22 17-34m-7 34q0-19 9-34m2 0v34m11 0q0-19-9-34m19 34q0-22-17-34m26 34q-1-24-25-34M100 56h72v4h-72zm2 6h68m-65 0v13m62-13v13"/>
+  <path d="M109 75V65h5v8m5-2v-6h5v3m24 0v-3h5v6m5 2v-8h5v10"/>
+  <path d="M18 93 83 76h106l35 9M30 94h68m76-1h50M31 97h62m86-1h45M32 117h65m80 0h44M26 140h183"/>
+  <g opacity=".9"><use xlink:href="#bay" x="42" y="99"/><use xlink:href="#bay" x="60" y="99"/><use xlink:href="#bay" x="78" y="99"/><use xlink:href="#bay" x="184" y="99"/><use xlink:href="#bay" x="202" y="99"/></g>
+  <path d="m84 87 52-23 52 23zm8-2 44-18 44 18zm-5 3h98v4H87z" fill="#3159b8"/>
+  <circle cx="136" cy="77" r="4"/><path d="m106 82 22-8m16 0 22 8M88 94h96M91 92v47m90-47v47M80 141h112m-116 3h120m-125 3h130"/>
+  <use xlink:href="#column" x="92" y="94"/><use xlink:href="#column" x="107" y="94"/><use xlink:href="#column" x="122" y="94"/><use xlink:href="#column" x="140" y="94"/><use xlink:href="#column" x="155" y="94"/><use xlink:href="#column" x="170" y="94"/>
+ </g>
+ <use xlink:href="#tree" transform="translate(26 122) scale(1.5)"/><use xlink:href="#tree" transform="translate(64 118) scale(1.8)"/><use xlink:href="#tree" transform="translate(86 131) scale(1)"/><use xlink:href="#tree" transform="translate(209 109) scale(2.35)"/>
+ <path d="M0 148h216m-205-6h63m-40-6h14m12 0h18"/>
+</svg>

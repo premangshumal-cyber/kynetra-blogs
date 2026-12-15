@@ -128,6 +128,7 @@ document.addEventListener('submit',async event=>{
   for(const selector of headSelectors){for(const node of document.head.querySelectorAll(selector))node.remove();for(const node of doc.head.querySelectorAll(selector))document.head.append(document.importNode(node,true))}
   document.title=doc.title;main.replaceChildren(...Array.from(next.childNodes,node=>document.importNode(node,true)));
   initializeExtraChips(main);
+  document.dispatchEvent(new Event('kynetra:listing'));
   const heading=main.querySelector('.sechead h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start',behavior:reduceMotion()?'instant':'smooth'})}
   scheduleScrollControls();
  }catch{location.assign(target.href)}
@@ -138,4 +139,26 @@ addEventListener('popstate',()=>{if(enhancedNavigation)location.reload()});
 // Reuse the existing root worker rather than registering a competing one.
 if('serviceWorker' in navigator&&(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname))&&document.body.hasAttribute('data-portal')){
  navigator.serviceWorker.register('/studio-sw.js').catch(()=>{});
+}
+
+// Load the phone interface only for a narrow public viewport. Desktop Site
+// uses the wider layout viewport, even on devices with a touch screen.
+if (document.body.hasAttribute('data-portal') && typeof HTMLDialogElement !== 'undefined') {
+ const narrow = matchMedia('screen and (max-width: 767px)');
+ let cleanup, revision = 0;
+ async function syncMobile() {
+  const current = ++revision;
+  cleanup?.();
+  cleanup = undefined;
+  if (!narrow.matches) return;
+  try {
+   const {mount} = await import('/mobile-portal.js');
+   if (current === revision && narrow.matches) cleanup = mount(initializeExtraChips);
+  } catch {
+   // The server-rendered layout remains usable offline or after a failed download.
+  }
+ }
+ narrow.addEventListener('change', syncMobile);
+ document.addEventListener('kynetra:listing', syncMobile);
+ syncMobile();
 }
