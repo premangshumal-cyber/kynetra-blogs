@@ -1,0 +1,37 @@
+import {PGlite} from '@electric-sql/pglite';
+import {vector} from '@electric-sql/pglite-pgvector';
+import {readFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import {validateSource} from './download.mjs';
+import {runBatch} from './run.mjs';
+import {applySnapshot,makeSnapshot} from '../../lib/web-recovery.js';
+import {manageSearch} from '../../lib/discovery/admin.js';
+for(const url of ['http://university.ac.in/a.pdf','https://127.0.0.1/','https://user@university.ac.in/a.pdf','https://kynetra.in/studio','https://other.org/test.pdf'])assert.throws(()=>validateSource(url));
+assert.equal(validateSource('https://university.ac.in/notice.pdf').protocol,'https:');
+const db=new PGlite({extensions:{vector}}),q=db.query.bind(db);
+try{
+ for(const file of ['schema','discovery'])await db.exec(await readFile(new URL('../../db/'+file+'.sql',import.meta.url),'utf8'));
+ await q("INSERT INTO opportunities(id,title,kind,region,description,state,publish_at,source_url) SELECT gen_random_uuid(),'A job','project','Gujarat','Research',state,now(),source FROM (VALUES ('published',''),('draft',''),('published','https://example.ac.in/a.pdf')) s(state,source)");
+ let calls=0;
+ const encode=async()=>{calls++;return [1,...Array(383).fill(0)]};
+ const unavailable=async()=>{throw Error('fixture')};
+ await runBatch(q,encode,unavailable,3);
+ const panel=async()=>(await manageSearch({query:q},{operation:'status'})).status;
+ const summary=await panel();
+ assert.equal(summary.indexed,2);assert.equal(summary.partial,1);
+ const before=calls;
+ await runBatch(q,encode,unavailable,2);
+ assert.equal(calls,before);
+ await q("UPDATE opportunities SET title='Updated',revision=2 WHERE state='published' AND source_url=''");
+ assert.equal((await panel()).pending,1);
+ await runBatch(q,async()=>{throw Error('model offline')},unavailable,1);
+ assert.equal((await panel()).failed,1);
+ await manageSearch({query:q},{operation:'retry'});
+ await runBatch(q,encode,unavailable,2);
+ assert.equal((await panel()).failed,0);
+ const backup=await makeSnapshot(q);
+ await db.transaction(tx=>applySnapshot(tx.query.bind(tx),backup));
+ assert.equal((await panel()).pending,2);
+ assert.equal((await panel()).indexed,0);
+ console.log('Worker queue, deduplication, backoff, retry, private isolation and disposable snapshot restore passed.');
+}finally{await db.close()}

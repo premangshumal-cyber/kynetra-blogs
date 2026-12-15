@@ -78,3 +78,15 @@ test('Real pgvector, revision isolation, filters, pagination, excerpts, kill swi
  assert.equal((await search('hydrology'))[ranking].length,29);
  }finally{await db.close()}
 });
+import {limiter} from '../lib/discovery/limits.js';
+test('Rate limit has isolated counters, expiry and no dependence on model credentials',()=>{
+ const allow=limiter(2);
+ assert.ok(allow('reader',5)&&allow('reader',6));assert.ok(!allow('reader',7));
+ assert.ok(allow('another',8)&&allow('reader',61000));
+});
+test('Money, location and age evidence remains specific',()=>{
+ assert.equal(assess({...row,context:'Application fee ₹35000'},parseIntent('projects with fellowship above ₹30000')),null);
+ assert.equal(assess({...row,context:'Upper age limit 35 years.'},parseIntent('projects below 30 years')),null);
+ assert.ok(assess({...row,context:'Upper age limit 28 years.'},parseIntent('projects below 30 years')));
+ assert.equal(parseIntent('IIT Delhi').topic,'iit delhi');
+});

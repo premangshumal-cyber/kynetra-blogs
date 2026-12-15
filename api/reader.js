@@ -1,3 +1,4 @@
+import {allowSearch} from '../lib/discovery/limits.js';
 import {portal} from '../lib/portal.js';
 import {isPortal,sitemap} from '../lib/seo.js';
 import {errorPage,feed,support} from '../lib/support.js';
@@ -26,6 +27,9 @@ export function readerHandler({db=database()}={}){
     const rss=route==='/feed.xml',xml=await (rss?feed(db):sitemap(db));
     res.setHeader('Cache-Control','public, max-age=0, must-revalidate');
     return send(200,xml,rss?'application/rss+xml':'application/xml');
+   }
+   if(req.query.q&&(!allowSearch(process.env.VERCEL?req.headers?.['x-real-ip']:req.socket?.remoteAddress))){
+    res.setHeader('Retry-After','60');return error(429);
    }
    const result=isPortal(route)?await portal(db,route,req.query):await support(db,route);
    if(result.location)return redirect(result.location);

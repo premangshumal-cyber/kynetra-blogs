@@ -1,0 +1,1422 @@
+[
+ {
+  "text": "PhD in artificial intelligence",
+  "expected": [
+   "0a011106-a1ed-4c62-9e8b-e5c1c81840d3"
+  ],
+  "keyword": {
+   "rr": 0.25,
+   "recall": 1
+  },
+  "semantic": {
+   "rr": 0,
+   "recall": 0
+  },
+  "hybrid": {
+   "rr": 0.3333333333333333,
+   "recall": 1
+  }
+ },
+ {
+  "text": "PhD in biochemistry",
+  "expected": [
+   "29b4479c-33ec-4d10-bfbf-bbb863cdd378",
+   "cd891655-5ab6-4650-a872-5afab773d788"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 1
+  },
+  "semantic": {
+   "rr": 0,
+   "recall": 0
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "PhD in biotechnology",
+  "expected": [
+   "bffdb682-e49d-4924-87ac-00b8c68a5641",
+   "bf6d5b69-eb11-4746-9b6c-e7bf31928df2",
+   "005fc41e-ed52-403f-a273-3e48c78c6817",
+   "233c24f5-9c02-4ee7-930e-490cc4fefb69",
+   "27ee105e-c439-444c-bab6-0304a3418bf1",
+   "833af686-7333-4400-ac03-2edb32a7e482",
+   "29b4479c-33ec-4d10-bfbf-bbb863cdd378",
+   "0dd440e1-8a1b-4642-82d3-ca1ff12d6f57",
+   "cd891655-5ab6-4650-a872-5afab773d788",
+   "ad647176-5a0a-4d1f-8e99-668a67f45578",
+   "34352488-7344-4093-ab96-a9e573010904",
+   "3b76ce3a-bb4e-4400-a13f-8e955f04ff0d",
+   "617febbf-18d7-4ca3-a591-6310845bea2b"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 0.38461538461538464
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.15384615384615385
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.3076923076923077
+  }
+ },
+ {
+  "text": "PhD in chemistry",
+  "expected": [
+   "233c24f5-9c02-4ee7-930e-490cc4fefb69",
+   "833af686-7333-4400-ac03-2edb32a7e482",
+   "ad647176-5a0a-4d1f-8e99-668a67f45578",
+   "912aac51-5935-4fec-83a8-8fe07eee9b44",
+   "3cfb900f-68c7-450c-8a3d-31547a31fdc1",
+   "29b4479c-33ec-4d10-bfbf-bbb863cdd378",
+   "617febbf-18d7-4ca3-a591-6310845bea2b",
+   "3b76ce3a-bb4e-4400-a13f-8e955f04ff0d",
+   "cd891655-5ab6-4650-a872-5afab773d788",
+   "cc111b3f-261a-4078-9551-9a40cb2a62c3",
+   "005fc41e-ed52-403f-a273-3e48c78c6817",
+   "702db55f-21ae-4342-9a2c-5782a889c687"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 0.4166666666666667
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.25
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.4166666666666667
+  }
+ },
+ {
+  "text": "PhD in civil engineering",
+  "expected": [
+   "3cfb900f-68c7-450c-8a3d-31547a31fdc1",
+   "912aac51-5935-4fec-83a8-8fe07eee9b44",
+   "617febbf-18d7-4ca3-a591-6310845bea2b",
+   "29b4479c-33ec-4d10-bfbf-bbb863cdd378",
+   "702db55f-21ae-4342-9a2c-5782a889c687",
+   "6f1c832d-0720-4278-ada5-5199cce287ec",
+   "233c24f5-9c02-4ee7-930e-490cc4fefb69"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 0.7142857142857143
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.2857142857142857
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.7142857142857143
+  }
+ },
+ {
+  "text": "PhD in commerce",
+  "expected": [
+   "37b740c9-d1ef-4899-b285-542b28d64114",
+   "b73acc0a-87a3-4fca-a9d8-c1c549ac4627",
+   "3b76ce3a-bb4e-4400-a13f-8e955f04ff0d",
+   "833af686-7333-4400-ac03-2edb32a7e482",
+   "bffdb682-e49d-4924-87ac-00b8c68a5641",
+   "cc111b3f-261a-4078-9551-9a40cb2a62c3",
+   "3ba334ae-b393-475d-90c5-31d50981a401",
+   "702db55f-21ae-4342-9a2c-5782a889c687",
+   "84e40848-0019-4b16-bb07-c5d111011879",
+   "912aac51-5935-4fec-83a8-8fe07eee9b44",
+   "005fc41e-ed52-403f-a273-3e48c78c6817",
+   "ad647176-5a0a-4d1f-8e99-668a67f45578",
+   "617febbf-18d7-4ca3-a591-6310845bea2b",
+   "553f4bd0-2464-46a6-8b5d-3ae25b54d127"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 0.35714285714285715
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.21428571428571427
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.35714285714285715
+  }
+ },
+ {
+  "text": "PhD in computer science",
+  "expected": [
+   "005fc41e-ed52-403f-a273-3e48c78c6817",
+   "29b4479c-33ec-4d10-bfbf-bbb863cdd378",
+   "617febbf-18d7-4ca3-a591-6310845bea2b",
+   "cc111b3f-261a-4078-9551-9a40cb2a62c3",
+   "00099a82-9c12-437f-a38d-f1a75bbce645",
+   "ad647176-5a0a-4d1f-8e99-668a67f45578",
+   "afae3272-6c8d-4693-b4b9-8006b7da66d1",
+   "833af686-7333-4400-ac03-2edb32a7e482",
+   "702db55f-21ae-4342-9a2c-5782a889c687",
+   "b5bd0b4d-68c2-4ff9-a63a-92dae58b8da6"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 0.4
+  },
+  "semantic": {
+   "rr": 0.3333333333333333,
+   "recall": 0.2
+  },
+  "hybrid": {
+   "rr": 0.5,
+   "recall": 0.2
+  }
+ },
+ {
+  "text": "PhD in economics",
+  "expected": [
+   "005fc41e-ed52-403f-a273-3e48c78c6817",
+   "88401c04-44f9-4849-9ca6-129dc3af9bde",
+   "cc111b3f-261a-4078-9551-9a40cb2a62c3",
+   "34352488-7344-4093-ab96-a9e573010904",
+   "c3f80085-1b24-4bf0-8f47-03dc2300e3f8",
+   "833af686-7333-4400-ac03-2edb32a7e482",
+   "617febbf-18d7-4ca3-a591-6310845bea2b",
+   "0a1bed94-5fde-42b9-939f-16563d47363e",
+   "3b76ce3a-bb4e-4400-a13f-8e955f04ff0d",
+   "912aac51-5935-4fec-83a8-8fe07eee9b44",
+   "b73acc0a-87a3-4fca-a9d8-c1c549ac4627",
+   "1e5ec870-068a-47fc-a89c-24007ea0ea67",
+   "6b07a1d1-d986-4d03-aa0b-de3dee3c5e1c",
+   "497d5244-4e5b-42f1-b0fe-0227e2a5c765",
+   "a30ecd97-62fa-4a71-a291-7c68826576f8",
+   "56a39111-b1f1-4590-a6dc-15e6a48819b4",
+   "d08e3ff1-12d3-48b3-930e-d410965d9de7",
+   "5883aca3-99ab-47c0-b58b-5f3913907187",
+   "034dda36-8567-41a7-8b67-53024ff8cd7d"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 0.21052631578947367
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.10526315789473684
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.2631578947368421
+  }
+ },
+ {
+  "text": "PhD in education",
+  "expected": [
+   "d5938512-c3e2-43d6-bff0-9660d8e15479",
+   "553f4bd0-2464-46a6-8b5d-3ae25b54d127",
+   "afae3272-6c8d-4693-b4b9-8006b7da66d1",
+   "cc111b3f-261a-4078-9551-9a40cb2a62c3",
+   "005fc41e-ed52-403f-a273-3e48c78c6817",
+   "3b76ce3a-bb4e-4400-a13f-8e955f04ff0d",
+   "d08e3ff1-12d3-48b3-930e-d410965d9de7",
+   "37b740c9-d1ef-4899-b285-542b28d64114",
+   "833af686-7333-4400-ac03-2edb32a7e482",
+   "ad647176-5a0a-4d1f-8e99-668a67f45578"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 0.4
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.3
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.5
+  }
+ },
+ {
+  "text": "PhD in electrical engineering",
+  "expected": [
+   "b5bd0b4d-68c2-4ff9-a63a-92dae58b8da6",
+   "617febbf-18d7-4ca3-a591-6310845bea2b",
+   "3cfb900f-68c7-450c-8a3d-31547a31fdc1",
+   "702db55f-21ae-4342-9a2c-5782a889c687",
+   "0a011106-a1ed-4c62-9e8b-e5c1c81840d3"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 1
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.6
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "PhD in electronics",
+  "expected": [
+   "005fc41e-ed52-403f-a273-3e48c78c6817"
+  ],
+  "keyword": {
+   "rr": 0.3333333333333333,
+   "recall": 1
+  },
+  "semantic": {
+   "rr": 0,
+   "recall": 0
+  },
+  "hybrid": {
+   "rr": 0.25,
+   "recall": 1
+  }
+ },
+ {
+  "text": "PhD in environmental science",
+  "expected": [
+   "3b76ce3a-bb4e-4400-a13f-8e955f04ff0d",
+   "34352488-7344-4093-ab96-a9e573010904",
+   "bffdb682-e49d-4924-87ac-00b8c68a5641",
+   "cd891655-5ab6-4650-a872-5afab773d788"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 1
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.25
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "PhD in genetics",
+  "expected": [
+   "29b4479c-33ec-4d10-bfbf-bbb863cdd378"
+  ],
+  "keyword": {
+   "rr": 0.5,
+   "recall": 1
+  },
+  "semantic": {
+   "rr": 0,
+   "recall": 0
+  },
+  "hybrid": {
+   "rr": 0.5,
+   "recall": 1
+  }
+ },
+ {
+  "text": "PhD in geography",
+  "expected": [
+   "cc111b3f-261a-4078-9551-9a40cb2a62c3"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 1
+  },
+  "semantic": {
+   "rr": 0,
+   "recall": 0
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "PhD in geology",
+  "expected": [
+   "005fc41e-ed52-403f-a273-3e48c78c6817"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 1
+  },
+  "semantic": {
+   "rr": 0.2,
+   "recall": 1
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "PhD in history",
+  "expected": [
+   "005fc41e-ed52-403f-a273-3e48c78c6817",
+   "34352488-7344-4093-ab96-a9e573010904",
+   "cc111b3f-261a-4078-9551-9a40cb2a62c3"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 1
+  },
+  "semantic": {
+   "rr": 0,
+   "recall": 0
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "PhD in law",
+  "expected": [
+   "233c24f5-9c02-4ee7-930e-490cc4fefb69",
+   "bf6d5b69-eb11-4746-9b6c-e7bf31928df2",
+   "afae3272-6c8d-4693-b4b9-8006b7da66d1",
+   "3ba334ae-b393-475d-90c5-31d50981a401",
+   "84e40848-0019-4b16-bb07-c5d111011879",
+   "37b740c9-d1ef-4899-b285-542b28d64114",
+   "cc111b3f-261a-4078-9551-9a40cb2a62c3",
+   "005fc41e-ed52-403f-a273-3e48c78c6817",
+   "00099a82-9c12-437f-a38d-f1a75bbce645",
+   "bffdb682-e49d-4924-87ac-00b8c68a5641"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 0.5
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.1
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.5
+  }
+ },
+ {
+  "text": "PhD in management",
+  "expected": [
+   "afae3272-6c8d-4693-b4b9-8006b7da66d1",
+   "0a1bed94-5fde-42b9-939f-16563d47363e",
+   "cc111b3f-261a-4078-9551-9a40cb2a62c3",
+   "a30ecd97-62fa-4a71-a291-7c68826576f8",
+   "c3f80085-1b24-4bf0-8f47-03dc2300e3f8",
+   "ad647176-5a0a-4d1f-8e99-668a67f45578",
+   "88401c04-44f9-4849-9ca6-129dc3af9bde",
+   "84e40848-0019-4b16-bb07-c5d111011879",
+   "00099a82-9c12-437f-a38d-f1a75bbce645",
+   "833af686-7333-4400-ac03-2edb32a7e482",
+   "d08e3ff1-12d3-48b3-930e-d410965d9de7",
+   "bf6d5b69-eb11-4746-9b6c-e7bf31928df2",
+   "bffdb682-e49d-4924-87ac-00b8c68a5641",
+   "e0f02294-d409-499f-b7e1-25238b6b6626",
+   "1e5ec870-068a-47fc-a89c-24007ea0ea67",
+   "21d5ce8c-fab1-4c3a-ba54-87b2deecd159",
+   "cd891655-5ab6-4650-a872-5afab773d788",
+   "233c24f5-9c02-4ee7-930e-490cc4fefb69",
+   "702db55f-21ae-4342-9a2c-5782a889c687",
+   "27ee105e-c439-444c-bab6-0304a3418bf1",
+   "6f1c832d-0720-4278-ada5-5199cce287ec",
+   "5883aca3-99ab-47c0-b58b-5f3913907187",
+   "6b07a1d1-d986-4d03-aa0b-de3dee3c5e1c",
+   "37b740c9-d1ef-4899-b285-542b28d64114",
+   "034dda36-8567-41a7-8b67-53024ff8cd7d",
+   "617febbf-18d7-4ca3-a591-6310845bea2b",
+   "56a39111-b1f1-4590-a6dc-15e6a48819b4",
+   "3ba334ae-b393-475d-90c5-31d50981a401",
+   "553f4bd0-2464-46a6-8b5d-3ae25b54d127",
+   "5fa5bf91-a49c-4789-a000-fb3fa8391477",
+   "497d5244-4e5b-42f1-b0fe-0227e2a5c765",
+   "3cfb900f-68c7-450c-8a3d-31547a31fdc1"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 0.15625
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.15625
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.15625
+  }
+ },
+ {
+  "text": "PhD in mathematics",
+  "expected": [
+   "912aac51-5935-4fec-83a8-8fe07eee9b44",
+   "702db55f-21ae-4342-9a2c-5782a889c687",
+   "005fc41e-ed52-403f-a273-3e48c78c6817",
+   "233c24f5-9c02-4ee7-930e-490cc4fefb69",
+   "3b76ce3a-bb4e-4400-a13f-8e955f04ff0d",
+   "617febbf-18d7-4ca3-a591-6310845bea2b",
+   "cc111b3f-261a-4078-9551-9a40cb2a62c3",
+   "833af686-7333-4400-ac03-2edb32a7e482",
+   "b5bd0b4d-68c2-4ff9-a63a-92dae58b8da6",
+   "ad647176-5a0a-4d1f-8e99-668a67f45578",
+   "8d72ef56-dd5c-4d8d-b422-68bbc917cb81",
+   "29b4479c-33ec-4d10-bfbf-bbb863cdd378",
+   "3cfb900f-68c7-450c-8a3d-31547a31fdc1"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 0.38461538461538464
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.23076923076923078
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.38461538461538464
+  }
+ },
+ {
+  "text": "PhD in mechanical engineering",
+  "expected": [
+   "6f1c832d-0720-4278-ada5-5199cce287ec",
+   "29b4479c-33ec-4d10-bfbf-bbb863cdd378",
+   "3cfb900f-68c7-450c-8a3d-31547a31fdc1",
+   "912aac51-5935-4fec-83a8-8fe07eee9b44",
+   "617febbf-18d7-4ca3-a591-6310845bea2b",
+   "702db55f-21ae-4342-9a2c-5782a889c687",
+   "ad647176-5a0a-4d1f-8e99-668a67f45578",
+   "9e0b625e-f310-4381-8863-a456d27ab8b2"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 0.625
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.375
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.625
+  }
+ },
+ {
+  "text": "PhD in microbiology",
+  "expected": [
+   "cd891655-5ab6-4650-a872-5afab773d788",
+   "29b4479c-33ec-4d10-bfbf-bbb863cdd378",
+   "34352488-7344-4093-ab96-a9e573010904",
+   "005fc41e-ed52-403f-a273-3e48c78c6817",
+   "912aac51-5935-4fec-83a8-8fe07eee9b44"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 1
+  },
+  "semantic": {
+   "rr": 0,
+   "recall": 0
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "PhD in pharmacy",
+  "expected": [
+   "84e40848-0019-4b16-bb07-c5d111011879",
+   "3ba334ae-b393-475d-90c5-31d50981a401",
+   "617febbf-18d7-4ca3-a591-6310845bea2b"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 1
+  },
+  "semantic": {
+   "rr": 0,
+   "recall": 0
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "PhD in physics",
+  "expected": [
+   "cc111b3f-261a-4078-9551-9a40cb2a62c3",
+   "617febbf-18d7-4ca3-a591-6310845bea2b",
+   "6f1c832d-0720-4278-ada5-5199cce287ec",
+   "29b4479c-33ec-4d10-bfbf-bbb863cdd378",
+   "005fc41e-ed52-403f-a273-3e48c78c6817",
+   "702db55f-21ae-4342-9a2c-5782a889c687",
+   "233c24f5-9c02-4ee7-930e-490cc4fefb69",
+   "cd891655-5ab6-4650-a872-5afab773d788",
+   "bf6d5b69-eb11-4746-9b6c-e7bf31928df2",
+   "833af686-7333-4400-ac03-2edb32a7e482",
+   "00099a82-9c12-437f-a38d-f1a75bbce645",
+   "912aac51-5935-4fec-83a8-8fe07eee9b44",
+   "3cfb900f-68c7-450c-8a3d-31547a31fdc1"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 0.38461538461538464
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.23076923076923078
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.38461538461538464
+  }
+ },
+ {
+  "text": "PhD in political science",
+  "expected": [
+   "833af686-7333-4400-ac03-2edb32a7e482",
+   "005fc41e-ed52-403f-a273-3e48c78c6817",
+   "cc111b3f-261a-4078-9551-9a40cb2a62c3",
+   "34352488-7344-4093-ab96-a9e573010904"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 1
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.25
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "PhD in psychology",
+  "expected": [
+   "912aac51-5935-4fec-83a8-8fe07eee9b44",
+   "cc111b3f-261a-4078-9551-9a40cb2a62c3",
+   "233c24f5-9c02-4ee7-930e-490cc4fefb69",
+   "29b4479c-33ec-4d10-bfbf-bbb863cdd378"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 1
+  },
+  "semantic": {
+   "rr": 0,
+   "recall": 0
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "PhD in public health",
+  "expected": [
+   "21d5ce8c-fab1-4c3a-ba54-87b2deecd159"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 1
+  },
+  "semantic": {
+   "rr": 0,
+   "recall": 0
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "PhD in public policy",
+  "expected": [
+   "5883aca3-99ab-47c0-b58b-5f3913907187",
+   "56a39111-b1f1-4590-a6dc-15e6a48819b4",
+   "a30ecd97-62fa-4a71-a291-7c68826576f8",
+   "6b07a1d1-d986-4d03-aa0b-de3dee3c5e1c",
+   "0a1bed94-5fde-42b9-939f-16563d47363e"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 1
+  },
+  "semantic": {
+   "rr": 0.5,
+   "recall": 0.4
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "PhD in sociology",
+  "expected": [
+   "cd891655-5ab6-4650-a872-5afab773d788",
+   "833af686-7333-4400-ac03-2edb32a7e482",
+   "cc111b3f-261a-4078-9551-9a40cb2a62c3"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 1
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.3333333333333333
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "anthropology research projects",
+  "expected": [
+   "dca779d8-dfb1-4173-9e1a-45d43d74c2f0",
+   "7bbef758-33a4-4432-936f-55e3c78efb11"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 0.5,
+   "recall": 0.5
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "artificial intelligence research projects",
+  "expected": [
+   "12b18f42-20a9-495c-aa09-783044ecb13c",
+   "87a1838a-04fb-4a4a-8185-b404ff644d7d",
+   "f5e625b2-09a0-4bcb-9392-0fe63a94841e",
+   "42576cb0-2bcb-4d60-8d3a-6c96cb4fe5f8",
+   "184cdfef-11e8-4df1-9fbc-3e1cf3926ee0",
+   "aaf77411-0c3e-4153-8731-2e8aedf07169",
+   "cd7da668-49b8-442d-bf70-5f379a8f668b"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 0.3333333333333333,
+   "recall": 0.2857142857142857
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.5714285714285714
+  }
+ },
+ {
+  "text": "atmospheric science research projects",
+  "expected": [
+   "7cefcfee-660b-4746-893a-00c61f8ccdf0"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 1
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "biochemistry research projects",
+  "expected": [
+   "26dccf93-f772-44da-a166-09aec3eb85bd",
+   "060b0326-928a-4b8b-9aeb-a947f35ba82e",
+   "691911b1-9702-4a07-82fc-d0349e060f71",
+   "6ef9fd29-f5eb-4029-89ea-db5d9aa91ae4",
+   "71d46914-107e-447e-8e98-6ed0bda41c86",
+   "db8f4788-74ef-4ba3-ae90-7c28a54d1d43",
+   "7d7ac96b-502c-48d4-908b-4317289bdbeb",
+   "5e956c78-5d08-4225-9a04-e749d7382399",
+   "95cdedc6-1944-43bc-99f4-b75470b156a9",
+   "b483475a-1ec3-4ede-b078-4c12f75f9e15"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 0.1
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.2
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.5
+  }
+ },
+ {
+  "text": "biotechnology research projects",
+  "expected": [
+   "f8254c14-4ce0-4bd2-b78c-0cfd468923ec",
+   "5e956c78-5d08-4225-9a04-e749d7382399",
+   "a64bf1e3-6641-4709-8419-b4a63602b4b4",
+   "e3e0cd32-dd55-4dbf-83d1-f854b9718164",
+   "ec3fa251-c41b-4995-a901-dc394f0a8c18",
+   "db8f4788-74ef-4ba3-ae90-7c28a54d1d43",
+   "71d46914-107e-447e-8e98-6ed0bda41c86",
+   "691911b1-9702-4a07-82fc-d0349e060f71",
+   "117cde7b-7454-4b68-b5ba-03eaceab6b4f",
+   "16ef0393-6213-46e0-a0de-b7aef9d7c5bb",
+   "26dccf93-f772-44da-a166-09aec3eb85bd",
+   "060b0326-928a-4b8b-9aeb-a947f35ba82e",
+   "b483475a-1ec3-4ede-b078-4c12f75f9e15",
+   "7d7ac96b-502c-48d4-908b-4317289bdbeb",
+   "349424cc-c011-46fe-a7a1-58b3f99d6a46",
+   "3fce4d4d-36f1-4195-a388-38a55db89cbd",
+   "e70310cb-cc01-4c2a-a2cd-c5faf62eade1",
+   "485e1a11-e743-4c6a-9766-71328a4cd005",
+   "51a2ff0d-f4bb-4903-8cfc-e1401d9712d5"
+  ],
+  "keyword": {
+   "rr": 1,
+   "recall": 0.05263157894736842
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.2631578947368421
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.2631578947368421
+  }
+ },
+ {
+  "text": "chemistry research projects",
+  "expected": [
+   "c31824ed-4abc-4a4a-ac6f-281ea913d764",
+   "ec3fa251-c41b-4995-a901-dc394f0a8c18",
+   "6ef9fd29-f5eb-4029-89ea-db5d9aa91ae4",
+   "db8f4788-74ef-4ba3-ae90-7c28a54d1d43",
+   "f8254c14-4ce0-4bd2-b78c-0cfd468923ec",
+   "060b0326-928a-4b8b-9aeb-a947f35ba82e",
+   "e70310cb-cc01-4c2a-a2cd-c5faf62eade1",
+   "3ce3d880-a4fa-4e62-b56e-68e7d5235a07",
+   "8e6ea1fe-12d9-49ff-a3a7-5a01d4a26abd",
+   "37e7f70b-e5e7-4821-a975-223d5820f2f9"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.3
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.5
+  }
+ },
+ {
+  "text": "civil engineering research projects",
+  "expected": [
+   "ba04e381-5b14-4c3e-8d2d-e7ba965401b0",
+   "f37e355e-718e-422c-aa17-01ef85e89c19",
+   "f5e625b2-09a0-4bcb-9392-0fe63a94841e",
+   "f1af1343-0f25-4c7e-9e72-b72be8e7bf05",
+   "6101335f-3872-402d-8f93-230053b8a1b2",
+   "b4d4490b-dd8e-4fcc-a7ba-f3bade259100",
+   "0a41daa7-dd8b-4a3c-83b0-49aba1552e49"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.2857142857142857
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.7142857142857143
+  }
+ },
+ {
+  "text": "computer science research projects",
+  "expected": [
+   "9bc40e40-61a9-4dd7-9846-370b4dc4ce28",
+   "060b0326-928a-4b8b-9aeb-a947f35ba82e",
+   "28064dfa-37e2-4afc-b8f6-68448515146d",
+   "5792ab71-713a-455b-9a8f-2fd87ec45e86",
+   "87a1838a-04fb-4a4a-8185-b404ff644d7d",
+   "ec3fa251-c41b-4995-a901-dc394f0a8c18",
+   "d9e06ded-fdf0-468f-aa02-e52ba3e98b68",
+   "555ab72f-11e7-4938-8819-12e53d764b66",
+   "42576cb0-2bcb-4d60-8d3a-6c96cb4fe5f8",
+   "bbbcb9bf-d7d6-4348-8850-c5c1f8b315e2",
+   "f5bf6f48-bc86-4edf-9704-55f5df6696f0",
+   "e3e0cd32-dd55-4dbf-83d1-f854b9718164",
+   "184cdfef-11e8-4df1-9fbc-3e1cf3926ee0",
+   "3089473d-db1a-4595-995d-5512f981f526",
+   "ba04e381-5b14-4c3e-8d2d-e7ba965401b0"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 0.5,
+   "recall": 0.06666666666666667
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.2
+  }
+ },
+ {
+  "text": "data science research projects",
+  "expected": [
+   "28064dfa-37e2-4afc-b8f6-68448515146d",
+   "87a1838a-04fb-4a4a-8185-b404ff644d7d",
+   "3c235002-8697-45b0-8efc-a28de2ab9372",
+   "060b0326-928a-4b8b-9aeb-a947f35ba82e"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 0.5,
+   "recall": 0.75
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "ecology research projects",
+  "expected": [
+   "93b47717-be2b-45be-8e16-5868e5262eca"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 0.25,
+   "recall": 1
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "economics research projects",
+  "expected": [
+   "dca779d8-dfb1-4173-9e1a-45d43d74c2f0"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 0,
+   "recall": 0
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "electrical engineering research projects",
+  "expected": [
+   "28064dfa-37e2-4afc-b8f6-68448515146d",
+   "0cdd3700-f83e-412b-80e9-ef3d7510265e",
+   "cd2541c2-a64a-479c-aea3-f9d13daa8b43",
+   "c04dffe7-ed37-4c05-8985-2a96eeafa074",
+   "8e84a883-21c2-4f83-8c4c-26b1cce8b62a",
+   "d9e06ded-fdf0-468f-aa02-e52ba3e98b68",
+   "f1d77b4c-0963-47eb-9fcb-0ee44046f49b",
+   "13946494-61c7-450c-aeb8-a71630eb99bf",
+   "604215ab-e3d7-47ea-9992-fb22ec4da0c7",
+   "f5e625b2-09a0-4bcb-9392-0fe63a94841e",
+   "aaf77411-0c3e-4153-8731-2e8aedf07169",
+   "4303fc34-b891-46a8-b134-489c456148e0",
+   "dd81b789-540a-470b-958f-6e06948c86ae",
+   "dafcba27-43ea-456b-bdc7-8db459d5d10b",
+   "87a1838a-04fb-4a4a-8185-b404ff644d7d",
+   "5792ab71-713a-455b-9a8f-2fd87ec45e86"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.25
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.3125
+  }
+ },
+ {
+  "text": "electronics research projects",
+  "expected": [
+   "8e84a883-21c2-4f83-8c4c-26b1cce8b62a",
+   "5792ab71-713a-455b-9a8f-2fd87ec45e86",
+   "dafcba27-43ea-456b-bdc7-8db459d5d10b",
+   "3089473d-db1a-4595-995d-5512f981f526"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 0.5,
+   "recall": 0.5
+  },
+  "hybrid": {
+   "rr": 0.3333333333333333,
+   "recall": 0.5
+  }
+ },
+ {
+  "text": "environmental science research projects",
+  "expected": [
+   "ba04e381-5b14-4c3e-8d2d-e7ba965401b0",
+   "3c235002-8697-45b0-8efc-a28de2ab9372",
+   "93b47717-be2b-45be-8e16-5868e5262eca",
+   "8e0ce486-c151-41c9-ad1f-c9952bbd6605",
+   "060b0326-928a-4b8b-9aeb-a947f35ba82e",
+   "9b4b2e1e-761b-4910-b747-fa3453263e08",
+   "13946494-61c7-450c-aeb8-a71630eb99bf",
+   "b4d4490b-dd8e-4fcc-a7ba-f3bade259100",
+   "91725ac7-3534-4765-8f74-4ce3a2fa72e8"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 0.3333333333333333,
+   "recall": 0.3333333333333333
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.5555555555555556
+  }
+ },
+ {
+  "text": "genetics research projects",
+  "expected": [
+   "f8254c14-4ce0-4bd2-b78c-0cfd468923ec",
+   "117cde7b-7454-4b68-b5ba-03eaceab6b4f",
+   "16ef0393-6213-46e0-a0de-b7aef9d7c5bb"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 0.25,
+   "recall": 0.3333333333333333
+  },
+  "hybrid": {
+   "rr": 0.5,
+   "recall": 1
+  }
+ },
+ {
+  "text": "geography research projects",
+  "expected": [
+   "f37e355e-718e-422c-aa17-01ef85e89c19",
+   "ba04e381-5b14-4c3e-8d2d-e7ba965401b0",
+   "b4d4490b-dd8e-4fcc-a7ba-f3bade259100",
+   "dca779d8-dfb1-4173-9e1a-45d43d74c2f0"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.75
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "geology research projects",
+  "expected": [
+   "b4d4490b-dd8e-4fcc-a7ba-f3bade259100",
+   "96b5534e-4d37-4e2d-8c1e-2f622e317e9d",
+   "f37e355e-718e-422c-aa17-01ef85e89c19",
+   "ba04e381-5b14-4c3e-8d2d-e7ba965401b0"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 1
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "gis research projects",
+  "expected": [
+   "96b5534e-4d37-4e2d-8c1e-2f622e317e9d",
+   "93b47717-be2b-45be-8e16-5868e5262eca",
+   "060b0326-928a-4b8b-9aeb-a947f35ba82e"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 0,
+   "recall": 0
+  },
+  "hybrid": {
+   "rr": 0.5,
+   "recall": 0.6666666666666666
+  }
+ },
+ {
+  "text": "history research projects",
+  "expected": [
+   "f5bf6f48-bc86-4edf-9704-55f5df6696f0"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 0,
+   "recall": 0
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "hydrology research projects",
+  "expected": [
+   "ba04e381-5b14-4c3e-8d2d-e7ba965401b0",
+   "b4d4490b-dd8e-4fcc-a7ba-f3bade259100"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 1
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "machine learning research projects",
+  "expected": [
+   "e3e0cd32-dd55-4dbf-83d1-f854b9718164",
+   "555ab72f-11e7-4938-8819-12e53d764b66",
+   "184cdfef-11e8-4df1-9fbc-3e1cf3926ee0",
+   "87a1838a-04fb-4a4a-8185-b404ff644d7d"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 0.3333333333333333,
+   "recall": 0.75
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "mathematics research projects",
+  "expected": [
+   "3c235002-8697-45b0-8efc-a28de2ab9372",
+   "87a1838a-04fb-4a4a-8185-b404ff644d7d",
+   "555ab72f-11e7-4938-8819-12e53d764b66",
+   "2a4e9c88-6532-461e-a267-6a4e69f911b2"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 0.5,
+   "recall": 0.75
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "mechanical engineering research projects",
+  "expected": [
+   "349424cc-c011-46fe-a7a1-58b3f99d6a46",
+   "899346b0-df76-423c-95c5-e14863cf0282",
+   "aaf77411-0c3e-4153-8731-2e8aedf07169",
+   "58c6654e-1b95-40a8-86f3-c1d790616efa",
+   "4b2e18e0-e91e-4477-b685-0d334b16bfb8",
+   "1d9b8c36-150c-4286-a927-c502aafe3cfe",
+   "f383f507-f416-4bed-a116-e5e22d666613",
+   "c04dffe7-ed37-4c05-8985-2a96eeafa074",
+   "dd81b789-540a-470b-958f-6e06948c86ae",
+   "d9e06ded-fdf0-468f-aa02-e52ba3e98b68",
+   "d4925877-9ee2-468d-ab80-9448fe810e45",
+   "060b0326-928a-4b8b-9aeb-a947f35ba82e",
+   "cd2541c2-a64a-479c-aea3-f9d13daa8b43"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.23076923076923078
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.38461538461538464
+  }
+ },
+ {
+  "text": "microbiology research projects",
+  "expected": [
+   "060b0326-928a-4b8b-9aeb-a947f35ba82e",
+   "b483475a-1ec3-4ede-b078-4c12f75f9e15",
+   "6ef9fd29-f5eb-4029-89ea-db5d9aa91ae4"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.6666666666666666
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "pharmacy research projects",
+  "expected": [
+   "e18f6069-7c08-498b-8c71-b5bfaa67c584"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 1
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "physics research projects",
+  "expected": [
+   "c31824ed-4abc-4a4a-ac6f-281ea913d764",
+   "ba04e381-5b14-4c3e-8d2d-e7ba965401b0",
+   "f383f507-f416-4bed-a116-e5e22d666613",
+   "5792ab71-713a-455b-9a8f-2fd87ec45e86",
+   "8c29ddac-8db8-4d32-ad66-7a6d9b46f692",
+   "4dde4a42-c238-45d2-a662-7894f7960e9e",
+   "7cefcfee-660b-4746-893a-00c61f8ccdf0",
+   "69c259b8-4bdd-4aa7-a1a3-433afa5d4c34",
+   "f8254c14-4ce0-4bd2-b78c-0cfd468923ec"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 0.25,
+   "recall": 0.1111111111111111
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.4444444444444444
+  }
+ },
+ {
+  "text": "political science research projects",
+  "expected": [
+   "dca779d8-dfb1-4173-9e1a-45d43d74c2f0"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 0.5,
+   "recall": 1
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "psychology research projects",
+  "expected": [
+   "8fe8b567-e68f-4e65-8f5e-2d273f785693"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 0.5,
+   "recall": 1
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "public health research projects",
+  "expected": [
+   "2a9942fa-6759-4eaf-9c3f-cf290949a9f1",
+   "42576cb0-2bcb-4d60-8d3a-6c96cb4fe5f8",
+   "6dfc2f20-446a-4310-b8f7-f963a67ab193"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 1
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "remote sensing research projects",
+  "expected": [
+   "96b5534e-4d37-4e2d-8c1e-2f622e317e9d",
+   "4dde4a42-c238-45d2-a662-7894f7960e9e",
+   "060b0326-928a-4b8b-9aeb-a947f35ba82e",
+   "f5e625b2-09a0-4bcb-9392-0fe63a94841e",
+   "8c29ddac-8db8-4d32-ad66-7a6d9b46f692",
+   "28064dfa-37e2-4afc-b8f6-68448515146d",
+   "93b47717-be2b-45be-8e16-5868e5262eca"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 0.5,
+   "recall": 0.42857142857142855
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.5714285714285714
+  }
+ },
+ {
+  "text": "remote sensing and gis research projects",
+  "expected": [
+   "ba04e381-5b14-4c3e-8d2d-e7ba965401b0",
+   "060b0326-928a-4b8b-9aeb-a947f35ba82e",
+   "93b47717-be2b-45be-8e16-5868e5262eca",
+   "f37e355e-718e-422c-aa17-01ef85e89c19",
+   "9b4b2e1e-761b-4910-b747-fa3453263e08",
+   "b4d4490b-dd8e-4fcc-a7ba-f3bade259100"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 0.6666666666666666
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 0.8333333333333334
+  }
+ },
+ {
+  "text": "sociology research projects",
+  "expected": [
+   "dca779d8-dfb1-4173-9e1a-45d43d74c2f0",
+   "7bbef758-33a4-4432-936f-55e3c78efb11"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 1,
+   "recall": 1
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ },
+ {
+  "text": "water resources research projects",
+  "expected": [
+   "b4d4490b-dd8e-4fcc-a7ba-f3bade259100"
+  ],
+  "keyword": {
+   "rr": 0,
+   "recall": 0
+  },
+  "semantic": {
+   "rr": 0.5,
+   "recall": 1
+  },
+  "hybrid": {
+   "rr": 1,
+   "recall": 1
+  }
+ }
+]
