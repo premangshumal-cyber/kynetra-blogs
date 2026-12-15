@@ -17,3 +17,5 @@ All entries are from 15 December 2026. Commit IDs refer to GitHub, which stores 
 | 9a8ae98 / 313989b | Compared the later mobile default fix with production. Both browser test files matched. Only the search listener and placeholder differed in the overlapping runtime files. |
 | 00c5b96 | Reconciled main with a second parent. Added CLI exclusion, bounded recovery, taxonomy invalidation, diagnostics and sparse-page OCR. [CI](https://github.com/premangshumal-cyber/kynetra-blogs/actions/runs/49574666500) passed. Hosted Studio API exercise and fixture cleanup recorded in TEST_REPORT.md. |
 | Search and layout follow-up | Rechecked all incomplete documents, recovered 19 fully and added partial pages to another. Expanded query tests, protected server controls on mobile bundle failure, and repeated the same 262 labels plus 54 scenarios. |
+| ca3abf7 | The retrieval and layout preview passed 24 protected GET checks, including all five examples. |
+| Privacy follow-up | Verified opt-out behaviour for DNT, GPC and HEAD. Refreshed the recovery instructions and release gates. |

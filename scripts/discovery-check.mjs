@@ -14,6 +14,17 @@ try{
  await db.query("INSERT INTO discovery.jobs(id,revision,state,indexed_at) VALUES($1,1,'ready',now())",[river.id]);
  await db.query("INSERT INTO discovery.parts(id,revision,ordinal,page,hash) VALUES($1,1,1,7,'pdf')",[river.id]);
  await save('MSc recruitment','state','Gujarat');
+ await db.query(`UPDATE appearance SET live='{"analytics":true}' WHERE singleton=1`);
+ const count=async()=>Number((await db.query("SELECT coalesce(sum(hits),0) AS n FROM discovery.metrics")).rows[0].n);
+ const sample='/search?q=geography&measure=true';
+ for(const opts of [{headers:{dnt:'1'}},{headers:{'sec-gpc':'1'}},{method:'HEAD'}]){
+  assert.equal((await fetch(url+sample,opts)).status,200);
+ }
+ assert.equal((await fetch(url+'/search?q=geography+without+JRF')).status,200);
+ assert.equal(await count(),0);
+ assert.equal((await fetch(url+sample)).status,200);
+ assert.equal(await count(),1);
+ await db.query(`UPDATE appearance SET live='{}' WHERE singleton=1`);
  const errors=[];
  const expected=['PhD in Geography without JRF','Research projects related to river morphology','Government jobs for MSc graduates','Hydrology projects without GATE','PhD opportunities in West Bengal'];
  const baseline=new Map();

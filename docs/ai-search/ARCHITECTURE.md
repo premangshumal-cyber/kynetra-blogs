@@ -23,3 +23,9 @@ Use `node scripts/discovery/evaluate.mjs` against the isolated indexed database 
 ### Controlled batch operation
 
 Use a direct TLS session, never a transaction pooler. A session advisory lock excludes competing CLI processes. Run one bounded batch of 1–10 notices (default 3). A busy response means another operator is active. A fixed 15-minute deadline limits the process and SQL statements have a 30-second limit. An interruption leaves the lease recoverable after 20 minutes. The third interrupted claim moves to failed and requires Studio retry. Model startup is lazy. An idle run with all topic vectors present never loads ONNX. The CLI prints aggregate counts and exits nonzero on job failure. Inspect partial PDFs in Studio before requeueing. Edits and term renames invalidate revisions. New revisions clear old indexing timestamps on claim. Do not infer worker uptime from an empty queue.
+
+### Retrieval follow-up
+
+Exact subject membership is checked separately from mentions in the title, description or a PDF. A mapped subject tag gets the highest lexical tier, with the existing caution penalty still dominant. The 384-dimensional passage model, 0.86 semantic-only threshold and reciprocal ranks are unchanged. Mixed exam abbreviations with Bengali and Hindi negative phrases now preserve the missing-exam constraint. Search measurement requires the site analytics switch, a GET request and absence of both privacy opt-out headers. Only mapped non-profile topics can increment counters.
+
+For a reproducible read-only scenario run use `node scripts/discovery/evaluate.mjs --scenarios`. Keep benchmark.json as the unchanged 262-label baseline. The current scores are in SEARCH_QUALITY_REPORT.md.

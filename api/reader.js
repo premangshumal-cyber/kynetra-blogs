@@ -31,7 +31,9 @@ export function readerHandler({db=database()}={}){
    if(req.query.q&&(!allowSearch(process.env.VERCEL?req.headers?.['x-real-ip']:req.socket?.remoteAddress))){
     res.setHeader('Retry-After','60');return error(429);
    }
-   const result=isPortal(route)?await portal(db,route,req.query):await support(db,route);
+   // Match the reader's opt-out rules. Never accept analytics permission from query parameters.
+   const measure=req.method==='GET'&&req.headers?.dnt!=='1'&&req.headers?.['sec-gpc']!=='1';
+   const result=isPortal(route)?await portal(db,route,req.query,measure):await support(db,route);
    if(result.location)return redirect(result.location);
    res.setHeader('Cache-Control','public, max-age=0, must-revalidate');
    if(req.query.q){
