@@ -131,3 +131,26 @@ test('Mandatory JRF and alternative entrance routes are distinct and never confe
  }
  assert.match(check(['JRF mandatory'],false).verification,/verification required/);
 });
+
+test('Literal merit-list titles survive inferred PhD intent while explicit filters and withdrawal still apply',async()=>{
+ const db=new PGlite({extensions:{vector}}),q=db.query.bind(db);
+ try{
+  for(const name of ['schema','discovery'])await db.exec(await readFile(new URL('../db/'+name+'.sql',import.meta.url),'utf8'));
+  await q('UPDATE discovery.settings SET enabled=true');
+  const title='Regional university – PhD mathematics second merit list';
+  const {rows:[{id}]}=await q("INSERT INTO opportunities(id,title,kind,region,description,state,publish_at) VALUES(gen_random_uuid(),$1,'merit','Gujarat','Selection results','published',now()) RETURNING id",[title]);
+  const run=async extra=>{
+   const f={q:title.toUpperCase(),...extra};
+   await discover(q,f,noticeFilters);
+   return (await listNotices(q,f)).items;
+  };
+  const first=await run({});
+  assert.equal(first[0]?.id,id);
+  assert.equal(first[0].discovery.reason,'Exact title');
+  for(const f of [{kind:'phd'},{region:'Delhi'},{archive:'1'},{q:'PhD mathematics'}])assert.equal((await run(f)).length,0);
+  await q("UPDATE opportunities SET state='draft' WHERE id=$1",[id]);
+  assert.equal((await run({})).length,0);
+  const eligibility={verified:true,complete:true,pathways:[{subjectMode:'any',criteria:[{type:'confirm',label:'GATE mandatory?'}]}]};
+  assert.equal(assess({...row,exact_title:true,eligibility},parseIntent('Hydrology projects without GATE')),null);
+ }finally{await db.close()}
+});

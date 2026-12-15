@@ -3,7 +3,7 @@
 | Work | State | Evidence or next action |
 | --- | --- | --- |
 | Reconcile main | Verified | 313989b incorporated in 00c5b96. Recheck before any release. |
-| Shared retrieval | Verified | Isolated 267-notice snapshot, original 262 labels and 54 scenarios. |
+| Shared retrieval | Verified | Isolated 267-notice snapshot, original 262 labels and 54 scenarios. Exact-title regression corrected and rerun across open and archived views. |
 | Controlled worker | Verified | Native PostgreSQL 17 and E5 batch test, lock, idle, edit and recovery. |
 | Direct hosted runner | Blocked | Prove a private direct database connection on a permitted zero-cost host. No schedule enabled. |
 | PDF recovery | In progress | 146 complete, three sparse, eight inaccessible or oversized. See INDEXING_STATUS.md. |
