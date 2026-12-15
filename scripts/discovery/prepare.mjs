@@ -40,7 +40,7 @@ export async function prepare(n,fetchPdf,add){
  let error=null,hash=null;
  async function append(text,page){
   for(const body of split(text)){
-   if(parts.length>=100){error='Passage limit';return}
+   if(parts.length>=240){error='Passage limit';return}
    const hash=digest(body);
    await add({hash,body});parts.push({hash,page});
   }

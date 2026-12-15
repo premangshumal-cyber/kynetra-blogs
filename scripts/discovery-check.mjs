@@ -8,7 +8,11 @@ try{
  const {db,url}=server,admin={role:'administrator',id:null};
  const save=(title,kind,region)=>db.transaction(q=>saveNotice(q,{title,kind,region,description:'MSc in Geography and Hydrology. GATE optional.',source_url:'https://example.edu/notice',state:'published'},admin));
  await save('Geography doctoral admission','phd','West Bengal');
- await save('River morphology research','project','Gujarat');
+ const river=await save('River morphology research','project','Gujarat');
+ const v=JSON.stringify([1,...Array(383).fill(0)]);
+ await db.query("INSERT INTO discovery.passages(hash,body,embedding) VALUES('pdf','Rare palaeochannel evidence',$1)",[v]);
+ await db.query("INSERT INTO discovery.jobs(id,revision,state,indexed_at) VALUES($1,1,'ready',now())",[river.id]);
+ await db.query("INSERT INTO discovery.parts(id,revision,ordinal,page,hash) VALUES($1,1,1,7,'pdf')",[river.id]);
  await save('MSc recruitment','state','Gujarat');
  const errors=[];
  for(const width of [320,360,375,390,412,430,600,767,768,900,980,1024,1280,1366,1440,1536,1920]){
@@ -28,6 +32,14 @@ try{
   assert.equal(await p.locator('form.search [name=q]').inputValue(),query);
   assert.equal(requests,1);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  if([390,1366].includes(width)){
+   const response=await p.goto(url+'/search?q=palaeochannel');
+   assert.equal(response.headers()['cache-control'],'private, no-store');
+   if(width<768)await p.locator('.mp-filter').waitFor();
+   await p.locator('.discovery-note summary').click({timeout:5000});
+   await p.locator('.discovery-note[open] p').waitFor({timeout:3000});
+   assert.ok(p.url().includes('q=palaeochannel'));
+  }
   await p.close();
  }
  const p=await browser.newPage({viewport:{width:390,height:820}});

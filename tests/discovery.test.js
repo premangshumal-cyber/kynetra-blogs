@@ -90,3 +90,8 @@ test('Money, location and age evidence remains specific',()=>{
  assert.ok(assess({...row,context:'Upper age limit 28 years.'},parseIntent('projects below 30 years')));
  assert.equal(parseIntent('IIT Delhi').topic,'iit delhi');
 });
+test('The public topic catalogue and additional language aliases stay aligned',()=>{
+ for(const [q,expected] of [['রসায়ন','chemistry'],['कृषि','agriculture'],['கணினி அறிவியல்','computer science'],['ભૂગોળ','geography'],['Aerospace Engineering','aerospace engineering']]){
+  assert.equal(parseIntent(q).mapped,expected);
+ }
+});

@@ -10,7 +10,7 @@ try{
  if((await doc.getPermissions())?.some?.(()=>true))throw Error('restricted');
  const pages=[];let count=0,error=null;
  for(let i=1;i<=doc.numPages;i++){
-  if(i>80||count>=100000){error='Page or text limit';break}
+  if(i>110||count>=200000){error='Page or text limit';break}
   const page=await doc.getPage(i);
   let body=pageText(await page.getTextContent()).replaceAll('\0',' ').trim();
   if(body.length<25 && i<=4 && process.env.KYNETRA_OCR==='1'){
@@ -22,8 +22,8 @@ try{
    }catch{error='OCR unavailable'}
   }
   if(body.length<25)error='Sparse or scanned page';
-  if(body.length+count>100000)error='Text limit';
-  pages.push(body.slice(0,100000-count));count+=body.length;page.cleanup();
+  if(body.length+count>200000)error='Text limit';
+  pages.push(body.slice(0,200000-count));count+=body.length;page.cleanup();
  }
  process.stdout.write(JSON.stringify({pages,error:count?error:'No selectable text'}));
 }finally{await task.destroy()}
