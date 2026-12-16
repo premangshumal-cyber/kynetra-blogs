@@ -14,9 +14,13 @@ import {readerHandler} from '../api/reader.js';
 import {authorised} from '../lib/session.js';
 import {readable} from '../api/media.js';
 import content from '../lib/content.bundle.cjs';
-export async function testServer(){
- const directory=await mkdtemp(join(tmpdir(),'kynetra-test-'));const pg=new PGlite();
+export async function testServer({discovery=false}={}){
+ const directory=await mkdtemp(join(tmpdir(),'kynetra-test-'));const pg=new PGlite(discovery?{extensions:{vector:(await import('@electric-sql/pglite-pgvector')).vector}}:{});
  await pg.exec(await readFile(new URL('../db/schema.sql',import.meta.url),'utf8'));
+ if(discovery){
+  await pg.exec(await readFile(new URL('../db/discovery.sql',import.meta.url),'utf8'));
+  await pg.query('UPDATE discovery.settings SET enabled=true');
+ }
  const db={query:pg.query.bind(pg),transaction:fn=>pg.transaction(tx=>fn(tx.query.bind(tx)))};
  const api=contentHandler({db}),reader=readerHandler({db}),secret=randomBytes(32).toString('hex');process.env.KYNETRA_ADMIN_TOKEN=secret;
  const mt={html:'text/html',js:'text/javascript',css:'text/css',svg:'image/svg+xml',woff2:'font/woff2',txt:'text/plain',pdf:'application/pdf',ico:'image/x-icon',webmanifest:'application/manifest+json',png:'image/png',gif:'image/gif',webp:'image/webp',jpg:'image/jpeg'};

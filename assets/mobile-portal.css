@@ -28,7 +28,7 @@ header.site #theme {width:44px;height:44px;min-width:44px;display:block;color:tr
 .hero .wrap {z-index:1}
 .hero:has(.mp-filter) h1 {font-size:25px;line-height:1.08;margin-bottom:14px;overflow-wrap:anywhere}
 [data-mobile="home"] .hero h1 {font:700 clamp(30px,8.7vw,42px)/1.07 var(--serif);letter-spacing:-1px;margin-bottom:20px}
-.mp-campus {position:absolute;right:-3px;bottom:66px;height:calc(100% - 70px);max-width:46%;object-fit:contain;object-position:right bottom;mask-image:linear-gradient(90deg,transparent,#000 38%);pointer-events:none}
+.mp-campus {position:absolute;right:-3px;top:4px;height:clamp(98px,24vw,122px);max-width:46%;object-fit:contain;object-position:right bottom;mask-image:linear-gradient(90deg,transparent,#000 38%);pointer-events:none}
 .searchbar:has(.mp-filter) {display:flex;gap:9px;padding:0;box-shadow:none;background:none}
 .searchbar form.search {display:flex;align-items:center;flex:1;min-width:0;background:white;gap:0;border-radius:11px}
 .searchbar form.search select {display:none}

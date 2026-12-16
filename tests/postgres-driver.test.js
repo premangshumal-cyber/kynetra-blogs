@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {publicDirectory} from '../lib/public-directory.js';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
@@ -39,6 +40,13 @@ test('PostgreSQL wire driver preserves JSON objects in migration, draft saves, r
    const item=await saveNotice(query,{title:'Field assistant',description:'Research',kind:'project',source_url:'https://example.edu'},admin);
    await editSelected(query,[item],{state:'published',closes:'2099-10-15'},admin);
    assert.equal((await getNotice(query,item.id)).closes,'2099-10-15');
+   const cache=new Map();
+   const {common}=await publicDirectory(query,false,true,cache);
+   assert.equal(common.ads[0].title,'Updated');
+   assert.equal(common.theme.width,850);
+   assert.deepEqual(common.soon,[]);
+   assert.equal((await publicDirectory(query,false,false,cache)).common.entries,null);
+   assert.deepEqual((await publicDirectory(query,true,false,cache)).schools,[]);
    throw rollback;
   }),error=>error===rollback);
  }finally{await sql.end()}

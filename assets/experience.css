@@ -22,3 +22,69 @@ button:active:not(:disabled){box-shadow:inset 0 0 0 1px currentColor}
 .image-download{display:block;margin-top:8px;min-height:44px}
 @media(max-width:600px){.sticky-deadline{padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));justify-content:flex-start}.sticky-deadline span{flex-basis:100%}.sticky-deadline .btn{flex:1 1 auto}}
 @media print{.sticky-deadline,.on-this-page{display:none!important}}
+
+/* Shared search examples. The rail scrolls independently of the document. */
+.discovery-examples{margin:12px auto 0;color:white;max-width:100%;text-align:left}
+.discovery-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin:0 0 6px;font:600 14px/1.4 var(--sans)}
+.discovery-heading span{font-weight:400;font-size:12px;color:#e4edff}
+.discovery-links{display:flex;gap:6px;flex-wrap:wrap}
+.discovery-links a{display:flex;align-items:center;padding:6px 11px;min-height:34px;font:500 13px/1.3 var(--sans);border-radius:19px;color:white;background:rgba(10,25,65,.25);border:1px solid rgba(255,255,255,.48);text-decoration:none}
+.discovery-links a:is(:hover,:focus-visible){color:#142c68;background:white}
+.discovery-links a:focus-visible{outline:2px solid white;outline-offset:2px}
+.discovery-note{display:block;margin:4px 0;color:var(--mute);font:400 14px/1.4 var(--sans);overflow-wrap:anywhere}
+.discovery-note summary{color:var(--brand);cursor:pointer}
+@media screen and (max-width:767px){
+ .discovery-examples{margin-top:10px}
+ .discovery-links{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;padding:3px 3px 6px;scrollbar-width:thin}
+ .discovery-links a{flex:none;max-width:85%;min-height:44px;scroll-snap-align:start;white-space:normal;border-radius:13px}
+ .discovery-heading span{font-size:11px}
+}
+@media print{.discovery-examples{display:none}}
+/* Keep the disclosure above the stretched notice link on touch layouts. */
+.notice-entry details.discovery-note{position:relative;z-index:2;cursor:auto}
+.notice-entry .discovery-note summary{padding:8px 0;min-height:40px}
+
+/* Reserve the phone layout while the conditional module is in flight.
+   The original GET layout remains the fallback without scripting. */
+@keyframes kynetra-restore-controls {to {--start-control:block;--start-height:auto;--start-wrap:wrap;--start-pad:0px}}
+@media screen and (max-width:767px) and (scripting:enabled) {
+ body[data-portal]:not([data-mobile],[data-mobile-failed]):has(.layout):has(.hero .searchbar) {
+  /* Restore the server controls even if the entire script fails to load. */
+  animation:kynetra-restore-controls 0s 3s forwards;
+  & header.site .wrap {height:var(--start-height,68px);flex-wrap:var(--start-wrap,nowrap);gap:0;padding-block:0}
+  & header.site nav,& .hero-sub,& .layout .subj {display:var(--start-control,none)}
+  & header.site .logo {display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;gap:0 8px;font:700 25px/1 var(--sans);letter-spacing:-1px;margin-right:auto}
+  & .logo img {grid-row:1/3;width:40px;height:40px}
+  & header.site .logo small {display:block;grid-column:2;font-size:12px;letter-spacing:-.25px;line-height:1.25;border:0;padding:0}
+  & header.site #theme {margin-right:36px;min-width:44px;width:44px;overflow:hidden}
+  & .hero {padding:18px 0;margin-bottom:16px}
+  & .hero h1 {font-size:25px;line-height:1.08;margin-bottom:14px;overflow-wrap:anywhere}
+  & .searchbar {display:flex;gap:9px;padding:0 var(--start-pad,57px) 0 0;box-shadow:none;background:none}
+  & form.search {display:flex;align-items:center;flex:1;min-width:0;gap:0;background:white;border-radius:11px;height:var(--start-height,48px);flex-wrap:var(--start-wrap,nowrap)}
+  & form.search select {display:var(--start-control,none)}
+  & form.search input {flex:1;min-width:0;height:46px;padding:0 7px 0 0;border:0;font-size:16px}
+  & form.search .btn {order:-2;width:43px;min-width:43px;height:48px;padding:0;font-size:11px}
+  & .browse {height:calc(35px + clamp(56px,16vw,70px) + clamp(15.6px,4.745vw,20.8px));overflow:auto;margin:-16px 0 12px;display:flex}
+  & .layout {display:block}
+  & .sechead {margin:0 0 10px;gap:6px;align-items:center}
+  & .sechead h2 {font:700 22px/1.2 var(--sans);letter-spacing:-.7px;margin:0}
+  & .list .row {display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:11px 13px 10px}
+  & .list {gap:10px}
+  & .list .body-col {padding-top:23px;gap:2px;align-items:stretch}
+  & .list .o {order:-2;font:700 18px/1.2 var(--sans);letter-spacing:-.45px}
+  & .list :is(.t,.o) {padding-right:30px}
+  & .list .t {font:600 17px/1.3 var(--sans);letter-spacing:-.3px}
+  & .list .body-col:has(.o) .t {font-size:15px;font-weight:400}
+  & .list .d {order:2;flex-direction:row;gap:4px;flex-wrap:wrap;padding:0 33px 0 20px;margin-top:1px;border:0;align-items:center;justify-content:flex-start;min-height:0}
+  & .list .d :is(.dd,.dm,.dl,b) {font:400 14px/1.3 var(--sans);margin:0;padding:0}
+  & .list :is(.notice-actions,.m) {display:var(--start-control,none)}
+  &:not(:has(.layout[data-home])) .soon {display:var(--start-control,none)}
+  &:has(.layout[data-home]) {
+   & .hero {margin-bottom:0}
+   & .hero h1 {font:700 clamp(30px,8.7vw,42px)/1.07 var(--serif);letter-spacing:-1px;margin-bottom:20px;height:var(--start-height,2.14em);overflow:hidden}
+   & .browse {margin-top:0}
+   & .soon {height:73px;overflow:auto;margin:0 0 16px;padding:6px 12px 7px}
+   & .soon-head {height:30px;margin:0}
+  }
+ }
+}

@@ -95,6 +95,17 @@ document.addEventListener('click',event=>{
 // Progressive SSR search: replace complete listing content when no new module
 // or advertisement observer is required. Complex destinations retain ordinary GET.
 const listRoute=path=>path.replace(/\/$/,'');
+// Links still work without JS. Use the live controls if a visitor changed filters.
+document.addEventListener('click',event=>{
+ const link=event.target.closest?.('a[data-example]');
+ if(!link||event.defaultPrevented||event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+ const form=link.closest('.discovery-examples')?.previousElementSibling?.querySelector('form.search');
+ if(!form||!form.requestSubmit)return;
+ event.preventDefault();
+ if(searchPending||form.hasAttribute('aria-busy'))return;
+ form.elements.q.value=link.textContent;
+ form.requestSubmit();
+});
 let searchPending=false,enhancedNavigation=false;
 document.addEventListener('submit',async event=>{
  const form=event.target;
@@ -144,11 +155,13 @@ if (document.body.hasAttribute('data-portal') && typeof HTMLDialogElement !== 'u
   cleanup?.();
   cleanup = undefined;
   if (!narrow.matches) return;
+  document.body.removeAttribute('data-mobile-failed');
   try {
    const {mount} = await import('/mobile-portal.js');
    if (current === revision && narrow.matches) cleanup = mount();
   } catch {
    // The server-rendered layout remains usable offline or after a failed download.
+   if (current === revision) document.body.setAttribute("data-mobile-failed","");
   }
  }
  narrow.addEventListener('change', syncMobile);

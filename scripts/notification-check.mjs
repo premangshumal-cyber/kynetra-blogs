@@ -174,6 +174,9 @@ try{
   // The footer must stay clickable above the notice actions and mobile navigation.
   for(const width of [375,1440]){
    await page.setViewportSize({width,height:720});
+   // The media query listener mounts or removes the dock asynchronously.
+   // Measure the scroll height only after that layout change has finished.
+   await page.locator('.mp-nav').waitFor({state:width<768?'visible':'detached'});
    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
    await page.waitForFunction(()=>scrollY>400 && scrollY+innerHeight>=document.documentElement.scrollHeight-1);
    assert.equal(await page.locator('#back-to-top').count(),0);
