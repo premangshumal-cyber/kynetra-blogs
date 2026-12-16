@@ -39,3 +39,16 @@ This section supersedes older rollout estimates above. Production remains on fie
 - Fixed hosted retention on idle days and when capped. Prioritize literal topic titles over broad subject tags. Studio now shows due refreshes and elapsed budget separately from provider allowances.
 - Regression checks cover the UTC retention boundary, wrong target, disabled and capped states, title ordering, due jobs and keyword fallback. Recheck CI and the protected preview at the new head.
 - Pending release review, approved migration and environment changes, controlled backfill, coverage assessment, reader activation and post-release checks. Production stays unchanged until separate authorization.
+
+### 16 December · isolated Supabase comparison only
+
+- Completed a private Singapore sandbox on the Free plan against the public Neon search preview. Both are separate from publishing. Search snapshot settings are constrained off.
+- The reviewed snapshot covered 267 notices, 1,540 links, 236 topics, 3,167 linked vectors and 3,186 parts. Six documents still have incomplete page evidence. No unlinked vectors or Studio data were imported.
+- Checked 18 cases using hosted SQL and local ranking replay. Run bash scripts/discovery/supabase-test/check.sh for a disposable two-database fixture. Its requirements are Node 22, installed root dependencies, PostgreSQL 17 with pgvector, Bash and shuf. No hosted credentials required.
+- Pending a separate decision on an automated revision-aware sync, restricted reader, actual application latency, transfer under load, source availability and release approval. This experiment does not wire or authorize a deployment.
+
+### Protected preview connection · 16 December 2026 IST
+
+- Implemented an opt-in Supabase scorer, separate authenticated sync, digest and revision checks, compact responses on warm instances and field fallback. The offline-only notes above are historical.
+- Native dual-database checks passed for restricted roles, wrong credentials, repair, supersession, scheduled visibility and withdrawal cleanup. Keep production unchanged.
+- Verify provider selection, fallback and publishing lifecycle on the exact protected deployment, review hosted quotas and assess baseline Neon activity. A separate reviewed production configuration and owner approval remain mandatory.

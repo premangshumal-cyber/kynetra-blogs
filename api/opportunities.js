@@ -15,7 +15,9 @@ export function opportunityHandler(db,afterCommit=()=>{}){return async(req,res)=
   if(!user)throw problem(401,'Sign in to Kynetra Studio.');
   const b=req.body||{};
   const committed=(result,visible=true)=>{
-   if(visible)try{afterCommit(db)}catch{console.warn('Discovery scheduling unavailable')}
+   const syncWithdrawal=process.env.VERCEL_ENV==='preview'&&process.env.KYNETRA_SYNC_TOKEN&&
+    ['save','editSelected','bulk'].includes(b.action);
+   if(visible||syncWithdrawal)try{afterCommit(db,visible)}catch{console.warn('Discovery scheduling unavailable')}
    return res.json(result);
   };
   const visible=n=>['published','archived'].includes(n?.state);

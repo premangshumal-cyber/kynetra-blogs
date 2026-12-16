@@ -34,6 +34,7 @@ export function readerHandler({db=database()}={}){
    // Match the reader's opt-out rules. Never accept analytics permission from query parameters.
    const measure=req.method==='GET'&&req.headers?.dnt!=='1'&&req.headers?.['sec-gpc']!=='1';
    const result=isPortal(route)?await portal(db,route,req.query,measure):await support(db,route);
+   if(process.env.VERCEL_ENV==='preview'&&result.searchProvider)res.setHeader('X-Kynetra-Search',result.searchProvider);
    if(result.location)return redirect(result.location);
    res.setHeader('Cache-Control','public, max-age=0, must-revalidate');
    if(req.query.q){
