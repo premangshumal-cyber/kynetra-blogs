@@ -52,3 +52,9 @@ This section supersedes older rollout estimates above. Production remains on fie
 - Implemented an opt-in Supabase scorer, separate authenticated sync, digest and revision checks, compact responses on warm instances and field fallback. The offline-only notes above are historical.
 - Native dual-database checks passed for restricted roles, wrong credentials, repair, supersession, scheduled visibility and withdrawal cleanup. Keep production unchanged.
 - Verify provider selection, fallback and publishing lifecycle on the exact protected deployment, review hosted quotas and assess baseline Neon activity. A separate reviewed production configuration and owner approval remain mandatory.
+
+### 16 December · reader traffic and release gate
+
+- Verified protected deployment 56f3110. Supabase scored search, the remote reader could be disabled and restored, and a single approved text fixture synchronized publication, replacement and withdrawal. Confirmed logout and removal of the test user, session, job, notice and marked passages. That authorization is spent.
+- Reduced portal round trips and data returned, added a validated two-entry directory cache and moved static and malformed route handling before database activation. Corrected the single-notice label. Local Node 22 passed 75 tests with no skips, the worker and two-database checks, and Chromium discovery, notification and workflow suites. The seven-page synthetic comparison produced identical HTML and reduced statement count from 32 to 20.
+- Check Actions and the protected preview again on the new SHA. These optimizations do not demonstrate lower billed active time. Measure sustained activity and remaining Supabase egress before proposing a production integration. Production settings and publishing remain unchanged. Six PDFs are partial after three attempts. Do not bypass limits or reuse a fixture approval.
