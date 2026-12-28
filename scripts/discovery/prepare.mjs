@@ -47,13 +47,15 @@ export async function prepare(n,fetchPdf,add){
  }
  await append([n.title,...(n.terms||[]).map(t=>t.name),...(n.topics||[]),n.description].join(' ').slice(0,5000),0);
  if(url){
-  let pages;
+  let pages,stage='PDF download failed';
   try{
    const bytes=await fetchPdf(url);
+   stage='PDF integrity check failed';
    hash=digest(bytes);
    if(/^[0-9a-f]{64}\.pdf$/.test(n.pdf)&&hash+'.pdf'!==n.pdf){hash=null;throw Error('Digest mismatch')}
+   stage='PDF extraction failed';
    ({pages,error}=extract(bytes));
-  }catch{error='PDF unavailable or extraction failed'}
+  }catch{error=stage}
   if(pages){
    const edges=pages.map(t=>t.split('\n').map(x=>x.trim())).map(lines=>[lines[0],lines.at(-1)]);
    const repeated=line=>line.length>3&&edges.filter(pair=>pair.includes(line)).length>=Math.max(3,pages.length*.7);
@@ -63,6 +65,7 @@ export async function prepare(n,fetchPdf,add){
    }
   }
  }
+ if(url&&!error&&!parts.some(part=>part.page>0))error='No PDF passages';
  return {id:n.id,revision:n.revision,lease:n.lease,digest:hash,error,parts};
 }
 export {concepts};

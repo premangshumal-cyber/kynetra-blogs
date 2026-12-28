@@ -202,3 +202,11 @@ try{
  for(const table of ['jobs','parts'])assert.equal((await q('SELECT * FROM discovery.'+table)).rows.length,0);
  console.log('Hosted retries, terminal failure, duplicate queueing, rapid edits, withdrawal and deletion passed.');
 }finally{await isolated.close()}
+
+{
+ const site='aiimsbhubaneswar.nic.in';
+ assert.equal(validateSource('https://'+site+'/advert.pdf').hostname,site);
+ for(const url of ['http://'+site+'/a.pdf','https://'+site+'.invalid/a.pdf','https://other.nic.in/a.pdf',
+  'https://'+site+'/a.html','https://user@'+site+'/a.pdf','https://'+site+':8080/a.pdf'])
+  assert.throws(()=>validateSource(url));
+}

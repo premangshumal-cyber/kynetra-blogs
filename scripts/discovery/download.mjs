@@ -4,7 +4,7 @@ import {isAbsolute,join} from 'node:path';
 import {get} from 'node:https';
 import {lookup} from 'node:dns/promises';
 import ipaddr from 'ipaddr.js';
-const official=/^(?:[a-z0-9-]+\.)+(?:edu|ac|res|gov)\.in$|^(?:jmicoe\.in|home\.pspcl\.in|kynetra\.in)$/;
+const official=/^(?:[a-z0-9-]+\.)+(?:edu|ac|res|gov)\.in$|^(?:aiimsbhubaneswar\.nic\.in|jmicoe\.in|home\.pspcl\.in|kynetra\.in)$/;
 export function validateSource(url){
  const u=new URL(url);
  if(u.protocol!=='https:'||u.port||u.username||u.password||!official.test(u.hostname)||

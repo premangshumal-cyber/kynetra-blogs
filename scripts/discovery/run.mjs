@@ -62,11 +62,14 @@ async function processQueue(q,encode,fetchPdf,max,noticeId){
     (SELECT json_agg(json_build_object('name',t.name) ORDER BY t.kind,t.name) FROM opportunity_terms t JOIN opportunity_links l ON l.term_id=t.id WHERE l.notice_id=o.id) terms,
     c.lease,n.source_hash,n.state AS previous FROM claimed c JOIN opportunities o USING(id,revision) JOIN next n USING(id,revision)`,[lease,noticeId])).rows[0];
   if(!row)break;
+  let failure='Worker or embedding failure';
   try{
    let bytes;
    if(row.previous==='ready'&&row.source_hash){
 
+    failure='PDF refresh download failed';
     bytes=await fetchPdf(source(row));
+    failure='Worker or embedding failure';
     if(digest(bytes)===row.source_hash){
      await q("UPDATE discovery.jobs SET state='ready',attempts=0,lease=null,retry_at=now()+interval '7 days' WHERE id=$1 AND lease=$2",[row.id,lease]);
      report.unchanged++;continue;
@@ -91,15 +94,15 @@ async function processQueue(q,encode,fetchPdf,max,noticeId){
    else report.indexed++;
   }catch{
    report.failed++;
-   await q(`UPDATE discovery.jobs SET state='failed',lease=null,error='Worker or embedding failure',
-    retry_at=now()+interval '1 hour'*power(2,least(attempts,5)) WHERE id=$1 AND lease=$2`,[row.id,lease]);
+   await q(`UPDATE discovery.jobs SET state='failed',lease=null,error=$3,
+    retry_at=now()+interval '1 hour'*power(2,least(attempts,5)) WHERE id=$1 AND lease=$2`,[row.id,lease,failure]);
   }
  }
  return report;
 }
 async function main(){
  const {DISCOVERY_MODEL_DIR:dir,DISCOVERY_DATABASE_URL:url,DISCOVERY_DATABASE_NAME:name}=process.env;
- if(!dir||!url||!name||new URL(url).hostname.includes('-pooler.'))throw Error('Direct worker connection required');
+ if(!dir||!url||!name||new URL(url).hostname.includes('-pooler.')||new URL(url).port==='6543')throw Error('Direct worker connection required');
  const sql=postgres(url,{max:1,prepare:false,ssl:'verify-full',connect_timeout:10,connection:{statement_timeout:30000}});
  try{
   const session=await sql.reserve();
