@@ -43,7 +43,13 @@ try{
  await reader.locator('#theme').click();assert.equal(await reader.evaluate(()=>document.documentElement.dataset.theme),'dark');
  for(const [k,v] of Object.entries({name:'Test',email:'local@example.org',subject:'New deadline',message:'Please check the closing date.'}))await reader.locator('[name='+k+']').fill(v);
  await reader.locator('[name=consent]').check();await reader.locator('#enquiry button').click();await reader.getByText(/in the Kynetra inbox/).waitFor();
- await enter('inbox');await click('#messages summary');await studio.getByText('Please check the closing date.').waitFor();await studio.getByRole('button',{name:'Resolve',exact:true}).click();await studio.getByText('No messages in this view.').waitFor();
+ await enter('inbox');await click('#messages summary');await studio.getByText('Please check the closing date.').waitFor();const preparedReply=new URL(await studio.getByRole('link',{name:'Reply by email',exact:true}).getAttribute('href'));
+ assert.equal(preparedReply.pathname,'local@example.org');
+ assert.match(preparedReply.searchParams.get('subject'),/^Re: New deadline/);
+ const replyBody=preparedReply.searchParams.get('body');
+ for(const expected of ['Dear Test,','[Write your response here]','Kynetra Support Team','Important information'])assert.ok(replyBody.includes(expected),expected);
+ assert.equal(preparedReply.searchParams.has('bcc'),false);
+ await studio.getByRole('button',{name:'Resolve',exact:true}).click();await studio.getByText('No messages in this view.').waitFor();
  await enter('pages');await studio.locator('#page-key').selectOption('privacy');await studio.waitForFunction(()=>document.querySelector('#page-title').value==='Privacy policy');
  await fill('#page-heading','Reader information');await fill('#page-body','First version <script>ignored</script>');await click('#save-page');await until('Page draft saved');
  await go('/privacy');assert.equal(await reader.getByText('Reader information').count(),0);
