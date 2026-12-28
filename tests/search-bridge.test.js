@@ -3,10 +3,19 @@ import assert from 'node:assert/strict';
 import {bridge,remoteRows} from '../lib/discovery/bridge.js';
 import {reconcile} from '../lib/discovery/sync.js';
 import {model} from '../lib/discovery/model.js';
-const env={VERCEL_ENV:'preview',VERCEL_GIT_REPO_OWNER:'premangshumal-cyber',VERCEL_GIT_REPO_SLUG:'kynetra-blogs',
+const env={VERCEL_ENV:'preview',KYNETRA_SEARCH_COMPARISON:'supabase',VERCEL_GIT_REPO_OWNER:'premangshumal-cyber',VERCEL_GIT_REPO_SLUG:'kynetra-blogs',
  VERCEL_GIT_COMMIT_REF:'feature/hybrid-ai-search',DATABASE_URL:'postgresql://ep-local.neon.tech/kynetra_search',
  KYNETRA_INDEX_TARGET:'ep-local.neon.tech/kynetra_search',KYNETRA_PREVIEW_API_KEY:'test',
  KYNETRA_RANK_TOKEN:'1'.repeat(64),KYNETRA_SYNC_TOKEN:'2'.repeat(64)};
+test('stored comparison credentials alone never redirect preview ranking or send updates',()=>{
+ for(const mode of ['rank','sync']){
+  for(const flag of [undefined,'','off','production','SUPABASE']){
+   assert.equal(bridge({...env,KYNETRA_SEARCH_COMPARISON:flag},mode),undefined);
+  }
+  assert.equal(bridge({...env,VERCEL_ENV:'production'},mode),undefined);
+  assert.equal(typeof bridge(env,mode),'function');
+ }
+});
 test('preview transport is restricted to the correct target, model and capability',async()=>{
  for(const change of [{VERCEL_ENV:'production'},{VERCEL_GIT_REPO_OWNER:'fork'},{VERCEL_GIT_COMMIT_REF:'main'},
   {DATABASE_URL:'postgresql://ep-other.neon.tech/kynetra_search'},{KYNETRA_RANK_TOKEN:''}]){

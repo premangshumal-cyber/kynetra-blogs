@@ -41,7 +41,7 @@ try{
     await connection.unsafe("insert into discovery.parts select $1,1,1,2,hash from discovery.passages",[id]);
    }
    const a=wrap(source),b=wrap(shadow),f={q:'PhD in Geography'};
-   const env={VERCEL_ENV:'preview',VERCEL_GIT_REPO_OWNER:'premangshumal-cyber',VERCEL_GIT_REPO_SLUG:'kynetra-blogs',
+   const env={VERCEL_ENV:'preview',KYNETRA_SEARCH_COMPARISON:'supabase',VERCEL_GIT_REPO_OWNER:'premangshumal-cyber',VERCEL_GIT_REPO_SLUG:'kynetra-blogs',
     VERCEL_GIT_COMMIT_REF:'feature/hybrid-ai-search',DATABASE_URL:'postgresql://ep-local.neon.tech/kynetra_search',
     KYNETRA_INDEX_TARGET:'ep-local.neon.tech/kynetra_search',KYNETRA_PREVIEW_API_KEY:'test',
     KYNETRA_RANK_TOKEN:'1'.repeat(64),KYNETRA_SYNC_TOKEN:'2'.repeat(64)};

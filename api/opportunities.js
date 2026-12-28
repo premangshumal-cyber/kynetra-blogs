@@ -1,3 +1,4 @@
+import {compareRemote} from '../lib/discovery/bridge.js';
 import {schedule,sweepAuthorized,target,drain} from '../lib/discovery/background.js';
 import {manageSearch} from '../lib/discovery/admin.js';
 import {withDatabase} from '../lib/active-storage.js';
@@ -15,7 +16,7 @@ export function opportunityHandler(db,afterCommit=()=>{}){return async(req,res)=
   if(!user)throw problem(401,'Sign in to Kynetra Studio.');
   const b=req.body||{};
   const committed=(result,visible=true)=>{
-   const syncWithdrawal=process.env.VERCEL_ENV==='preview'&&process.env.KYNETRA_SYNC_TOKEN&&
+   const syncWithdrawal=compareRemote(process.env)&&process.env.KYNETRA_SYNC_TOKEN&&
     ['save','editSelected','bulk'].includes(b.action);
    if(visible||syncWithdrawal)try{afterCommit(db,visible)}catch{console.warn('Discovery scheduling unavailable')}
    return res.json(result);
