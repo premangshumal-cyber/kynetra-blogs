@@ -58,3 +58,18 @@ This section supersedes older rollout estimates above. Production remains on fie
 - Verified protected deployment 56f3110. Supabase scored search, the remote reader could be disabled and restored, and a single approved text fixture synchronized publication, replacement and withdrawal. Confirmed logout and removal of the test user, session, job, notice and marked passages. That authorization is spent.
 - Reduced portal round trips and data returned, added a validated two-entry directory cache and moved static and malformed route handling before database activation. Corrected the single-notice label. Local Node 22 passed 75 tests with no skips, the worker and two-database checks, and Chromium discovery, notification and workflow suites. The seven-page synthetic comparison produced identical HTML and reduced statement count from 32 to 20.
 - Check Actions and the protected preview again on the new SHA. These optimizations do not demonstrate lower billed active time. Measure sustained activity and remaining Supabase egress before proposing a production integration. Production settings and publishing remain unchanged. Six PDFs are partial after three attempts. Do not bypass limits or reuse a fixture approval.
+
+
+## 28 December 2026 · Supabase continuation
+
+See [release review](RELEASE-20261228.md) for evidence, limits and detailed next steps.
+
+| ID | Status | Evidence and next action |
+| --- | --- | --- |
+| S1 | Completed and verified | Resumed Free preview. Eight RLS tables, 267 public notices. Preserve with encrypted export. |
+| S2 | Completed and verified | Read-only production and preview ID comparisons in report §3. Repeat at cutover. |
+| S3 | Implemented but not verified | ddd72f3, lib/discovery/background.js and tests/background.test.js. Vercel passed. Check session routing on isolated DB. |
+| S4 | In progress | c03dd04, scripts/discovery and tests/pdf-evidence.test.js. Vercel passed. [22 cases](PDF-EXCEPTIONS-20261228.md) need offline reproduction and verification. |
+| S5 | Blocked | December 28 encrypted archive and matching local key unavailable. Restore and compare per §10. |
+| S6 | Pending | Rebuild staging, test Studio, browser behavior, search, media, security and quotas per §§5–11. |
+| S7 | Blocked | Release requires completed checks and explicit production approval. Rollback in §12. |
