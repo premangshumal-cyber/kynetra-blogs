@@ -1,4 +1,5 @@
 import {searchData} from './search-data.js';
+import {enquiryReply} from '../lib/enquiry-reply.js';
 const $=id=>document.getElementById(id);
 function el(tag,value){const node=document.createElement(tag);node.textContent=value;return node}
 function link(label,href){const node=el('a',label);node.href=href;node.target='_blank';node.rel='noopener';return node}
@@ -40,7 +41,7 @@ export function desk({guard,status,button,call}){
  });
  async function queue(action='inbox',extra={}){
   const folder=$('folder').value;
-  const rows=await call(action,{folder,offset,...extra});
+  const [rows,draftEnabled]=await Promise.all([call(action,{folder,offset,...extra}),call('zohoDraftStatus').then(r=>r.enabled===true,()=>false)]);
   if(folder!==$('folder').value)return;
   const box=$('messages');box.replaceChildren();
   if(!rows.length)box.append(el('p','No messages in this view.'));
@@ -50,7 +51,30 @@ export function desk({guard,status,button,call}){
    card.append(el('summary',d.topic+' · '+d.subject),el('p',new Date(created_at).toLocaleString('en-IN')+' · '+d.name+' · '+d.email),el('p',d.message));
    if(d.url)card.append(link('Related link · '+new URL(d.url).hostname,d.url),el('br',''));
    const actions=el('div','');actions.className='controls';
-   actions.append(link('Reply by email','mailto:'+encodeURIComponent(d.email).replace('%40','@')+'?subject='+encodeURIComponent('Re: '+d.subject)),button(resolved?'Reopen':'Resolve',()=>queue('resolve',{id,resolved:!resolved})),button('Delete',()=>{if(confirm('Delete this enquiry permanently?'))return queue('removeEnquiry',{id})}));
+   try{
+    const prepared=enquiryReply(id,d);
+    const plain=link('Reply by email',prepared.mailto);
+    actions.append(plain);
+    if(draftEnabled){
+     plain.textContent='Desktop text reply';
+     const rich=button('Reply by email',async()=>{
+      if(rich.disabled)return;
+      rich.disabled=true;
+      const tab=window.open('about:blank','_blank');
+      if(tab)tab.opener=null;
+      try{
+       const result=await call('createZohoDraft',{id});
+       if(!result.created||result.url!=='https://mail.zoho.in/zm/')throw Error('Zoho could not confirm the draft. Check Drafts before trying again.');
+       if(tab)tab.location.replace(result.url);
+       else actions.append(link('Open Zoho Drafts',result.url));
+       rich.textContent='Branded draft saved';
+       status('Branded unsent draft created. Open the latest message in Zoho Drafts and replace the response marker.');
+      }catch(e){if(tab)tab.close();rich.disabled=false;throw e}
+     });
+     actions.prepend(rich);
+    }
+   }catch{actions.append(el('span','Invalid original recipient; reply unavailable.'));}
+   actions.append(button(resolved?'Reopen':'Resolve',()=>queue('resolve',{id,resolved:!resolved})),button('Delete',()=>{if(confirm('Delete this enquiry permanently?'))return queue('removeEnquiry',{id})}));
    card.append(actions);box.append(card);
   }
  }

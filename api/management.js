@@ -3,6 +3,7 @@ import {visible} from '../lib/opportunities.js';
 import {withDatabase} from '../lib/active-storage.js';
 import {createHash} from 'node:crypto';
 import {pageAction,submitEnquiry,inbox} from '../lib/inbox.js';
+import {draftConfig,makeEnquiryDraft} from '../lib/zoho-draft.js';
 import {database} from '../lib/database.js';
 import {identity} from '../lib/accounts.js';
 import {readDesign,saveDesign} from '../lib/preferences.js';
@@ -39,6 +40,12 @@ export function managementHandler(db=database()){
     return res.status(204).end();
    }
    const user=await identity(req,db);if(user?.role!=='administrator')throw problem(403,'Administrator access required');
+   if(b.action==='zohoDraftStatus')return res.json({enabled:!!draftConfig()});
+   if(b.action==='createZohoDraft'){
+    let origin;try{origin=new URL(req.headers.origin).host}catch{}
+    if(origin!==req.headers.host)throw problem(403,'Same-origin request required');
+    return res.json(await makeEnquiryDraft(b,db.query));
+   }
    if(b.action==='seo')return res.json(await seoReport(db));
    if(['page','savePage'].includes(b.action))return res.json(await pageAction(b,db.query));
    if(['inbox','resolve','removeEnquiry'].includes(b.action))return res.json(await inbox(b,db.query));

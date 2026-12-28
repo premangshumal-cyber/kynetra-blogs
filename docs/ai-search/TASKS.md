@@ -73,3 +73,15 @@ See [release review](RELEASE-20261228.md) for evidence, limits and detailed next
 | S5 | Blocked | December 28 encrypted archive and matching local key unavailable. Restore and compare per §10. |
 | S6 | Pending | Rebuild staging, test Studio, browser behavior, search, media, security and quotas per §§5–11. |
 | S7 | Blocked | Release requires completed checks and explicit production approval. Rollback in §12. |
+
+## 28 December · updated after new publication
+
+See [new recovery and staging results](RECOVERY-STAGING-20261228.md) for evidence and next actions. These statuses supersede the earlier checkpoint.
+
+| ID | Status | Evidence and next action |
+| --- | --- | --- |
+| S5 | In progress | Fresh encrypted database and comparison snapshot verified locally. Full PostgreSQL and media restore still pending. |
+| S6a | Completed and verified | Supabase public projection matched 299 notices, 480 terms and 1,725 links. Separate schemas, 29 RLS tables. |
+| S6b | In progress | 298 revision-matched jobs. Re-index the new notice and verify the 22 earlier PDF exceptions. |
+| S6c | Pending | End-to-end hosted preview, runtime provider routing, credentials, load and visual verification. |
+| S7 | Blocked | Preserve main fc344d3 and rerun checks. No production migration or release approval yet. |
