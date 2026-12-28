@@ -1,3 +1,4 @@
+import {enquiryReply,desktopLink} from '../lib/enquiry-reply.js';
 import {searchData} from './search-data.js';
 const $=id=>document.getElementById(id);
 function el(tag,value){const node=document.createElement(tag);node.textContent=value;return node}
@@ -50,7 +51,14 @@ export function desk({guard,status,button,call}){
    card.append(el('summary',d.topic+' · '+d.subject),el('p',new Date(created_at).toLocaleString('en-IN')+' · '+d.name+' · '+d.email),el('p',d.message));
    if(d.url)card.append(link('Related link · '+new URL(d.url).hostname,d.url),el('br',''));
    const actions=el('div','');actions.className='controls';
-   actions.append(link('Reply by email','mailto:'+encodeURIComponent(d.email).replace('%40','@')+'?subject='+encodeURIComponent('Re: '+d.subject)),button(resolved?'Reopen':'Resolve',()=>queue('resolve',{id,resolved:!resolved})),button('Delete',()=>{if(confirm('Delete this enquiry permanently?'))return queue('removeEnquiry',{id})}));
+   const reply=enquiryReply({id,created_at,document:d});
+   if(reply){
+    const mail=el('a','Reply by email');
+    mail.href=desktopLink(reply);
+    mail.title='Type your answer below the thank-you line in your mail app. Check the From address before sending.';
+    actions.append(mail);
+   }else actions.append(el('span','Check the enquiry address and reference before replying.'));
+   actions.append(button(resolved?'Reopen':'Resolve',()=>queue('resolve',{id,resolved:!resolved})),button('Delete',()=>{if(confirm('Delete this enquiry permanently?'))return queue('removeEnquiry',{id})}));
    card.append(actions);box.append(card);
   }
  }
