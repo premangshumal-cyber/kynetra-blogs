@@ -155,3 +155,25 @@ test('backfill starts with new open publications and preserves the older queue',
   assert.equal(await next(),'archived');
  }finally{await app.close()}
 });
+
+test('Supabase workers require a pinned tenant, isolated database and session connection',()=>{
+ const ref='abcdefghijklmnopqrst',host='aws-0-ap-southeast-1.pooler.supabase.com';
+ const url='postgres://worker.'+ref+':example@'+host+':6543/app_search';
+ const pin='db.'+ref+'.supabase.co/app_search';
+ const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'feature/hybrid-ai-search',
+  KYNETRA_INDEX_TARGET:pin,DATABASE_URL:url+'?sslmode=disable#ignored'};
+ assert.deepEqual(target(env),{name:'app_search',url:url.replace(':6543',':5432')});
+ const direct='postgresql://worker:example@'+pin;
+ assert.equal(target({...env,DATABASE_URL:direct}).url,direct.replace('/app_search',':5432/app_search'));
+ for(const bad of [url.replace(ref,'zzzzzzzzzzzzzzzzzzzz'),url.replace(host,host+'.invalid'),
+  url.replace(':6543',':1234'),url.replace('app_search','postgres'),url.replace('worker.'+ref,'worker'),
+  url.replace('postgres:', 'https:'),direct.replace('.co/', '.co:6543/')])
+  assert.equal(target({...env,DATABASE_URL:bad}),undefined);
+ const prod={VERCEL_ENV:'production',VERCEL_GIT_REPO_OWNER:'premangshumal-cyber',
+  VERCEL_GIT_REPO_SLUG:'kynetra-blogs',VERCEL_GIT_COMMIT_REF:'main',
+  KYNETRA_PRODUCTION_INDEX_TARGET:pin.replace('app_search','kynetra'),
+  KYNETRA_CANDIDATE_DATABASE_URL:url.replace('app_search','kynetra')};
+ assert.equal(target(prod).production,true);
+ assert.equal(target({...prod,DATABASE_URL:url}),undefined);
+ assert.equal(target({...prod,KYNETRA_PRODUCTION_INDEX_TARGET:pin}),undefined);
+});
