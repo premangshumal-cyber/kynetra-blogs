@@ -56,7 +56,7 @@ test('Contact Inbox renders prefilled Desktop link and optional draft button; so
  globalThis.window={open:()=>({opener:{},location:{replace:url=>opened.push(url)},close(){}})};
  try{
   let enabled=false;const original={id,document:{...doc,topic:'General enquiry'},created_at:'2026-12-15T00:00:00Z',resolved:false};
-  const ui=desk({guard:fn=>fn,status:text=>status.push(text),button:(label,fn)=>Object.assign(new El('button'),{textContent:label,onclick:fn}),call:async(action,args)=>{requests.push([action,args]);if(action==='zohoDraftStatus')return {enabled};if(action==='createZohoDraft')return {created:true,url:'https://mail.zoho.in/zm/'};return [original]}});
+  const ui=desk({guard:fn=>fn,status:text=>status.push(text),button:(label,fn)=>Object.assign(new El('button'),{textContent:label,onclick:fn}),call:async(action,args)=>{requests.push([action,args]);if(action==='zohoDraftStatus')return {enabled};if(action==='createZohoDraft')return {created:true,url:'https://mail.zoho.in/zm/#mail/folder/drafts'};return [original]}});
   await ui.inbox();
   const getActions=()=>nodes.get('messages').children[0].children.at(-1);
   const plain=getActions().children[0];assert.equal(plain.textContent,'Reply by email');
@@ -64,7 +64,7 @@ test('Contact Inbox renders prefilled Desktop link and optional draft button; so
   enabled=true;await ui.inbox();
   const [rich,fallback]=getActions().children;assert.equal(rich.textContent,'Reply by email');assert.equal(fallback.textContent,'Desktop text reply');
   assert.equal(requests.filter(([a])=>a==='createZohoDraft').length,0);
-  await rich.onclick();assert.deepEqual(opened,['https://mail.zoho.in/zm/']);
+  await rich.onclick();assert.deepEqual(opened,['https://mail.zoho.in/zm/#mail/folder/drafts']);
   assert.equal(rich.disabled,true);assert.equal(rich.textContent,'Branded draft saved');assert.match(status.at(-1),/unsent draft/);
   assert.deepEqual(requests.find(([a])=>a==='createZohoDraft')[1],{id});
   assert.equal(original.document.email,doc.email);
