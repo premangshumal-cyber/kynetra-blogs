@@ -1,5 +1,5 @@
 import {searchData} from './search-data.js';
-import {enquiryReply} from '../lib/enquiry-reply.js';
+import {enquiryReply,zohoDrafts} from '../lib/enquiry-reply.js';
 const $=id=>document.getElementById(id);
 function el(tag,value){const node=document.createElement(tag);node.textContent=value;return node}
 function link(label,href){const node=el('a',label);node.href=href;node.target='_blank';node.rel='noopener';return node}
@@ -64,11 +64,11 @@ export function desk({guard,status,button,call}){
       if(tab)tab.opener=null;
       try{
        const result=await call('createZohoDraft',{id});
-       if(!result.created||result.url!=='https://mail.zoho.in/zm/')throw Error('Zoho could not confirm the draft. Check Drafts before trying again.');
+       if(!result.created||result.url!==zohoDrafts)throw Error('Zoho could not confirm the draft. Check Drafts before trying again.');
        if(tab)tab.location.replace(result.url);
        else actions.append(link('Open Zoho Drafts',result.url));
        rich.textContent='Branded draft saved';
-       status('Branded unsent draft created. Open the latest message in Zoho Drafts and replace the response marker.');
+       status('Branded unsent draft created. Open the newest matching subject in Zoho Drafts and replace the response marker.');
       }catch(e){if(tab)tab.close();rich.disabled=false;throw e}
      });
      actions.prepend(rich);
