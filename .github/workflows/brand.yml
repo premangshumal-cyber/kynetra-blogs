@@ -2,7 +2,7 @@ name: Brand palette comparison
 on:
   pull_request:
     branches: [main]
-    paths: ['lib/brand-theme.js','scripts/brand-check.mjs','.github/workflows/brand.yml']
+    paths: ['lib/brand-theme.js','lib/portal.js','api/reader.js','assets/**','studio-sw.js','scripts/brand-check.mjs','.github/workflows/brand.yml']
 permissions:
   contents: read
 jobs:
