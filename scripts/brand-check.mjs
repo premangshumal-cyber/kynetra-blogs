@@ -72,6 +72,15 @@ try{
  const differences=[];
  for(const width of sizes){
   await inspect(page,'/',width);
+  // Check the additional navigation separately, then compare every pre-existing pixel.
+  if(!baseline||await page.locator('header.site nav a[href="/explore/"]').count()){
+   const links=page.locator('a[href="/explore/"]');
+   assert.equal(await page.locator('header.site nav a[href="/explore/"]').innerText(),'Explore More');
+   if(width>=768)await links.first().waitFor({state:'visible'});
+   else assert.equal(await page.locator('.mp-links a[href="/explore/"]').count(),1);
+   await snap('with-explore',width);
+   await links.evaluateAll(items=>items.forEach(a=>a.remove()));
+  }
   const shot=await snap(baseline?'base':'blue',width);
   const equal=await compare(page,width,shot);
   if(!baseline&&!equal)differences.push(width);

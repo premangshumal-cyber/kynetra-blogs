@@ -1,27 +1,147 @@
-.kx{max-width:1080px;margin:32px auto 96px;line-height:1.5;overflow-wrap:anywhere}
-.kx h1{font:700 clamp(30px,5vw,46px)/1.1 var(--serif);margin:24px 0 8px}
-.kx h2{font-size:21px;margin:28px 0 12px}
-.kx a{color:var(--brand)}
-.kx [hidden]{display:none!important}
-.kx :focus-visible{outline:3px solid var(--brand);outline-offset:3px}
-.kx-grid,.kx-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,232px),1fr));gap:14px}
-.kx article,.kx-grid a{padding:20px;border-radius:16px;border:1px solid var(--line);background:var(--surface);margin-top:8px}
-.kx-grid a{display:grid;grid-template-columns:1fr auto;gap:6px;text-decoration:none;box-shadow:var(--shadow)}
-.kx-grid a:hover,.kx button:hover{border-color:var(--brand)}
-.kx-grid b{color:var(--ink);font-size:18px}
-.kx small{grid-column:1/-1;color:var(--mute);font-size:15px}
-.kx label{display:block;font-weight:600;margin:6px 0}
-.kx :is(input,select,button,.save){font:inherit;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);max-width:100%;min-height:44px}
-.kx :is(input,select){display:block;width:100%;font-weight:400;margin-top:4px}
-.kx button,.kx .save{cursor:pointer;display:inline-block;background:var(--tint);color:var(--brand);margin:4px 4px 4px 0}
-.kx .primary,.kx .save{background:var(--brand);color:var(--brand-ink);padding-inline:18px}
-.kx button:disabled{opacity:.55;cursor:default}
-.kx .drop{background:var(--tint);border:2px dashed var(--brand);padding:18px;border-radius:12px}
-.kx canvas,.kx img{display:block;max-width:100%;max-height:380px;margin:14px auto;object-fit:contain}
-.kx canvas{touch-action:none;cursor:crosshair}
-.kx progress{width:100%;accent-color:var(--brand)}
-.kx .row{border-bottom:1px solid var(--line);padding:8px 0}
-.kx .row img{max-height:100px}
-.kx [role=status]{color:var(--brand);font-weight:600}
-.kx fieldset{margin:0;padding:0;border:0;min-width:0}
-.kx input[type=color]{height:46px}
+.kx {
+  max-width: 1080px;
+  margin: 32px auto 96px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.kx h1 {
+  font: 700 clamp(30px, 5vw, 46px)/1.1 var(--serif);
+  margin: 24px 0 8px;
+}
+.kx h2 {
+  font-size: 21px;
+  margin: 28px 0 12px;
+}
+.kx a {
+  color: var(--brand);
+}
+.kx [hidden] {
+  display: none !important;
+}
+.kx :focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 3px;
+}
+.kx-grid,
+.kx-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr));
+  gap: 14px;
+}
+.kx article,
+.kx-grid a {
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  margin-top: 8px;
+}
+.kx-grid a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+}
+.kx-grid a:hover,
+.kx button:hover {
+  border-color: var(--brand);
+}
+.kx-grid b {
+  color: var(--ink);
+  font-size: 18px;
+}
+.kx small {
+  grid-column: 1/-1;
+  color: var(--mute);
+  font-size: 15px;
+}
+.kx label {
+  display: block;
+  font-weight: 600;
+  margin: 6px 0;
+}
+.kx :is(input, select, button, .save) {
+  font: inherit;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  max-width: 100%;
+  min-height: 44px;
+}
+.kx :is(input, select) {
+  display: block;
+  width: 100%;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.kx button,
+.kx .save {
+  cursor: pointer;
+  display: inline-block;
+  background: var(--tint);
+  color: var(--brand);
+  margin: 4px 4px 4px 0;
+}
+.kx .primary,
+.kx .save {
+  background: var(--brand);
+  color: var(--brand-ink);
+  padding-inline: 18px;
+}
+.kx button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.kx .drop {
+  background: var(--tint);
+  border: 2px dashed var(--brand);
+  padding: 18px;
+  border-radius: 12px;
+}
+.kx canvas,
+.kx img {
+  display: block;
+  max-width: 100%;
+  max-height: 380px;
+  margin: 14px auto;
+  object-fit: contain;
+}
+.kx canvas {
+  touch-action: none;
+  cursor: crosshair;
+}
+.kx progress {
+  width: 100%;
+  accent-color: var(--brand);
+}
+.kx .row {
+  border-bottom: 1px solid var(--line);
+  padding: 8px 0;
+}
+.kx .row img {
+  max-height: 100px;
+}
+.kx [role='status'] {
+  color: var(--brand);
+  font-weight: 600;
+}
+.kx fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.kx input[type='checkbox'] {
+  display: inline-block;
+  vertical-align: middle;
+  min-height: 24px;
+  width: 24px;
+  height: 24px;
+  accent-color: var(--brand);
+}
+.kx input[type='color'] {
+  height: 46px;
+}
