@@ -3,6 +3,8 @@ import {identity} from '../lib/accounts.js';
 import {listNotices,getNotice,saveNotice,editSelected,termList,changeTerm} from '../lib/opportunities.js';
 import {captureBackup,backupList,recoverBackup} from '../lib/web-recovery.js';
 import {problem} from '../lib/repository.js';
+import {notices as rankedNotices} from '../lib/discovery/scores.js';
+const scoreManifest=JSON.stringify(rankedNotices.map(([id,revision])=>({id,revision})));
 
 export function opportunityHandler(db){return async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store');
@@ -25,8 +27,9 @@ export function opportunityHandler(db){return async(req,res)=>{
     const scope=user.role==='author'?" AND owner_id=$1":"",params=user.role==='author'?[user.id]:[];
     const day="(now() AT TIME ZONE 'Asia/Kolkata')::date";
     const pending="kind IN ('phd','project','central','state','exam') AND NOT (coalesce(metadata->'eligibility'->>'verified','false')='true' AND coalesce(metadata->'eligibility'->>'complete','false')='true')";
+    const scoreBind='$'+(params.length+1);
     const [counts,recent,attention]=await Promise.all([
-     db.query("SELECT count(*)::int AS total,count(*) FILTER (WHERE state='published' AND publish_at<=now())::int AS published,count(*) FILTER (WHERE state='draft')::int AS drafts,count(*) FILTER (WHERE state='published' AND publish_at>now())::int AS scheduled,count(*) FILTER (WHERE "+pending+" AND state='published' AND publish_at<=now() AND (closes IS NULL OR closes>="+day+"))::int AS eligibility_pending,count(*) FILTER (WHERE "+pending+" AND (state='archived' OR (state='published' AND publish_at<=now() AND closes<"+day+")))::int AS eligibility_historical,count(*) FILTER (WHERE state='published' AND publish_at<=now() AND closes BETWEEN "+day+" AND "+day+"+7)::int AS closing FROM opportunities WHERE state<>'deleted'"+scope,params),
+     db.query("SELECT count(*)::int AS total,count(*) FILTER (WHERE state='published' AND publish_at<=now())::int AS published,count(*) FILTER (WHERE state='draft')::int AS drafts,count(*) FILTER (WHERE state='published' AND publish_at>now())::int AS scheduled,count(*) FILTER (WHERE "+pending+" AND state='published' AND publish_at<=now() AND (closes IS NULL OR closes>="+day+"))::int AS eligibility_pending,count(*) FILTER (WHERE "+pending+" AND (state='archived' OR (state='published' AND publish_at<=now() AND closes<"+day+")))::int AS eligibility_historical,count(*) FILTER (WHERE state='published' AND publish_at<=now() AND closes BETWEEN "+day+" AND "+day+"+7)::int AS closing,count(*) FILTER (WHERE state IN ('published','archived') AND publish_at<=now() AND score.id IS NULL)::int AS ranking_pending FROM opportunities LEFT JOIN jsonb_to_recordset("+scoreBind+"::text::jsonb) AS score(id uuid,revision int) ON score.id=opportunities.id AND score.revision=opportunities.revision WHERE state<>'deleted'"+scope,[...params,scoreManifest]),
      listNotices(db.query,{omit_deleted:true},user),
      db.query("SELECT id,title,CASE WHEN state='draft' THEN 'Draft not touched for over a week' WHEN source_url='' AND pdf='' THEN 'No official website or PDF attached' ELSE 'Eligibility review needed' END AS reason FROM opportunities WHERE ((state='draft' AND updated_at<now()-interval '7 days') OR (state='published' AND publish_at<=now() AND (closes IS NULL OR closes>="+day+") AND ((source_url='' AND pdf='') OR ("+pending+"))))"+scope+" ORDER BY CASE WHEN state='published' THEN 0 ELSE 1 END,closes ASC NULLS LAST,updated_at DESC,id LIMIT 10",params)
     ]);

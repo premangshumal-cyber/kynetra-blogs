@@ -150,7 +150,7 @@ export function notices({guard,status,role,navigate}){
  }
  async function subjects(){terms=await request('terms');$('taxonomy-tools').hidden=role()==='author';termOptions()}
  async function overview(){
-  const result=await request('overview'),values=[['Notifications','total'],['Published','published'],['Drafts','drafts'],['Scheduled','scheduled'],['Closing within 7 days','closing'],['Current eligibility review needed','eligibility_pending'],['Past eligibility review needed','eligibility_historical']];
+  const result=await request('overview'),values=[['Notifications','total'],['Published','published'],['Drafts','drafts'],['Scheduled','scheduled'],['Closing within 7 days','closing'],['Current eligibility review needed','eligibility_pending'],['Past eligibility review needed','eligibility_historical'],['AI ranking refresh needed','ranking_pending']];
   $('metrics').replaceChildren(...values.map(([label,k])=>{const d=document.createElement('div'),b=document.createElement('strong');d.className='metric';b.textContent=result.counts[k]??0;d.append(b,label);return d}));
   const rows=(id,items,label)=>{const el=$(id);el.replaceChildren(...items.map(n=>{const b=document.createElement('button'),small=document.createElement('small');b.type='button';b.className='record';b.textContent=n.title;small.textContent=n.reason||n.status||'';b.append(small);b.onclick=()=>navigate('notifications',{id:n.id});return b}));if(!items.length){const p=document.createElement('p');p.className='empty';p.textContent=label;el.append(p)}};
   rows('recent',result.recent,'No notifications yet.');rows('notice-attention',result.attention,'Nothing to fix.');
