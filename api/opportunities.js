@@ -4,6 +4,7 @@ import {listNotices,getNotice,saveNotice,editSelected,termList,changeTerm} from 
 import {captureBackup,backupList,recoverBackup} from '../lib/web-recovery.js';
 import {problem} from '../lib/repository.js';
 import {notices as rankedNotices} from '../lib/discovery/scores.js';
+import {documentReview} from '../lib/discovery/pdf-review.js';
 const scoreManifest=JSON.stringify(rankedNotices.map(([id,revision])=>({id,revision})));
 
 export function opportunityHandler(db){return async(req,res)=>{
@@ -36,7 +37,7 @@ export function opportunityHandler(db){return async(req,res)=>{
     return res.json({counts:counts.rows[0],recent:recent.items.slice(0,5),attention:attention.rows});
    }
    case 'terms':return res.json(await termList(db.query));
-   case 'get':return res.json(await getNotice(db.query,b.id,user));
+   case 'get':{const notice=await getNotice(db.query,b.id,user);return res.json({...notice,document_review:documentReview(notice)})}
    case 'save':return res.json(await db.transaction(q=>saveNotice(q,b.notice,user)));
    case 'editSelected':return res.json(await db.transaction(q=>editSelected(q,b.selection,b.changes,user)));
    case 'bulk':{
