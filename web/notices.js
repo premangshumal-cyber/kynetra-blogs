@@ -5,6 +5,7 @@ import {applicationKinds,validateEligibility} from '../lib/eligibility.js';
 import {csvRows} from './search-data.js';
 import {jobFacts,metadata,kinds,regions,termKinds} from '../lib/academic.js';
 import {originalFile,transfer} from './uploads.js';
+import {documentStatus} from '../lib/discovery/pdf-status.js';
 
 const $=id=>document.getElementById(id);
 const option=(value,label)=>new Option(label,value);
@@ -16,7 +17,7 @@ function download(data,name){
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 export function notices({guard,status,role,navigate}){
- let active={},terms=[],page=1,loading=false,items=[],virtualOther=false;
+ let active={},terms=[],page=1,loading=false,items=[],virtualOther=false,extractionAttempt=null,originalSource='';
  const form=$('notice-form'),field=k=>form.elements.namedItem(k);
  const eligibility=createEligibilityEditor(form);
  const noticeStatus=s=>{$('notice-message').textContent=s;status(s)};
@@ -26,7 +27,7 @@ export function notices({guard,status,role,navigate}){
  const time=v=>v?new Date(new Date(v).getTime()+330*60000).toISOString().slice(0,16):'';
  function showList(){form.hidden=true;$('notice-list-pane').hidden=false;active={};}
  function edit(n={}){
-  active=n;form.reset();virtualOther=!!n.include_others;$('match-result').textContent='';
+  active=n;originalSource=n.source_url||'';extractionAttempt=null;form.reset();virtualOther=!!n.include_others;$('match-result').textContent='';
   for(const [k,v] of Object.entries({searchTitle:'title',searchDescription:'description',verified:'verified',reference:'reference',application:'application',amendment:'amendment',other_subjects:'other_subjects'}))field(k).value=n.metadata?.[v]||'';
   for(const k of ['title','description','source_url','opens','closes','region','extracted_text'])field(k).value=n[k]||'';
   field('research_specialisations').value=Array.isArray(n.metadata?.research_specialisations)?n.metadata.research_specialisations.join('\n'):'';
@@ -41,6 +42,7 @@ export function notices({guard,status,role,navigate}){
   return {metadata:{title:data.searchTitle,description:data.searchDescription,reference:data.reference,application:data.application,amendment:data.amendment,verified:data.verified,other_subjects:data.other_subjects,research_specialisations:String(data.research_specialisations||'').split(/[\n;]+/).map(s=>s.trim()).filter(Boolean),exam_group:data.exam_group,exam_name:data.exam_name,exam_stage:data.kind==='exam'?data.exam_stage:'',eligibility:applicationKinds.includes(data.kind)?eligibility.capture():null},eligibility_reconfirmed:field('eligibility_reconfirmed').checked,id:active.id,revision:active.revision||0,title:data.title,description:data.description,kind:data.kind,region:data.region,opens:data.opens,closes:data.closes,source_url:data.source_url,state:field('state').value,publish_at:data.publish_at?new Date(data.publish_at+':00+05:30').toISOString():null,terms:[...field('terms').selectedOptions].map(o=>Number(o.value)),include_others:virtualOther||!!data.other_subjects?.trim(),pdf:active.pdf||'',extracted_text:data.extracted_text};
  }
  function preview(){
+  $('notice-document-status').textContent=documentStatus(active,{source:field('source_url').value,pdf:active.pdf,text:field('extracted_text').value,attempt:extractionAttempt,sourceChanged:field('source_url').value!==originalSource&&extractionAttempt===null&&!!active.id});
   const p=$('notice-preview'),list=$('notice-checklist'),title=field('title').value,kind=field('kind').value,region=field('region').value,closes=field('closes').value,opens=field('opens').value;
   const selected=[...field('terms').selectedOptions].map(o=>terms.find(t=>t.id===Number(o.value))).filter(Boolean),org=selected.filter(t=>t.kind==='institution').map(t=>t.name).join(', '),subs=selected.filter(t=>t.kind==='subject').map(t=>t.name);if((virtualOther||field('other_subjects').value.trim())&&!subs.includes('Others'))subs.push('Others');
   $('notice-org').value=org; p.replaceChildren();
@@ -182,9 +184,9 @@ export function notices({guard,status,role,navigate}){
   try{
    noticeStatus('Checking PDF…');const ref=await originalFile(file,'pdf'),id=ref.slice(14);
    await transfer(id,file.slice(0,file.size,'application/pdf'),undefined,n=>noticeStatus('Uploading PDF · '+Math.round(100*n/file.size)+'%'));
-   active={...active,pdf:id};$('notice-pdf-name').textContent=file.name;field('extracted_text').value='';
-   try{const {extractPdf}=await import('/pdf-extract.js');const result=await extractPdf(file,noticeStatus);field('extracted_text').value=result.text;noticeStatus(result.message)}
-   catch{noticeStatus('PDF attached. Text extraction was unavailable. Enter the description manually.')}
+   active={...active,pdf:id};$('notice-pdf-name').textContent=file.name;field('extracted_text').value='';extractionAttempt='pending';preview();
+   try{const {extractPdf}=await import('/pdf-extract.js');const result=await extractPdf(file,noticeStatus);field('extracted_text').value=result.text;extractionAttempt=result.text?'done':'scanned';noticeStatus(result.message)}
+   catch{extractionAttempt='failed';noticeStatus('PDF attached. Text extraction was unavailable. Enter the description manually.')}
   }finally{loading=false;inputs.forEach(x=>x.disabled=false);field('file').value='';preview()}
  });
  $('notice-bulk').onchange=guard(async ev=>{
