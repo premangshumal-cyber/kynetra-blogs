@@ -269,10 +269,9 @@ export function mount() {
     filter.setAttribute('aria-label','Filter notices');
     filter.onclick = open;
     const input = search.elements.q;
-    change(input,'placeholder','Search jobs, PhDs, exams');
+    change(input,'placeholder','AI Search');
     change(input,'enterkeyhint','search');
-    const submit = $('.btn',search);
-    change(submit,'aria-label','Search');
+
     // Leave the GET form and its existing progressive search intact.
     listen(search,'formdata',event => {
       if (layout.dataset.subject) event.formData.set('subject_name',layout.dataset.subject);

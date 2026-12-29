@@ -95,6 +95,51 @@ document.addEventListener('click',event=>{
 // Progressive SSR search: replace complete listing content when no new module
 // or advertisement observer is required. Complex destinations retain ordinary GET.
 const listRoute=path=>path.replace(/\/$/,'');
+// Delegate because enhanced navigation replaces the search form.
+document.documentElement.classList.add('example-controls');
+const queryField='form.search input[name=q]';
+function closeExamples(){
+ document.querySelectorAll('.discovery-examples[data-open]').forEach(panel=>panel.removeAttribute('data-open'));
+}
+function openExamples(input){
+ const panel=input.closest('.searchbar')?.nextElementSibling;
+ if(!panel?.matches('.discovery-examples'))return;
+ closeExamples();
+ panel.setAttribute('data-open','');
+}
+document.addEventListener('focusin',({target})=>{
+ if(target.matches(queryField))openExamples(target);
+ else if(!target.closest('.searchbar,.discovery-examples'))closeExamples();
+});
+document.addEventListener('click',({target})=>{
+ if(target.matches(queryField))openExamples(target);
+ else if(!target.closest('.discovery-examples'))closeExamples();
+});
+document.addEventListener('input',({target})=>{
+ if(target.matches(queryField))closeExamples();
+});
+document.addEventListener('keydown',event=>{
+ if(event.key!=='Escape')return;
+ const panel=document.querySelector('.discovery-examples[data-open]');
+ if(!panel)return;
+ event.preventDefault();
+ if(panel.contains(event.target))panel.previousElementSibling.querySelector(queryField)?.focus();
+ closeExamples();
+});
+document.addEventListener('submit',event=>{
+ if(event.target.matches('form.search'))closeExamples();
+},true);
+// Links still work without JS. Use the live controls if a visitor changed filters.
+document.addEventListener('click',event=>{
+ const link=event.target.closest?.('a[data-example]');
+ if(!link||event.defaultPrevented||event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+ const form=link.closest('.discovery-examples')?.previousElementSibling?.querySelector('form.search');
+ if(!form||!form.requestSubmit)return;
+ event.preventDefault();
+ if(searchPending||form.hasAttribute('aria-busy'))return;
+ form.elements.q.value=link.textContent;
+ form.requestSubmit();
+});
 let searchPending=false,enhancedNavigation=false;
 document.addEventListener('submit',async event=>{
  const form=event.target;
@@ -144,11 +189,13 @@ if (document.body.hasAttribute('data-portal') && typeof HTMLDialogElement !== 'u
   cleanup?.();
   cleanup = undefined;
   if (!narrow.matches) return;
+  document.body.removeAttribute('data-mobile-failed');
   try {
    const {mount} = await import('/mobile-portal.js');
    if (current === revision && narrow.matches) cleanup = mount();
   } catch {
    // The server-rendered layout remains usable offline or after a failed download.
+   if (current === revision) document.body.setAttribute("data-mobile-failed","");
   }
  }
  narrow.addEventListener('change', syncMobile);
