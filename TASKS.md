@@ -11,6 +11,10 @@ Isolated feature branch. No production writes. Shared navigation, local tools an
 
 - Combined revision e56fab5 passed all three exact CI workflows, 98 tests passed and one browser-dependent case passed separately. Main advanced through e4d713c; user approved production release after latest checks. PYQ storage remains unapproved.
 
+## NET PYQ catalogue
+
+- Subject-wise UGC NET and CSIR NET metadata from official and selected reputable public sources; 4,481 entries, 3,477 public links, 1,004 unavailable. Static link-only directory and filters, no production DB migration or feature flag. Method and limitations in docs/net-pyq-sources.md.
+
 | Audit item | Status | Evidence / next action |
 |---|---|---|
 | AI ranking refresh | Coverage/assembly merged in PR #44; unattended worker open | Preserve revision-bound scores; design a deterministic offline update and publication gate; do not make up eligibility. |

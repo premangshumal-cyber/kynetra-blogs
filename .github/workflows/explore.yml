@@ -2,7 +2,7 @@ name: Explore More utility privacy and integration
 on:
   pull_request:
     branches: [main]
-    paths: ['web/bench.js', 'web/pixels.js', 'web/cutout.js', 'web/render.js', 'web/documents.js', 'web/redaction.js', 'web/ocr*.js', 'web/papers.js', 'web/kx.js', 'web/job.js', 'web/pack.js', 'lib/catalog.js', 'lib/explore.js', 'lib/papers.js', 'assets/kx.css', 'scripts/explore*.mjs', 'scripts/ocr*.mjs', 'tests/explore.test.js', 'tests/papers-advanced.test.js', 'tests/cutout.test.js', 'db/pyq.sql', 'package*.json', 'vercel.json', '.github/workflows/explore.yml']
+    paths: ['web/bench.js', 'web/pixels.js', 'web/cutout.js', 'web/render.js', 'web/documents.js', 'web/redaction.js', 'web/ocr*.js', 'web/papers.js', 'web/kx.js', 'web/job.js', 'web/pack.js', 'lib/catalog.js', 'lib/explore.js', 'lib/papers.js', 'lib/net-pyq*.js', 'lib/net-pyq-data/**', 'tests/net-pyq.test.js', 'scripts/net-pyq-check.mjs', 'scripts/build-net-pyq.mjs', 'assets/kx.css', 'scripts/explore*.mjs', 'scripts/ocr*.mjs', 'tests/explore.test.js', 'tests/papers-advanced.test.js', 'tests/cutout.test.js', 'db/pyq.sql', 'package*.json', 'vercel.json', '.github/workflows/explore.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -38,6 +38,10 @@ jobs:
         env:
           ENGINE: ${{ matrix.browser }}
         run: node scripts/explore-check.mjs
+      - name: NET paper catalogue checks
+        env:
+          ENGINE: ${{ matrix.browser }}
+        run: node scripts/net-pyq-check.mjs
       - name: OCR mobile check
         env:
           ENGINE: ${{ matrix.browser }}

@@ -25,7 +25,9 @@ export function readerHandler({db:provided,resolve=activeDatabase}={}){
    if(req.query.article)return redirect('/article/'+encodeURIComponent(req.query.article));
    const route=('/'+String(req.query.route||'').replace(/^\/+/,'')).replace(/\/+$/,'')||'/';
    if(route==='/explore'||route.startsWith('/explore/')){
-    if(route==='/explore/pyq' && ((req.query.q!=null&&(typeof req.query.q!=='string'||req.query.q.length>200))||(req.query.cursor!=null&&(typeof req.query.cursor!=='string'||req.query.cursor.length>200))))return error(400);
+    if(route==='/explore/pyq' && ['q','cursor','exam','subject','session','available','page','year'].some(k=>req.query[k]!=null&&(typeof req.query[k]!=='string'||req.query[k].length>200)))return error(400);
+    if(route==='/explore/pyq' && req.query.year && (!/^\d{4}$/.test(req.query.year)||Number(req.query.year)<1980||Number(req.query.year)>2026))return error(400);
+    if(route==='/explore/pyq' && req.query.page!=null&&!/^[1-9]\d{0,5}$/.test(req.query.page))return error(400);
     if(route==='/explore/pyq' && req.query.q && !allowSearch(process.env.VERCEL?req.headers?.['x-real-ip']:req.socket?.remoteAddress)){res.setHeader('Retry-After','60');return error(429);}
     const html=await explore(route+'/',()=>provided??resolve(),req.query);
     if(!html)return error(404);
