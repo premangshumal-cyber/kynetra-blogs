@@ -145,3 +145,11 @@
 .kx input[type='color'] {
   height: 46px;
 }
+.kx summary {
+  color: var(--brand);
+  font-weight: 600;
+  cursor: pointer;
+  padding: 14px 0;
+  margin-bottom: 10px;
+  border-block: 1px solid var(--line);
+}

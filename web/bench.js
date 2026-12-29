@@ -20,10 +20,11 @@ export function start(tool) {
     join = tool === 'join',
     split = tool === 'split',
     single = onlyPDF || crop || split;
-  const fields = [];
+  const fields = [], edits = [];
   function field(id, label, value = '', attrs = '') {
     const sel = Array.isArray(value);
-    fields.push(
+    const advanced = ['rotation','flipX','flipY','shape','border','ink','contrast','saturation','blur','clear','fill'].includes(id);
+    (advanced ? edits : fields).push(
       `<label>${label}${sel ? '<select id="' + id + '">' + value.map((v) => '<option>' + v + '</option>').join('') + '</select>' : '<input id="' + id + '" ' + attrs + ' value="' + value + '">'}</label>`,
     );
   }
@@ -131,13 +132,14 @@ export function start(tool) {
     num('max', 'Maximum KB', '', 0.001, 50000);
   }
   $('bench').innerHTML =
-    `<p>Files stay on this device. Up to ${single ? 1 : 10} file(s), 24 MB total. Images up to 12 MP.${pdf ? ' Use simple, unlocked PDFs up to 80 pages. Editing can invalidate signatures, forms or links. Check the download before submitting.' : ' Re-encoding strips original metadata. Enlarging cannot recover detail.'}</p>
+    `<p>Files stay on this device. Up to ${single ? '1 file' : '10 files'}, 24 MB total. Images up to 12 MP.${pdf ? ' Use simple, unlocked PDFs up to 80 pages. Editing can invalidate signatures, forms or links. Check the download before submitting.' : ' Export removes source metadata. Enlarging cannot recover detail.'}</p>
  <fieldset id="controls"><label class="drop">Choose or drop ${onlyPDF ? 'a PDF' : tool === 'merge' ? 'PDFs or images' : 'JPEG, PNG or WebP'}<input id="pick" type="file" ${single ? '' : 'multiple'} accept="${onlyPDF ? 'application/pdf' : 'image/jpeg,image/png,image/webp' + (tool === 'merge' ? ',application/pdf' : '')}"></label>
  <div id="files"></div><canvas id="preview" hidden></canvas><output id="sample"></output>
  ${crop ? '<p>Drag to draw a crop or move inside it. Drag the lower right corner to resize. You can also enter coordinates.</p><div class="kx-fields"><label>Ratio<select id="ratio"><option>Free</option><option>1:1</option><option>4:3</option><option>3:2</option><option>16:9</option></select></label>' + ['X', 'Y', 'Crop width', 'Crop height'].map((v, i) => '<label>' + v + '<input type="number" id="coord' + i + '" min="0"></label>').join('') + '</div>' : ''}
- ${!pdf && !join && !split ? '<p>Leave one dimension blank to keep the aspect ratio. With both set, Contain adds space and Cover crops to fit. The 35 × 45 mm photo size is an example. Check your exam notice.</p>' : ''}
+ ${!pdf && !join && !split ? '<p>Leave one dimension blank to keep the aspect ratio. With both set, Contain adds space and Cover crops to fit. Check the dimensions in your exam notice.</p>' : ''}
  <div class="kx-fields">${fields.join('')}</div>
- ${!pdf || tool === 'compress' ? '<p>1 KB = 1,000 bytes. The ceiling is a target. PNG and PDF repacking ignore quality. Reduce dimensions or image scale if needed.</p>' : ''}
+ ${!pdf || tool === 'compress' ? '<p>1 KB = 1,000 bytes. If the result exceeds the limit, try smaller dimensions. Quality applies to lossy formats only.</p>' : ''}
+ ${edits.length ? '<details><summary>Shape, rotation, colour and background</summary><div class="kx-fields">'+edits.join('')+'</div></details>' : ''}
  <button id="go" class="primary">Process files</button><button id="clearAll">Clear</button></fieldset>
  <button id="cancel" hidden>Cancel</button><progress hidden id="progress"></progress><p role="status" id="msg"></p><div id="results"></div>`;
   let files = [],
@@ -456,6 +458,7 @@ export function start(tool) {
   };
   $('controls').oninput = (e) => {
     reset();
+    if (e.target.id === 'max') $('preset').value='Custom';
     if (e.target.id === 'preset')
       $('max').value =
         parseInt(e.target.value) * (e.target.value.includes('MB') ? 1000 : 1) ||
@@ -564,7 +567,7 @@ export function start(tool) {
           pic.src = link.href;
           pic.alt = 'Output preview';
         }
-        msg(results.length + ' file(s) processed');
+        msg(results.length + (results.length === 1 ? ' file processed' : ' files processed'));
       };
       const fs = files.map(({ im, ...rest }) => rest);
       if (o.raster || tool === 'pdf-images' || !window.OffscreenCanvas)
