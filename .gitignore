@@ -7,3 +7,4 @@ lib/content.bundle.cjs
 !.env.example
 .vercel/
 *.log
+worker-private/

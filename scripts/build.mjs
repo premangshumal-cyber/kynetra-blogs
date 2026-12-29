@@ -39,3 +39,9 @@ if(process.env.VERCEL_ENV==='production' && process.env.KYNETRA_CANDIDATE_DATABA
  execFileSync(process.execPath,['scripts/cutover.mjs',activate?'activate':'prepare'],{stdio:'inherit'});
  if(activate)execFileSync(process.execPath,['scripts/check-live.mjs'],{stdio:'inherit'});
 }
+if(process.env.VERCEL_ENV==='preview' && process.env.KYNETRA_SEARCH_DRILL){
+ const {verifyPreview}=await import('./discovery/preview.mjs');
+ await verifyPreview();
+}
+const {packageWorker}=await import('./discovery/package.mjs');
+await packageWorker();
