@@ -63,7 +63,8 @@ try{
  await finder.fill('');await searchReader.waitForFunction(()=>document.querySelectorAll('#subject-links li:not([hidden])').length>100);
  await searchReader.goto(server.url);
  const mainSearch=searchReader.locator('form.search');
- assert.equal(await mainSearch.locator('.ai-search svg[aria-hidden=true]').count(),1);
+ assert.match(await mainSearch.locator('[name=q]').getAttribute('placeholder'),/^AI Search/);
+ assert.equal(await mainSearch.locator('.ai-search span').textContent(),'Search');
  assert.equal(await searchReader.locator('.discovery-links [data-example]').count(),5);
  assert.equal(await mainSearch.locator('[name=kind]').inputValue(),'');
  const samples=searchReader.locator('.discovery-examples');
@@ -76,7 +77,7 @@ try{
  assert.ok(await samples.isVisible());
  await mainSearch.locator('[name=q]').fill('NTA');
  assert.equal(await samples.isVisible(),false);
- await mainSearch.getByRole('button',{name:'AI Search',exact:true}).click();
+ await mainSearch.getByRole('button',{name:'Search',exact:true}).click();
  await searchReader.getByRole('link',{name:/National Testing Agency example examination/}).waitFor();
  await searchReader.goto(server.url+'/research-projects/?q=climate%20science');
  const resultTitles=await searchReader.locator('.notice-entry .t').allTextContents();
