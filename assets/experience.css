@@ -88,3 +88,13 @@ button:active:not(:disabled){box-shadow:inset 0 0 0 1px currentColor}
   }
  }
 }
+
+.searchbar .btn.ai-search{display:inline-flex;justify-content:center;align-items:center;gap:8px;padding-inline:18px;white-space:nowrap}
+.ai-search svg{flex:none}
+.ai-mobile-label{display:none}
+@media screen and (max-width:767px){
+ .searchbar form.search .btn.ai-search{padding:0;color:#214fc0;background:transparent}
+ .searchbar form.search .ai-search span{display:none}
+ .discovery-heading .ai-mobile-label{display:inline-block;margin-right:9px;padding:2px 8px;border-radius:12px;background:#e4edff;color:#143e87;font-size:12px}
+ .discovery-heading>span{display:none}
+}

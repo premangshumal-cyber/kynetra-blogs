@@ -32,7 +32,7 @@ header.site #theme {width:44px;height:44px;min-width:44px;display:block;color:tr
 .searchbar:has(.mp-filter) {display:flex;gap:9px;padding:0;box-shadow:none;background:none}
 .searchbar form.search {display:flex;align-items:center;flex:1;min-width:0;background:white;gap:0;border-radius:11px}
 .searchbar form.search select {display:none}
-.searchbar form.search .btn {order:-2;padding:0;width:43px;min-width:43px;height:48px;color:transparent;font-size:0;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23131b36' stroke-width='1.8'%3E%3Ccircle cx='10' cy='10' r='7.5'/%3E%3Cpath d='m16 16 6 6'/%3E%3C/svg%3E") center/22px no-repeat}
+.searchbar form.search .btn.ai-search {order:-2;padding:0;width:43px;min-width:43px;height:48px;color:#214fc0;background:transparent}
 .searchbar form.search input {background:white;color:#131b36;flex:1;padding:0 7px 0 0;border:0;min-width:0;height:46px;font-size:16px;letter-spacing:-.4px}
 .searchbar form.search input::placeholder {color:#47516b;opacity:1}
 .searchbar form.search:focus-within {outline:2px solid #fff;outline-offset:3px}
