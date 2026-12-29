@@ -1,0 +1,53 @@
+name: Explore More utility privacy and integration
+on:
+  pull_request:
+    branches: [main]
+    paths: ['web/bench.js', 'web/pixels.js', 'web/cutout.js', 'web/render.js', 'web/documents.js', 'web/redaction.js', 'web/ocr*.js', 'web/papers.js', 'web/kx.js', 'web/job.js', 'web/pack.js', 'lib/catalog.js', 'lib/explore.js', 'lib/papers.js', 'assets/kx.css', 'scripts/explore*.mjs', 'scripts/ocr*.mjs', 'tests/explore.test.js', 'tests/papers-advanced.test.js', 'tests/cutout.test.js', 'db/pyq.sql', 'package*.json', 'vercel.json', '.github/workflows/explore.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  utilities:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            browser: chromium
+          - os: ubuntu-latest
+            browser: firefox
+          - os: ubuntu-latest
+            browser: webkit
+          - os: windows-latest
+            browser: edge
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - if: matrix.browser != 'edge'
+        run: npx playwright-core install --with-deps ${{ matrix.browser }}
+      - name: Utility and redaction checks
+        env:
+          ENGINE: ${{ matrix.browser }}
+        run: node scripts/explore-check.mjs
+      - name: OCR mobile check
+        env:
+          ENGINE: ${{ matrix.browser }}
+          WIDTH: 320
+        run: node scripts/ocr-check.mjs
+      - name: OCR desktop check
+        env:
+          ENGINE: ${{ matrix.browser }}
+          WIDTH: 1366
+        run: node scripts/ocr-check.mjs
+      - if: matrix.browser == 'chromium'
+        name: WCAG automated checks (both palettes)
+        run: node scripts/explore-accessibility.mjs

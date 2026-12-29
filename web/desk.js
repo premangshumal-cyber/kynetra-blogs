@@ -4,6 +4,8 @@ const $=id=>document.getElementById(id);
 function el(tag,value){const node=document.createElement(tag);node.textContent=value;return node}
 function link(label,href){const node=el('a',label);node.href=href;node.target='_blank';node.rel='noopener';return node}
 export function desk({guard,status,button,call}){
+ const papers=$('paper-manager');
+ if(papers)papers.ontoggle=()=>{if(papers.open)import('/papers.js').then(m=>{papers.ontoggle=null;m.setup(papers,call,guard)})};
  let record,key,offset=0;
  const fields=['title','heading','body','seoTitle','description','email'];
  const values=()=>Object.fromEntries(fields.map(k=>[k,$('page-'+k).value.trim()]));

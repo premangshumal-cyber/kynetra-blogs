@@ -1,3 +1,4 @@
+import {papers} from '../lib/papers.js';
 import {seoReport} from '../lib/seo.js';
 import {visible} from '../lib/opportunities.js';
 import {withDatabase} from '../lib/active-storage.js';
@@ -45,6 +46,11 @@ export function managementHandler(db=database()){
     let origin;try{origin=new URL(req.headers.origin).host}catch{}
     if(origin!==req.headers.host)throw problem(403,'Same-origin request required');
     return res.json(await makeEnquiryDraft(b,db.query));
+   }
+   if(['papers','savePaper'].includes(b.action)){
+    let host;try{host=new URL(req.headers.origin).host}catch{}
+    if(!host||host!==req.headers.host)throw problem(403,'Same-origin request required');
+    return res.json(await papers(b,db.query));
    }
    if(b.action==='seo')return res.json(await seoReport(db));
    if(['page','savePage'].includes(b.action))return res.json(await pageAction(b,db.query));

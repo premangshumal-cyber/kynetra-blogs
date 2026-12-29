@@ -70,12 +70,35 @@ try{
   return page.screenshot({path:file,animations:'disabled',caret:'hide'});
  };
  const differences=[];
+ // Capture the actual navigation in its own browser context. Comparing a
+ // second paint after removing a link can change antialiasing on adjacent
+ // controls. For the existing UI comparison omit only the new link before paint.
+ if(!baseline){
+  const actual=await browser.newPage({colorScheme:'light',reducedMotion:'reduce',serviceWorkers:'block'});
+  for(const width of sizes){
+   await inspect(actual,'/',width);
+   const link=actual.locator('header.site nav a[href="/explore/"]');
+   assert.equal(await link.textContent(),'Explore More');
+   if(width>=768)await link.waitFor({state:'visible'});
+   else assert.equal(await actual.locator('.mp-links a[href="/explore/"]').count(),1);
+   await actual.screenshot({path:root+'/with-explore-'+width+'.png',animations:'disabled',caret:'hide'});
+  }
+  await actual.close();
+ }
+ const normalise=async route=>{
+  const response=await route.fetch();
+  const body=(await response.text()).replace(/<a href="\/explore\/"[^>]*>Explore More<\/a>/g,'');
+  await route.fulfill({response,body});
+ };
+ const homeRequests=url=>url.pathname==='/'||url.pathname==='/mobile-portal.js';
+ await page.route(homeRequests,normalise);
  for(const width of sizes){
   await inspect(page,'/',width);
   const shot=await snap(baseline?'base':'blue',width);
   const equal=await compare(page,width,shot);
   if(!baseline&&!equal)differences.push(width);
  }
+ await page.unroute(homeRequests,normalise);
  if(!baseline){
   const studio=await browser.newPage();
   await studio.goto(app.url+'/studio');

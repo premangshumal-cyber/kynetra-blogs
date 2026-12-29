@@ -1,3 +1,4 @@
+import {explore} from '../lib/explore.js';
 import {paletteCSS} from '../lib/brand-theme.js';
 import {allowSearch} from '../lib/discovery/limits.js';
 import {portal} from '../lib/portal.js';
@@ -23,6 +24,14 @@ export function readerHandler({db:provided,resolve=activeDatabase}={}){
   try{
    if(req.query.article)return redirect('/article/'+encodeURIComponent(req.query.article));
    const route=('/'+String(req.query.route||'').replace(/^\/+/,'')).replace(/\/+$/,'')||'/';
+   if(route==='/explore'||route.startsWith('/explore/')){
+    if(route==='/explore/pyq' && ((req.query.q!=null&&(typeof req.query.q!=='string'||req.query.q.length>200))||(req.query.cursor!=null&&(typeof req.query.cursor!=='string'||req.query.cursor.length>200))))return error(400);
+    if(route==='/explore/pyq' && req.query.q && !allowSearch(process.env.VERCEL?req.headers?.['x-real-ip']:req.socket?.remoteAddress)){res.setHeader('Retry-After','60');return error(429);}
+    const html=await explore(route+'/',()=>provided??resolve(),req.query);
+    if(!html)return error(404);
+    res.setHeader('Cache-Control','public, max-age=0, must-revalidate');
+    return send(200,html);
+   }
    if(route==='/brand-palette'){
     res.setHeader('Cache-Control','public, max-age=0, must-revalidate');
     res.setHeader('X-Robots-Tag','noindex');

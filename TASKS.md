@@ -2,6 +2,15 @@
 
 Baseline: `main` at `0a35899f2befae4362e5dbc8cf5f3ac3a093b642`, Vercel production READY. Preserve the live site design, publishing data, Studio/Zoho workflow and ₹0 additional cost. A separate brand-theme PR #39 is in progress; do not fold it into this repair branch. Older draft infrastructure and search PRs are evidence, not release candidates to merge wholesale.
 
+## Explore More (feature/explore-more-utilities)
+Isolated feature branch. No production writes. Shared navigation, local tools and opt-in paper catalogue. See docs/explore.md for test boundaries and release gates.
+
+- Explore More continuation: corrected image byte-ceiling search; solid background replacement, source density, browser-local reusable presets, local printed-English OCR and destructive image-only PDF redaction implemented. PYQ bounded search/pagination, duplicate-safe schema and metadata backup/draft review implemented and tested in isolation. See docs/explore.md release gates. Keep production and KYNETRA_PYQ unchanged; no Office-conversion fidelity or AI segmentation claim.
+
+- Combined revision 7fc1946 passed standard CI (89 pass, 1 browser-dependent skip covered separately), all four utility browser CI jobs and brand screenshot CI. Independent Node 22/Chromium homepage comparison passed. Main advanced through 5600d45 and 6efec58; preserve PDF evidence, page index and Studio status changes; repeat combined checks before rollout.
+
+- Combined revision e56fab5 passed all three exact CI workflows, 98 tests passed and one browser-dependent case passed separately. Main advanced through e4d713c; user approved production release after latest checks. PYQ storage remains unapproved.
+
 | Audit item | Status | Evidence / next action |
 |---|---|---|
 | AI ranking refresh | Coverage/assembly merged in PR #44; unattended worker open | Preserve revision-bound scores; design a deterministic offline update and publication gate; do not make up eligibility. |

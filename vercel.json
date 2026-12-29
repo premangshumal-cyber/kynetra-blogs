@@ -3,6 +3,10 @@
   "buildCommand": "npm run build",
   "outputDirectory": "public",
   "rewrites": [
+    {"source":"/explore/","destination":"/api/reader?route=explore"},
+    {"source":"/explore","destination":"/api/reader?route=explore"},
+    {"source":"/explore/:tool/","destination":"/api/reader?route=explore/:tool"},
+    {"source":"/explore/:tool","destination":"/api/reader?route=explore/:tool"},
     {"source":"/brand-palette","destination":"/api/reader?route=brand-palette"},
     {
       "source": "/notice/:slug/",
@@ -106,6 +110,14 @@
           "value": "default-src 'self'; script-src 'self' https://cdn.vercel-insights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://blob.vercel-storage.com https://*.blob.vercel-storage.com https://vercel.com/api/blob https://vitals.vercel-insights.com; worker-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
         }
       ]
+    },
+    {
+      "source": "/ocr-assets/v7/:file",
+      "headers": [{"key":"Cache-Control","value":"public, max-age=86400, stale-while-revalidate=604800"}]
+    },
+    {
+      "source": "/ocr-assets/v7/worker.min.js",
+      "headers": [{"key":"Content-Security-Policy","value":"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'"}]
     },
     {
       "source": "/studio(.*)",
