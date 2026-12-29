@@ -24,6 +24,19 @@ self.addEventListener('fetch',event=>{
  if(event.request.mode==='navigate'&&!u.search&&publicRoute(u.pathname)){
   event.respondWith(publicNavigation(event.request));return;
  }
+ if(u.pathname==='/brand-palette'&&!u.search){
+  event.respondWith((async()=>{
+   const cache=await caches.open(PUBLIC_VERSION);
+   try{
+    const response=await fetch(event.request);
+    if(response.ok&&response.headers.get('content-type')?.includes('text/css')){
+     try{await cache.put(event.request,response.clone())}catch{}
+     return response;
+    }
+   }catch{}
+   return await cache.match(event.request)||new Response('',{headers:{'Content-Type':'text/css'}});
+  })());return;
+ }
  if(PUBLIC_SHELL.includes(u.pathname)&&!u.search){
   event.respondWith((async()=>{const cache=await caches.open(PUBLIC_VERSION);try{const response=await fetch(event.request);if(response.ok&&!response.redirected)try{await cache.put(event.request,response.clone())}catch{}return response}catch(error){const cached=(await cache.match(event.request))||(await (await caches.open(VERSION)).match(u.pathname));if(cached)return cached;throw error}})());return;
  }

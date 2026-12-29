@@ -3,6 +3,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "public",
   "rewrites": [
+    {"source":"/brand-palette","destination":"/api/reader?route=brand-palette"},
     {
       "source": "/notice/:slug/",
       "destination": "/api/reader?route=notice/:slug"
