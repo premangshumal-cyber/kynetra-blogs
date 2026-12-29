@@ -8,18 +8,23 @@ Baseline: `main` at `0a35899f2befae4362e5dbc8cf5f3ac3a093b642`, Vercel productio
 | PDF search | Open | Reuse the verified preview passage inventory only after matching current source digests/revisions (PR #30, recovery report), not the entire fixture database. |
 | Eligibility coverage | Open | Review official sources, highest priority deadlines first; unknown remains unknown. Do not silently approve missing rules. |
 | Recovery / score invalidation | Open | Verify isolated PostgreSQL and media restore; preserve revisions, revoke sessions, regenerate score bindings without weakening stale-write protection. |
-| Studio restoration | Implemented, testing | Reuse initial successful session summary, avoid duplicated request; assert one on authenticated reload. Full repeat-submit and delayed dashboard checks remain. |
+| Studio restoration | Implemented; CI passed on first PR head | Reuse initial successful session summary, avoid duplicated request; assert one on authenticated reload. Full repeat-submit and delayed dashboard checks remain. |
 | Search query cost | Open | Benchmark grouped term aggregation and compare complete results, including empty tags, exact title, archive, filter and pagination. |
 | Malformed PDF reference | Open | Compare both official URLs in isolation; never drop a distinct amendment. |
-| Search suggestions | Implemented, testing | Label example scope all categories and states; native URLs clear incompatible filters; ordinary search preserves current explicit filters. Busy indicator keeps mobile icon intact. |
+| Search suggestions | Implemented; CI passed on first PR head | Label example scope all categories and states; native URLs clear incompatible filters; ordinary search preserves current explicit filters. Busy indicator keeps mobile icon intact. |
 | Cloudflare proxy | Open | No blind DNS change. Verify free-tier proxy/routing, TLS, Vercel, mail/verification preservation and rollback before any change. |
 | Offline cache | Open | Preserve dated warning and withdrawal protections; cache async; test expiry and normal 503. Coordinate with brand-theme PR's service-worker changes. |
 | Analytics | Open | Label source and reporting day; no silent enablement or collection of raw search text. |
 | Vercel Node configuration | Open | Confirm actual build uses Node 22; align the dashboard without runtime upgrade. |
-| Live monitoring | Implemented, testing | Trigger live SEO evidence for affected portal components, CSS, mobile scripts, build paths and service worker. Verify deployed revision and extend mobile smoke test separately. |
+| Live monitoring | Implemented; CI passed on first PR head | Trigger live SEO evidence for affected portal components, CSS, mobile scripts, build paths and service worker. Verify deployed revision and extend mobile smoke test separately. |
 
 ## Release gates
 
 - Isolated build, full unit/integration tests and browser regressions; exact Node 22 CI; no unreviewed migrations.
 - Reconcile latest main and concurrent PRs, preserve Blue theme baseline, AI search behavior and branded/manual Zoho reply.
 - Only deploy verified fixes after CI and release gates. Compare live alias revision and public functionality. No production data mutations in this branch.
+
+## Checkpoint: first and second repair batches
+
+- PR #40 initial head e28fe2f: local build, 61 tests passed, one skipped; GitHub Actions run 52475686708 and Vercel preview succeeded. Theme PR #39 merged as 33c7899; recheck CI on the combined branch.
+- PR #41 head 42fe6f3: isolated legacy PDF edit and active/historical eligibility dashboard changes; three targeted tests passed. Full CI and production release pending. Actual legacy URLs remain preserved; no production changes.

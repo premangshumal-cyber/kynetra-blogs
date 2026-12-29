@@ -1,3 +1,4 @@
+import {paletteCSS} from '../lib/brand-theme.js';
 import {allowSearch} from '../lib/discovery/limits.js';
 import {portal} from '../lib/portal.js';
 import {isPortal,sitemap} from '../lib/seo.js';
@@ -22,6 +23,19 @@ export function readerHandler({db:provided,resolve=activeDatabase}={}){
   try{
    if(req.query.article)return redirect('/article/'+encodeURIComponent(req.query.article));
    const route=('/'+String(req.query.route||'').replace(/^\/+/,'')).replace(/\/+$/,'')||'/';
+   if(route==='/brand-palette'){
+    res.setHeader('Cache-Control','public, max-age=0, must-revalidate');
+    res.setHeader('X-Robots-Tag','noindex');
+    try{
+     const db=provided===undefined?await resolve():provided;
+     const {rows:[row]}=await db.query("SELECT live->>'brandTheme' AS brand FROM appearance WHERE singleton=1");
+     res.setHeader('Vercel-CDN-Cache-Control','public, s-maxage=30');
+     return send(200,paletteCSS(row?.brand),'text/css');
+    }catch{
+     res.setHeader('Cache-Control','no-store');
+     return send(503,'','text/css');
+    }
+   }
    if(route.startsWith('/preview')||route.startsWith('/draft')||req.query.preview)return error(404);
    // Avoid opening a sleeping database for static or impossible routes.
    const listing=isPortal(route);
