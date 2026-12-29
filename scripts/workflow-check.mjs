@@ -20,6 +20,14 @@ const go=path=>reader.goto(server.url+path);
 try{
  await studio.goto(server.url+'/studio');await fill('#token',server.secret);await click('#connect');
  await studio.locator('#metrics strong').first().waitFor();
+ // An authenticated reload must reuse the first successful session summary.
+ let restoredSummaries=0;
+ const countSummary=req=>{if(req.url().endsWith('/api/content')&&req.method()==='POST'&&req.postDataJSON()?.action==='list'&&req.postDataJSON()?.summaries===true)restoredSummaries++};
+ studio.on('request',countSummary);
+ await studio.reload();await studio.locator('#metrics strong').first().waitFor();
+ assert.equal(restoredSummaries,1,'Exactly one session summary on restoration');
+ studio.off('request',countSummary);
+
  assert.equal(await studio.getByRole('button',{name:/article/i}).count(),0);
  await click('#new');await fill('#notice-form [name=title]','Research position in ecology');
  await fill('#notice-form [name=description]','Apply at the university.');

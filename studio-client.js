@@ -82,8 +82,9 @@ function show(view,opts={}){
  if(view==='local')guard(listLocal)();if(view==='media')guard(mediaLibrary)();
 }
 for(const b of document.querySelectorAll('[data-page]'))b.onclick=guard(async()=>{await persist();show(b.dataset.page)});
-async function enter(online){
- connected=online;if(online)state=await api('list',{summaries:true});
+async function enter(online,summary){
+ if(online)state=summary??await api('list',{summaries:true});
+ connected=online;
  $('login').hidden=true;$('workspace').hidden=false;$('logout').hidden=false;render();network();show(online?'dashboard':'local');
 }
 $('sign-in').onsubmit=guard(async e=>{e.preventDefault();await api('login',{},$('token').value);$('token').value='';await enter(true);status('Signed in')});
@@ -186,4 +187,4 @@ $('commands').onclick=()=>{$('palette').showModal();palette();$('command-query')
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$('workspace').hidden){e.preventDefault();$('commands').click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&current){e.preventDefault();guard(()=>save('draft'))()}});
 const modules=management({guard,status,button,download,enter});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/studio-sw.js').then(()=>navigator.serviceWorker.ready).then(reg=>reg.active?.postMessage({type:'PREPARE_STUDIO'})).catch(()=>status('Offline application caching unavailable in this browser.'));
-api('list',{summaries:true}).then(async data=>{state=data;await enter(true)}).catch(()=>{});
+api('list',{summaries:true}).then(data=>enter(true,data)).catch(()=>{});

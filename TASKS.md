@@ -1,0 +1,33 @@
+# Kynetra audit repair tracker — 29 December 2026
+
+Baseline: `main` at `0a35899f2befae4362e5dbc8cf5f3ac3a093b642`, Vercel production READY. Preserve the live site design, publishing data, Studio/Zoho workflow and ₹0 additional cost. A separate brand-theme PR #39 is in progress; do not fold it into this repair branch. Older draft infrastructure and search PRs are evidence, not release candidates to merge wholesale.
+
+| Audit item | Status | Evidence / next action |
+|---|---|---|
+| AI ranking refresh | Open | Preserve revision-bound scores; design a deterministic offline update and publication gate; do not make up eligibility. |
+| PDF search | Open | Reuse the verified preview passage inventory only after matching current source digests/revisions (PR #30, recovery report), not the entire fixture database. |
+| Eligibility coverage | Dashboard fix in PR #41; editorial review open | Review official sources, highest priority deadlines first; unknown remains unknown. Do not silently approve missing rules. |
+| Recovery / score invalidation | Open | Verify isolated PostgreSQL and media restore; preserve revisions, revoke sessions, regenerate score bindings without weakening stale-write protection. |
+| Studio restoration | Merged in PR #40; awaiting live verification | Reuse initial successful session summary, avoid duplicated request; assert one on authenticated reload. Full repeat-submit and delayed dashboard checks remain. |
+| Search query cost | Open | Benchmark grouped term aggregation and compare complete results, including empty tags, exact title, archive, filter and pagination. |
+| Malformed PDF reference | Edit preservation implemented in PR #41; document comparison open | Compare both official URLs in isolation; never drop a distinct amendment. |
+| Search suggestions | Merged in PR #40; awaiting live verification | Label example scope all categories and states; native URLs clear incompatible filters; ordinary search preserves current explicit filters. Busy indicator keeps mobile icon intact. |
+| Cloudflare proxy | Open | No blind DNS change. Verify free-tier proxy/routing, TLS, Vercel, mail/verification preservation and rollback before any change. |
+| Offline cache | Open | Preserve dated warning and withdrawal protections; cache async; test expiry and normal 503. Coordinate with brand-theme PR's service-worker changes. |
+| Analytics | Open | Label source and reporting day; no silent enablement or collection of raw search text. |
+| Vercel Node configuration | Open | Confirm actual build uses Node 22; align the dashboard without runtime upgrade. |
+| Live monitoring | Merged in PR #40; awaiting live verification | Trigger live SEO evidence for affected portal components, CSS, mobile scripts, build paths and service worker. Verify deployed revision and extend mobile smoke test separately. |
+
+## Release gates
+
+- Isolated build, full unit/integration tests and browser regressions; exact Node 22 CI; no unreviewed migrations.
+- Reconcile latest main and concurrent PRs, preserve Blue theme baseline, AI search behavior and branded/manual Zoho reply.
+- Only deploy verified fixes after CI and release gates. Compare live alias revision and public functionality. No production data mutations in this branch.
+
+## Checkpoint: first and second repair batches
+
+- PR #40 initial head e28fe2f: local build, 61 tests passed, one skipped; GitHub Actions run 52475686708 and Vercel preview succeeded. Theme PR #39 merged as 33c7899; recheck CI on the combined branch.
+- PR #41 head 42fe6f3: isolated legacy PDF edit and active/historical eligibility dashboard changes; three targeted tests passed. Full CI and production release pending. Actual legacy URLs remain preserved; no production changes.
+
+- PR #40 combined with theme passed all three CI jobs (run 52476841287), Vercel preview succeeded, then merged at eee41dd. Production deployment still building at this checkpoint.
+- PR #41 initial CI passed (52476749901); integrate current main and re-run all gates before merging.

@@ -1,0 +1,40 @@
+name: Brand palette comparison
+on:
+  pull_request:
+    branches: [main]
+    paths: ['lib/brand-theme.js','scripts/brand-check.mjs','.github/workflows/brand.yml']
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: original
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci && npx playwright-core install --with-deps chromium
+      - name: Capture original in the same browser
+        run: |
+          cp scripts/brand-check.mjs original/scripts/
+          cd original
+          npm ci
+          npm run build
+          BRAND_SHOTS=../brand-shots node scripts/brand-check.mjs --baseline
+          cd ..
+          mv original "$RUNNER_TEMP/baseline"
+      - run: npm run build && node scripts/brand-check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: brand-comparison
+          path: brand-shots/*.png
+          retention-days: 14

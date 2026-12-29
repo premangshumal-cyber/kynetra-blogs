@@ -37,11 +37,11 @@ header.site nav a[aria-current]{background:var(--tint);color:var(--brand);font-w
 @media(hover:hover){.themebtn:hover{background:var(--tint)}}
 
 /* hero */
-.hero{background:radial-gradient(circle at 85% 0%,rgba(120,150,255,.35),transparent 45%),linear-gradient(135deg,#0c1850 0%,#1b3597 60%,#2b52cf 100%);color:#fff;padding:22px 0 60px;position:relative;overflow:hidden}
+.hero{background:radial-gradient(circle at 85% 0%,var(--hero-light,rgba(120,150,255,.35)),transparent 45%),linear-gradient(135deg,var(--hero-start,#0c1850) 0%,var(--hero-middle,#1b3597) 60%,var(--hero-end,#2b52cf) 100%);color:#fff;padding:22px 0 60px;position:relative;overflow:hidden}
 .hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.13) 1px,transparent 1.5px);background-size:22px 22px;mask-image:linear-gradient(90deg,transparent 20%,#000 100%);-webkit-mask-image:linear-gradient(90deg,transparent 20%,#000 100%);pointer-events:none}
 .hero .wrap{position:relative}
 .hero h1{font:600 clamp(24px,2.5vw,34px)/1.15 var(--serif);margin:0 0 4px;max-width:none;letter-spacing:-.01em}
-.hero-sub{margin:0 0 14px;font-size:16.5px;color:#d5defc;max-width:56ch}
+.hero-sub{margin:0 0 14px;font-size:16.5px;color:var(--hero-caption,#d5defc);max-width:56ch}
 .searchbar{background:var(--surface);border-radius:14px;padding:8px;box-shadow:0 12px 40px rgba(5,12,50,.35);max-width:100%}
 .searchbar form{display:grid;grid-template-columns:minmax(170px,210px) minmax(0,1fr) minmax(170px,210px) auto;gap:8px;margin:0}
 .searchbar select,.searchbar input{font:inherit;font-size:16px;height:44px;width:100%;min-width:0;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
@@ -242,7 +242,7 @@ footer a{color:var(--mute)}footer a:hover{color:var(--brand)}footer .r{margin-le
 .soon-card[data-urgency="later"]{border-left-color:var(--ok-bar)}
 .soon-card[data-urgency="later"] .soon-status{background:var(--ok-bg);color:var(--ok)}
 .hero.slim{padding:18px 0 22px}
-.crumb,.hero-status{font-size:15px;color:#e5eaff;overflow-wrap:anywhere}
+.crumb,.hero-status{font-size:15px;color:var(--hero-crumb,#e5eaff);overflow-wrap:anywhere}
 .crumb a{color:inherit}
 .crumb + h1,.hero-status{margin-top:6px}
 .art{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,24vw,340px);gap:clamp(18px,2vw,28px);align-items:start;margin:24px 0}

@@ -55,7 +55,13 @@ export function managementHandler(db=database()){
    }
    if(['comments','moderate'].includes(b.action))return res.json((await db.query("SELECT c.id,c.display_name,c.message,a.slug FROM reader_comments c JOIN articles a ON a.id=c.article_id WHERE c.status='pending' ORDER BY c.created_at LIMIT 100")).rows);
    if(b.action==='design')return res.json(await readDesign(db.query));
-   if(b.action==='saveDesign')return res.json(await saveDesign(db,b.version,b.design,b.publish===true));
+   if(b.action==='saveDesign'){
+    if(req.headers.origin){
+     let host;try{host=new URL(req.headers.origin).host}catch{}
+     if(host!==req.headers.host)throw problem(403,'Same-origin request required');
+    }
+    return res.json(await saveDesign(db,b.version,b.design,b.publish===true,b.brandOnly===true));
+   }
    if(b.action==='history')return res.json((await db.query('SELECT id,saved_at,document FROM appearance_history ORDER BY id DESC LIMIT 30')).rows);
    if(b.action==='report'){
     const dates=[b.start,b.end];if(!dates.every(v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v)))||b.start>b.end)throw problem(400,'Choose a valid date range.');
