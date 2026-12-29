@@ -3,6 +3,8 @@ import {createHash} from 'node:crypto';
 import {build} from 'esbuild';
 import {splitInteractionCss} from './experience-css.mjs';
 await mkdir('public/fonts',{recursive:true});
+const releaseCommit=process.env.VERCEL_GIT_COMMIT_SHA||process.env.GITHUB_SHA||'';
+await writeFile('public/release.json',JSON.stringify({commit:/^[a-f0-9]{40}$/i.test(releaseCommit)?releaseCommit.toLowerCase():null}));
 for(const file of ['site.js','style.css','studio.html','studio-ui.css','brand.svg','social-card.png','robots.txt','ads.txt','version.json','BingSiteAuth.xml','948ed68e4abf4b56a6696e4abc74c741.txt'])await copyFile(file,'public/'+file);
 await mkdir('public/assets',{recursive:true});
 for(const file of ['theme','notice-detail']){

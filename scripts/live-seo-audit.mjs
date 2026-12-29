@@ -2,9 +2,13 @@ import {writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const base='https://kynetra.in';
 const read=async p=>{const r=await fetch(base+p,{redirect:'follow',signal:AbortSignal.timeout(20000)});return {path:p,status:r.status,url:r.url,body:await r.text(),type:r.headers.get('content-type')}};
-let home;
-for(let i=0;i<18;i++){try{home=await read('/');if(home.status===200&&home.body.includes('/editorial-policy')&&home.body.includes('/phd-admissions/'))break}catch{}await new Promise(r=>setTimeout(r,10000))}
-assert.ok(home?.body.includes('/phd-admissions/'),'New SEO deployment was not live');
+const expected=process.env.KYNETRA_EXPECTED_RELEASE||process.env.GITHUB_SHA||'';
+if(expected)assert.match(expected,/^[a-f0-9]{40}$/i,'Expected commit SHA');
+let observed;
+for(let i=0;i<18;i++){try{const release=await read('/release.json');if(release.status===200)observed=JSON.parse(release.body).commit;if(observed&&(!expected||observed===expected))break}catch{}await new Promise(r=>setTimeout(r,10000))}
+assert.ok(observed&&(!expected||observed===expected),`Requested release not live: expected ${expected||'valid SHA'}, observed ${observed||'none'}`);
+const full=process.env.KYNETRA_FULL_SEO_AUDIT==='1';
+const samplePaths=(paths,limit=12)=>full||paths.length<=limit?paths:Array.from({length:limit},(_,i)=>paths[Math.floor(i*(paths.length-1)/(limit-1))]);
 const results=[];
 const inspect=async p=>{const r=await read(p);assert.equal(r.status,200,p);const entry={path:p,status:r.status,final:r.url};if(r.type?.includes('text/html')){entry.title=r.body.match(/<title>([^<]+)<\/title>/)?.[1];entry.h1=(r.body.match(/<h1[ >]/g)||[]).length;entry.canonical=r.body.match(/rel="canonical" href="([^"]+)"/)?.[1];entry.schema=JSON.parse(r.body.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1]||'{}')['@graph']?.map(x=>x['@type'])||[];assert.equal(entry.h1,1,p);assert.ok(entry.title&&entry.canonical,p)}results.push(entry);return r};
 for(const p of ['/','/about','/contact','/privacy','/accessibility','/terms','/editorial-policy','/advertising','/disclaimer','/phd-admissions/','/phd-admissions/geography/','/research-projects/','/research-projects/environmental-science/','/central-government-jobs/','/state-government-jobs/','/state-government-jobs/west-bengal/','/archive/','/notifications','/notifications?kind=project','/notifications?kind=state&region=West+Bengal'])await inspect(p);
@@ -14,14 +18,17 @@ assert.ok(sm.body.includes('/editorial-policy</loc>'));assert.ok(!sm.body.includ
 const notices=[...sm.body.matchAll(/<loc>https:\/\/kynetra\.in(\/notice\/[^<]+)<\/loc>/g)].map(m=>m[1]);assert.ok(notices.length);
 const sample=await inspect(notices[0]);assert.ok(sample.body.includes('Last updated'));assert.ok(sample.body.includes('Read the notification PDF')||sample.body.includes('Open official website'));assert.ok(sample.body.includes('data-notification='));
 const pages=[...sm.body.matchAll(/<loc>https:\/\/kynetra\.in([^<]+)<\/loc>/g)].map(m=>m[1]);
-for(let i=0;i<pages.length;i+=5)await Promise.all(pages.slice(i,i+5).map(async path=>{
+const sampledPages=samplePaths(pages.filter(path=>!results.some(r=>r.path===path)),20);
+for(let i=0;i<sampledPages.length;i+=3)await Promise.all(sampledPages.slice(i,i+3).map(async path=>{
  const r=await inspect(path);assert.ok(r.body.includes('data-portal'),path);
  assert.ok(r.body.includes('rel="canonical" href="'+base+path+'"'),path);
  assert.ok(!r.body.includes('content="noindex'),path);
 }));
-const old=await Promise.allSettled(notices.map(async p=>{const id=p.match(/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/g)?.at(-1);assert.ok(id);const r=await read('/notification/'+id);assert.equal(r.status,200);assert.ok(r.body.includes(base+p));return {id,status:r.status}}));
-const oldOK=old.filter(x=>x.status==='fulfilled').length;assert.equal(oldOK,notices.length);
+const sampledNotices=samplePaths(notices);const old=[];
+for(let i=0;i<sampledNotices.length;i+=3)old.push(...await Promise.allSettled(sampledNotices.slice(i,i+3).map(async p=>{const id=p.match(/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/g)?.at(-1);assert.ok(id);const r=await read('/notification/'+id);assert.equal(r.status,200);assert.ok(r.body.includes(base+p));return {id,status:r.status}})));
+const oldOK=old.filter(x=>x.status==='fulfilled').length;assert.equal(oldOK,sampledNotices.length);
 const assets=await Promise.all(['favicon.ico','favicon.svg','favicon-32.png','apple-touch-icon.png','icon-192.png','icon-512.png','site.webmanifest','social-card.png'].map(async f=>{const r=await fetch(base+'/'+f);assert.equal(r.status,200,f);return {asset:f,status:r.status,contentType:r.headers.get('content-type')}}));
 const redirects=await Promise.all(['http://kynetra.in/','https://www.kynetra.in/'].map(async u=>{const r=await fetch(u,{redirect:'manual'});return {url:u,status:r.status,location:r.headers.get('location')}}));
-const out={checkedAt:new Date().toISOString(),pages:results,noticeCount:notices.length,legacyNoticeURLsPassed:oldOK,assets,redirects};
+const finalRelease=await read('/release.json');assert.equal(JSON.parse(finalRelease.body).commit,observed,'Production release changed during audit');
+const out={checkedAt:new Date().toISOString(),release:observed,fullAudit:full,pages:results,noticeCount:notices.length,legacyNoticeURLsChecked:sampledNotices.length,legacyNoticeURLsPassed:oldOK,assets,redirects};
 await writeFile('live-seo-evidence.json',JSON.stringify(out,null,2));console.log(JSON.stringify(out,null,2));

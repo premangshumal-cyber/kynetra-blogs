@@ -64,6 +64,7 @@ try{
  for(const expected of ['Dear Test,','[Write your response here]','Kynetra Support Team','Important information'])assert.ok(replyBody.includes(expected),expected);
  assert.equal(preparedReply.searchParams.has('bcc'),false);
  await studio.getByRole('button',{name:'Resolve',exact:true}).click();await studio.getByText('No messages in this view.').waitFor();
+ await enter('analytics');await click('#report-load');await studio.getByText(/Studio first-party counts \(UTC dates\)/).waitFor();assert.match(await studio.locator('#report-summary').innerText(),/currently disabled.*does not establish zero visitors.*Vercel Web Analytics is a separate source/);
  await enter('pages');await studio.locator('#page-key').selectOption('privacy');await studio.waitForFunction(()=>document.querySelector('#page-title').value==='Privacy policy');
  await fill('#page-heading','Reader information');await fill('#page-body','First version <script>ignored</script>');await click('#save-page');await until('Page draft saved');
  await go('/privacy');assert.equal(await reader.getByText('Reader information').count(),0);
