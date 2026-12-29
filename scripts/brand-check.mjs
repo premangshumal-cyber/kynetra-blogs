@@ -14,7 +14,7 @@ const signature=()=>Array.from(document.querySelectorAll('body *'),node=>{
   s.backgroundImage.startsWith('url(')?'image':s.backgroundImage,s.borderColor,
   s.borderRadius,s.fontSize,s.fontFamily,s.fontWeight,s.boxShadow,s.filter];
 });
-async function compare(width,shot){
+async function compare(page,width,shot){
  const key=root+'/styles-'+width+'.json';
  const actual=JSON.stringify(await page.evaluate(signature));
  if(baseline)return writeFile(key,actual);
@@ -73,7 +73,7 @@ try{
  for(const width of sizes){
   await inspect(page,'/',width);
   const shot=await snap(baseline?'base':'blue',width);
-  const equal=await compare(width,shot);
+  const equal=await compare(page,width,shot);
   if(!baseline&&!equal)differences.push(width);
  }
  if(!baseline){
