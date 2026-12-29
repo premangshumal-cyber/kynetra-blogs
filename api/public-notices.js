@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {withDatabase} from '../lib/active-storage.js';
 import {listNotices,getNotice,termList} from '../lib/opportunities.js';
 import {kinds,regions,noticePath} from '../lib/academic.js';
+import {isOfficialPdfSource} from '../lib/notice-actions.js';
 
 const version=1;
 const allowed=['kind','region','subject','institution','qualification','category','q','page','archive'];
@@ -32,7 +33,7 @@ export function publicNoticeHandler(db){return async(req,res)=>{
   if(Object.values(input).some(v=>typeof v!=='string'))return res.status(400).json({error:'Invalid query.'});
   if(input.id){
    const n=await getNotice(db.query,input.id);
-   const source=safeUrl(n.source_url),direct=source&&/\.pdf(?:$|[?#])/i.test(source);
+   const source=safeUrl(n.source_url),direct=source&&isOfficialPdfSource(source);
    return res.json({version,item:{...summary(n),description:n.description,official_url:direct?null:source,pdf_url:/^[a-f0-9]{64}\.pdf$/.test(n.pdf||'')?'/api/media?id='+n.pdf:direct?source:null,application_url:safeUrl(n.metadata?.application),amendment_url:safeUrl(n.metadata?.amendment),reference:n.metadata?.reference||null,verified:n.metadata?.verified||null}});
   }
   if(input.view==='terms')return send(req,res,{version,terms:await termList(db.query,true),kinds,regions},Object.keys(input).length===1);

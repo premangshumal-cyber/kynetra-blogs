@@ -40,6 +40,10 @@ test('mobile API reflects publishing, editing, archiving and deletion without St
   assert.equal((await call({archive:'1'})).body.items[0].title,'Updated mobile test');
   await save({...base,...edited,state:'deleted'});
   assert.equal((await call({id:pub.id})).status,404);
+  const wrapper='https://www.cdac.in/index.aspx?dynamicid=PDF%2FAdmission+Booklet+V1_0.pdf&id=acts_photo';
+  const wrapped=await save({...base,title:'Official wrapped PDF',source_url:wrapper,state:'published'});
+  const wrappedDetail=(await call({id:wrapped.id})).body.item;
+  assert.equal(wrappedDetail.pdf_url,wrapper);assert.equal(wrappedDetail.official_url,null);
   assert.equal((await call({},'POST')).status,405);
  }finally{await server.close()}
 });

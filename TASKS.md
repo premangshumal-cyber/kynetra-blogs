@@ -8,7 +8,7 @@ Baseline: `main` at `0a35899f2befae4362e5dbc8cf5f3ac3a093b642`, Vercel productio
 | PDF search | Open | Reuse the verified preview passage inventory only after matching current source digests/revisions (PR #30, recovery report), not the entire fixture database. |
 | Eligibility coverage | Dashboard fix merged in PR #41; editorial review open | Review official sources, highest priority deadlines first; unknown remains unknown. Do not silently approve missing rules. |
 | Recovery / score invalidation | Open | Verify isolated PostgreSQL and media restore; preserve revisions, revoke sessions, regenerate score bindings without weakening stale-write protection. |
-| Studio restoration | PR #40 live; shared sign-in lock/retry implemented | Reuse initial successful session summary, avoid duplicated request; assert one on authenticated reload. Full repeat-submit and delayed dashboard checks remain. |
+| Studio restoration | PR #40 live; shared sign-in lock/retry merged in PR #46 | Reuse initial successful session summary, avoid duplicated request; assert one on authenticated reload. Full repeat-submit and delayed dashboard checks remain. |
 | Search query cost | Merged in PR #42; live example parity verified | Benchmark grouped term aggregation and compare complete results, including empty tags, exact title, archive, filter and pagination. |
 | Malformed PDF reference | Edit preservation merged in PR #41; document comparison open | Compare both official URLs in isolation; never drop a distinct amendment. |
 | Search suggestions | Merged in PR #40; live smoke verified | Label example scope all categories and states; native URLs clear incompatible filters; ordinary search preserves current explicit filters. Busy indicator keeps mobile icon intact. |
@@ -59,3 +59,7 @@ Baseline: `main` at `0a35899f2befae4362e5dbc8cf5f3ac3a093b642`, Vercel productio
 - PR #42 production READY; five live search example counts matched prior audit exactly (8, 1, 1, 1, 2).
 - PR #45 all CI jobs and preview passed, merged 8771b6e; live release.json returned the exact commit with no-store, Studio bundle includes analytics source/UTC explanations. Live SEO and Lighthouse workflow 52481051986 and standard push CI 52481051942 succeeded.
 - Shared token/named login lock and retryable dashboard preparation adapted from earlier tested PR #23 onto latest main; build passed, targeted browser regression pending.
+
+- PR #46 exact head CI run 52481406971 passed all three jobs, including rapid token/named login and retry after synthetic 503; merged 3e71cdd. Live verification pending.
+- Verified C-DAC admission booklet wrapper is an official PDF despite ASPX query URL; narrowly handled known route for web/mobile PDF links. Local build and three targeted tests passed. Existing worker ingestion deliberately remains separately gated.
+- Local CPU worker proof: downloaded existing pinned E5 model and tokenizer, matched all four SHA-256 digests; original encoder produced finite 384-dimensional query/passage vectors, geography topic reproduced existing isolated preview vector exactly. No paid inference, credential use, or production writes.
