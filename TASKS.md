@@ -12,7 +12,7 @@ Baseline: `main` at `0a35899f2befae4362e5dbc8cf5f3ac3a093b642`, Vercel productio
 | Search query cost | Draft PR #42, parity/performance review | Benchmark grouped term aggregation and compare complete results, including empty tags, exact title, archive, filter and pagination. |
 | Malformed PDF reference | Edit preservation merged in PR #41; document comparison open | Compare both official URLs in isolation; never drop a distinct amendment. |
 | Search suggestions | Merged in PR #40; live smoke verified | Label example scope all categories and states; native URLs clear incompatible filters; ordinary search preserves current explicit filters. Busy indicator keeps mobile icon intact. |
-| Cloudflare proxy | Open | No blind DNS change. Verify free-tier proxy/routing, TLS, Vercel, mail/verification preservation and rollback before any change. |
+| Cloudflare proxy | Verified, DNS-only intentionally | Active Free zone, 21 records; both apex A and www DNS-only, matching Vercel guidance to avoid double CDN and WAF interference. No DNS changes. |
 | Offline cache | Implemented; isolated tests passed | Preserve dated warning and withdrawal protections; cache async; test expiry and normal 503. Coordinate with brand-theme PR's service-worker changes. |
 | Analytics | Open | Label source and reporting day; no silent enablement or collection of raw search text. |
 | Vercel Node configuration | Verified complete | Updated only the project nodeVersion to 22.x and read it back. Existing package engine and CI already use Node 22. |
@@ -36,3 +36,7 @@ Baseline: `main` at `0a35899f2befae4362e5dbc8cf5f3ac3a093b642`, Vercel productio
 - PR #41 combined run 52477252302 passed all three jobs, preview passed, merged at 8821737; deployment pending.
 - PR #42 grouped query: three targeted tests passed, 30-run paired benchmark twice; restricted p95 inconsistent. Keep draft pending representative isolated PostgreSQL checks and full result parity.
 - Offline cache: five isolated worker tests and build passed, including asynchronous save, six-hour expiry, stale withdrawal eviction, errors, privacy and search bypass. Browser tests pending; preserve Red/Blue theme behavior.
+
+- PR #41 production READY at 8821737. Live Studio bundle contains the new labels; archived Delhi merit notice and archive return 200. Official legacy URL and source URL differ only by `#page=1`; the shared network resource returned HTTP 200 PDF. Original DB row preserved.
+- Current production published IDs/revisions exactly match all 299 score rows; 123 current and 176 expired; counts unchanged. Read-only geography score comparison with isolated preview matched all 299 integer scores. Recovery ZIP exists in private Library; separate key resides on owner Windows computer, currently unavailable. Full PostgreSQL replay and media verification remain gated on authorized key access.
+- Cloudflare DNS-only is intentional: https://vercel.com/docs/security/reverse-proxy and https://vercel.com/kb/guide/vercel-waf-vs-cloudflare-waf. No proxy or mail changes are justified.
