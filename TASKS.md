@@ -66,3 +66,5 @@ Baseline: `main` at `0a35899f2befae4362e5dbc8cf5f3ac3a093b642`, Vercel productio
 
 ## Explore More (feature/explore-more-utilities)
 Isolated feature branch. No production writes. Shared navigation, local tools and opt-in paper catalogue. See docs/explore.md for test boundaries and release gates.
+
+- Explore More continuation: corrected image byte-ceiling search; solid background replacement, source density, browser-local reusable presets, local printed-English OCR and destructive image-only PDF redaction implemented. PYQ bounded search/pagination, duplicate-safe schema and metadata backup/draft review implemented and tested in isolation. See docs/explore.md release gates. Keep production and KYNETRA_PYQ unchanged; no Office-conversion fidelity or AI segmentation claim.

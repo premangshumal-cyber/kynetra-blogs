@@ -44,8 +44,8 @@ export async function testServer(){
     return res.status(405).end();
    }
    const path=url.pathname==='/studio'?'/studio.html':url.pathname;
-   if(/^\/(?:[\w-]+\.(?:js|css|html|txt|svg|png|ico|webmanifest)|assets\/(?:theme|notice-detail)(?:\.interaction)?\.css|assets\/experience\.css|fonts\/[\w.-]+)$/.test(path)){
-    try{const b=await readFile(join('public',path));res.setHeader('Content-Type',mt[path.split('.').at(-1)]||'application/octet-stream');return res.end(b)}catch{return res.status(404).end()}
+   if(/^\/(?:[\w-]+\.(?:js|css|html|txt|svg|png|ico|webmanifest)|assets\/(?:theme|notice-detail)(?:\.interaction)?\.css|assets\/experience\.css|fonts\/[\w.-]+|pdf-assets\/(?:cmaps|standard_fonts)\/[\w.-]+|ocr-assets\/v7\/[\w.-]+)$/.test(path)){
+    try{const b=await readFile(join('public',path));res.setHeader('Content-Type',mt[path.split('.').at(-1)]||'application/octet-stream');if(path==='/ocr-assets/v7/worker.min.js')res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'");return res.end(b)}catch{return res.status(404).end()}
    }
    req.query.route=url.pathname.slice(1);return await reader(req,res);
   }catch(e){console.error('Integration server',e.message);if(!res.headersSent)res.statusCode=500;res.end()}

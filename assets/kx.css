@@ -153,3 +153,11 @@
   margin-bottom: 10px;
   border-block: 1px solid var(--line);
 }
+.kx button:disabled { cursor: not-allowed; }
+.kx label:has(input[type='checkbox']) { min-height:44px; padding-block:6px; }
+.kx .row button, .kx .row .save { min-height:44px; }
+.kx [role='status'] { min-height:1.5em; }
+.kx textarea { min-height:120px; max-width:100%; }
+.kx ol { padding-inline-start:24px; }
+.kx ol li { margin-block:8px; }
+@media (prefers-reduced-motion: reduce) { .kx *, .kx *::before, .kx *::after { scroll-behavior:auto!important; transition:none!important; animation:none!important; } }

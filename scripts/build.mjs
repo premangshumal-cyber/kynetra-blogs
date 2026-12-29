@@ -10,7 +10,8 @@ await mkdir('public/assets',{recursive:true});
 const toolLicences=['pdf-lib/LICENSE.md','@pdf-lib/standard-fonts/LICENSE.md','@pdf-lib/upng/LICENSE','pako/LICENSE','tslib/LICENSE.txt','pdfjs-dist/LICENSE','@zip.js/zip.js/LICENSE'];
 await writeFile('public/tool-licenses.txt',(await Promise.all(toolLicences.map(async f=>f+'\n'+await readFile('node_modules/'+f,'utf8')))).join('\n'));
 await copyFile('assets/kx.css','public/kx.css');
-await build({entryPoints:['kx','papers','bench','pixels','documents','render','job','pack'].map(n=>'web/'+n+'.js'),bundle:true,external:['/documents.js','/render.js','/job.js','/pack.js','/bench.js'],outdir:'public',format:'esm',minify:true});
+await import('./ocr-assets.mjs');
+await build({entryPoints:['kx','papers','bench','pixels','documents','render','job','pack','redaction'].map(n=>'web/'+n+'.js'),bundle:true,external:['/documents.js','/render.js','/job.js','/pack.js','/bench.js','/redaction.js','/ocr.js'],outdir:'public',format:'esm',minify:true});
 for(const file of ['theme','notice-detail']){
  const split=splitInteractionCss(await readFile('assets/'+file+'.css','utf8'));
  await writeFile('public/assets/'+file+'.css',split.critical);

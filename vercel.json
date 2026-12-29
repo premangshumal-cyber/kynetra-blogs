@@ -112,6 +112,14 @@
       ]
     },
     {
+      "source": "/ocr-assets/v7/:file",
+      "headers": [{"key":"Cache-Control","value":"public, max-age=86400, stale-while-revalidate=604800"}]
+    },
+    {
+      "source": "/ocr-assets/v7/worker.min.js",
+      "headers": [{"key":"Content-Security-Policy","value":"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'"}]
+    },
+    {
       "source": "/studio(.*)",
       "headers": [
         {

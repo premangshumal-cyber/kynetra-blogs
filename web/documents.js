@@ -1,4 +1,4 @@
-import { PDFDocument, degrees, PDFName, PDFDict, PDFTextField } from 'pdf-lib';
+import { PDFDocument, degrees, PDFName, PDFDict, PDFArray, PDFTextField } from 'pdf-lib';
 import { surface, encode } from './pixels.js';
 export function sequence(value, count) {
   if (!value.trim()) return Array.from({ length: count }, (_, i) => i + 1);
@@ -20,41 +20,34 @@ async function load(file) {
   });
   if (!doc.getPageCount() || doc.getPageCount() > 80)
     throw Error('Choose a PDF with 1–80 pages.');
-  for (const [, obj] of doc.context.enumerateIndirectObjects()) {
-    const d = obj.dict || obj;
-    if (d instanceof PDFDict) {
-      for (const k of [
-        'JS',
-        'JavaScript',
-        'OpenAction',
-        'AA',
-        'Launch',
-        'EmbeddedFiles',
-        'XFA',
-        'RichMedia',
-      ])
-        if (d.has(PDFName.of(k)))
-          throw Error('Active or embedded PDF content is unsupported.');
-      if (
-        [
-          '/JavaScript',
-          '/Launch',
-          '/GoToR',
-          '/SubmitForm',
-          '/ImportData',
-        ].includes(String(d.get(PDFName.of('S'))))
-      )
-        throw Error('Active PDF actions are unsupported.');
+  // Inspect indirect and nested direct dictionaries/arrays. PDFDict.dict is a
+  // Map, so checking obj.dict first would silently skip ordinary dictionaries.
+  const forbiddenKeys = ['JS','JavaScript','OpenAction','AA','Launch','EmbeddedFiles','XFA','RichMedia','RichMediaContent','RichMediaSettings','3D','Movie','Sound','AF'];
+  const forbiddenActions = new Set(['/JavaScript','/Launch','/GoToR','/SubmitForm','/ImportData','/GoToE','/Rendition','/Movie','/Sound']);
+  const seen = new Set(), pending = doc.context.enumerateIndirectObjects().map(([,obj])=>obj);
+  while(pending.length){
+    const obj=pending.pop();if(!obj||seen.has(obj))continue;seen.add(obj);
+    if(seen.size>200000)throw Error('PDF object limit exceeded. Split the document first.');
+    if(obj instanceof PDFArray){for(let i=0;i<obj.size();i++)pending.push(obj.get(i));continue;}
+    const d=obj instanceof PDFDict?obj:obj.dict;
+    if(!(d instanceof PDFDict))continue;
+    if(forbiddenKeys.some(k=>d.has(PDFName.of(k))))throw Error('Active or embedded PDF content is unsupported.');
+    if(forbiddenActions.has(String(d.get(PDFName.of('S')))))throw Error('Active PDF actions are unsupported.');
+    if(String(d.get(PDFName.of('S')))==='/URI'){
+      const uri=doc.context.lookup(d.get(PDFName.of('URI')))?.decodeText?.()||'';
+      if(!/^(https?:|mailto:)/i.test(uri))throw Error('Unsafe PDF link is unsupported.');
     }
+    for(const [,value] of d.entries())pending.push(value);
   }
   return doc;
 }
 async function photo(doc, file) {
   const im = await createImageBitmap(file);
-  const c = surface(im.width, im.height);
-  c.getContext('2d').drawImage(im, 0, 0);
-  im.close();
-  return doc.embedPng(await (await encode(c, 'image/png')).arrayBuffer());
+  try {
+    const c = surface(im.width, im.height);
+    c.getContext('2d').drawImage(im, 0, 0);
+    return await doc.embedPng(await (await encode(c, 'image/png')).arrayBuffer());
+  } finally {im.close();}
 }
 export async function documents(files, o, emit) {
   let out = await PDFDocument.create(),
@@ -72,6 +65,7 @@ export async function documents(files, o, emit) {
   };
   for (const f of files) {
     if (f.kind === 'image') {
+      if(out.getPageCount()>=80)throw Error('Limit output to 80 pages.');
       const img = await photo(out, f.file);
       let [w, h] = o.paper === 'Letter' ? [612, 792] : [595, 842];
       if (o.orientation === 'Landscape') [w, h] = [h, w];
@@ -100,11 +94,13 @@ export async function documents(files, o, emit) {
         async (blob, n, count, w, h) => {
           if (!o.raster)
             return emit('page-' + ++index + '.jpg', blob, 'Page ' + n);
+          if(out.getPageCount()>=80)throw Error('Limit output to 80 pages.');
           const img = await out.embedJpg(await blob.arrayBuffer());
           out
             .addPage([w, h])
             .drawImage(img, { x: 0, y: 0, width: w, height: h });
         },
+        o.raster && o.max ? Math.max(1,Math.floor((o.max*1000-4096-pages.length*1024)/pages.length)) : 0,
       );
       continue;
     }

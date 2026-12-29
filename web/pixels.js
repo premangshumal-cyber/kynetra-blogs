@@ -1,3 +1,4 @@
+import { cutout, rgb } from './cutout.js';
 export function size(w, h) {
   if (
     !Number.isInteger(w) ||
@@ -9,14 +10,16 @@ export function size(w, h) {
   )
     throw Error('Use positive dimensions up to 8192 px and 12 megapixels.');
 }
-export async function inspect(file) {
+export async function inspect(file, metadata = false) {
   if (!file.size || file.size > 24000000)
     throw Error('Choose a non-empty file up to 24 MB.');
   const a = new Uint8Array(await file.slice(0, 262144).arrayBuffer()),
     v = new DataView(a.buffer);
   const s = (i, n) => String.fromCharCode(...a.slice(i, i + n));
   let w, h;
+  let sourceDpi = null;
   if (s(0, 5) === '%PDF-') return 'pdf';
+  if (a.length < 30) throw Error('Unsupported or damaged image.');
   if (
     v.getUint32(0) === 0x89504e47 &&
     v.getUint32(4) === 0x0d0a1a0a &&
@@ -24,10 +27,16 @@ export async function inspect(file) {
   ) {
     w = v.getUint32(16);
     h = v.getUint32(20);
+    for (let pos=8;pos+12<=a.length;){
+      const len=v.getUint32(pos), type=s(pos+4,4);
+      if(type==='acTL')throw Error('Animated PNG is unsupported. Export a static image.');
+      if(type==='pHYs'&&len===9&&pos+21<=a.length&&a[pos+16]===1)sourceDpi=[v.getUint32(pos+8)*0.0254,v.getUint32(pos+12)*0.0254];
+      if(type==='IDAT'||len>a.length-pos-12)break;pos+=len+12;
+    }
   }
   if (s(0, 4) === 'RIFF' && s(8, 4) === 'WEBP') {
     const t = s(12, 4);
-    if (t === 'VP8X' && !(a[20] & 2)) {
+    if (t === 'VP8X' && a.length >= 31 && !(a[20] & 2)) {
       w = (v.getUint32(24, true) & 0xffffff) + 1;
       h = (v.getUint32(27, true) & 0xffffff) + 1;
     }
@@ -49,13 +58,14 @@ export async function inspect(file) {
         break;
       }
       const len = v.getUint16(i + 2);
+      if(a[i+1]===224&&len>=16&&i+18<=a.length&&s(i+4,4)==='JFIF'&&[1,2].includes(a[i+11])){const k=a[i+11]===2?2.54:1;sourceDpi=[v.getUint16(i+12)*k,v.getUint16(i+14)*k];}
       if (len < 2) break;
       i += 2 + len;
     }
   if (!w || !h)
     throw Error('Unsupported or damaged file. Use JPEG, PNG or static WebP.');
   size(w, h);
-  return 'image';
+  return metadata ? {kind:'image',width:w,height:h,dpi:sourceDpi?.every(n=>n>0&&Number.isFinite(n)) ? sourceDpi.map(n=>Math.round(n*10)/10) : null} : 'image';
 }
 export function surface(w, h) {
   size(w, h);
@@ -90,12 +100,13 @@ export async function pixels(files, o, emit) {
     let lo = 0.05,
       hi = o.quality / 100,
       b = await encode(c, type, hi, o.dpi);
-    if (o.max && b.size > o.max && ext !== 'png') {
+    const ceiling = o.max * 1000;
+    if (ceiling && b.size > ceiling && ext !== 'png') {
       b = await encode(c, type, lo, o.dpi);
-      for (let i = 0; i < 7 && b.size <= o.max; i++) {
+      for (let i = 0; i < 7 && b.size <= ceiling; i++) {
         let q = (hi + lo) / 2,
           r = await encode(c, type, q, o.dpi);
-        if (r.size <= o.max) {
+        if (r.size <= ceiling) {
           lo = q;
           b = r;
         } else hi = q;
@@ -119,8 +130,10 @@ export async function pixels(files, o, emit) {
     const sum = lengths.reduce((a, b) => a + b);
     const c = surface(vertical ? scale : sum, vertical ? sum : scale),
       g = c.getContext('2d');
-    g.fillStyle = o.fill;
-    g.fillRect(0, 0, c.width, c.height);
+    if (!o.clear || ext === 'jpg') {
+      g.fillStyle = o.fill;
+      g.fillRect(0, 0, c.width, c.height);
+    }
     let pos = 0;
     for (const [i, f] of files.entries()) {
       const im = await createImageBitmap(f.file);
@@ -139,6 +152,17 @@ export async function pixels(files, o, emit) {
     const im = await createImageBitmap(f.file);
     try {
       let [x, y, w, h] = o.rect || [0, 0, im.width, im.height];
+      if (o.tool === 'background') {
+        if(im.width*im.height>6000000)throw Error('Background editing supports up to 6 megapixels. Resize first.');
+        const c = surface(im.width, im.height), g = c.getContext('2d', {willReadFrequently:true});
+        g.drawImage(im,0,0);
+        const data = g.getImageData(0,0,c.width,c.height);
+        const n = cutout(data.data,c.width,c.height,rgb(o.background),o.tolerance,o.clear && ext !== 'jpg' ? null : rgb(o.fill));
+        g.putImageData(data,0,0);
+        if (!n) throw Error('No matching edge pixels. Sample the background colour or adjust tolerance.');
+        await save(c);
+        continue;
+      }
       if (o.tool === 'split') {
         if (o.cols * o.rows > 36 || o.cols > w || o.rows > h)
           throw Error('Choose up to 36 tiles within the picture.');

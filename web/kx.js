@@ -1,5 +1,5 @@
 const root = document.querySelector('.kx');
-const search = root.querySelector('input');
+const search = root.querySelector('#kx-search');
 if (search) {
   const entries = [...root.querySelectorAll('[data-entry]')];
   search.oninput = () => {
@@ -15,8 +15,8 @@ if (search) {
       ? count + ' results'
       : 'No matches. Try a shorter search.';
   };
-} else
-  import('/bench.js')
+} else if (root.dataset.tool !== 'pyq')
+  (root.dataset.tool === 'redact' ? import('/redaction.js') : root.dataset.tool === 'ocr' ? import('/ocr.js') : import('/bench.js'))
     .then((m) => m.start(root.dataset.tool))
     .catch(
       () =>

@@ -69,3 +69,17 @@ test('Vercel routes handle the catalogue and its canonical trailing slashes', as
     }
   }
 });
+test('PDF intake rejects explicit active actions before preview or export', async()=>{
+ const {PDFDocument,PDFName}=await import('pdf-lib');const {count}=await import('../web/documents.js');const doc=await PDFDocument.create();doc.addPage();doc.catalog.set(PDFName.of('OpenAction'),doc.context.obj({S:'JavaScript',JS:'alert(1)'}));
+ await assert.rejects(count(new Blob([await doc.save()])),/Active or embedded/);
+});
+
+test('public paper route escapes search and only renders verified published results',async()=>{
+ const pg=new PGlite();const q=pg.query.bind(pg);const previous=process.env.KYNETRA_PYQ;
+ try{await pg.exec(await readFile('db/pyq.sql','utf8'));process.env.KYNETRA_PYQ='1';
+ const payload={exam:'UGC NET fixture',board:'Test authority',year:'2025',paper:'Paper 1',language:'English',subject:'Geography',source:'https://example.org/paper.pdf',verified:'2025-01-01',file:'PDF'};
+ await papers({payload,state:'published',confirmed:true},q);await papers({payload:{...payload,subject:'Physics'},state:'draft'},q);
+ const html=await explore('/explore/pyq/',()=>({query:q}),{q:'Geography'});assert.match(html,/UGC NET fixture/);assert.doesNotMatch(html,/Physics/);assert.match(html,/name="robots" content="noindex,follow"/);
+ const empty=await explore('/explore/pyq/',()=>({query:q}),{q:'<script>alert(1)</script>'});assert.match(empty,/&lt;script&gt;/);assert.doesNotMatch(empty,/<script>alert/);
+ }finally{if(previous===undefined)delete process.env.KYNETRA_PYQ;else process.env.KYNETRA_PYQ=previous;await pg.close();}
+});
