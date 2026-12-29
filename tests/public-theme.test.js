@@ -76,3 +76,10 @@ test('suggested searches explicitly reset incompatible category and subject filt
   for(const link of links){const url=new URL(link[1].replaceAll('&amp;','&'),'https://kynetra.in');assert.equal(url.pathname,archive?'/archive/':'/search');assert.deepEqual([...url.searchParams.keys()],['q']);assert.ok(url.searchParams.get('q'));}
  }
 });
+
+test('public release marker contains only the validated build commit',async()=>{
+ const marker=JSON.parse(await readFile(new URL('../public/release.json',import.meta.url),'utf8'));
+ assert.deepEqual(Object.keys(marker),['commit']);
+ const sha=process.env.VERCEL_GIT_COMMIT_SHA||process.env.GITHUB_SHA||'';
+ assert.equal(marker.commit,/^[a-f0-9]{40}$/i.test(sha)?sha.toLowerCase():null);
+});

@@ -139,6 +139,10 @@
       ]
     },
     {
+      "source": "/release.json",
+      "headers": [{"key":"Cache-Control","value":"no-store"},{"key":"X-Robots-Tag","value":"noindex"}]
+    },
+    {
       "source": "/version.json",
       "headers": [
         {

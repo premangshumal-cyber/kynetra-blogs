@@ -9,12 +9,12 @@ Baseline: `main` at `0a35899f2befae4362e5dbc8cf5f3ac3a093b642`, Vercel productio
 | Eligibility coverage | Dashboard fix merged in PR #41; editorial review open | Review official sources, highest priority deadlines first; unknown remains unknown. Do not silently approve missing rules. |
 | Recovery / score invalidation | Open | Verify isolated PostgreSQL and media restore; preserve revisions, revoke sessions, regenerate score bindings without weakening stale-write protection. |
 | Studio restoration | Merged in PR #40; live smoke verified | Reuse initial successful session summary, avoid duplicated request; assert one on authenticated reload. Full repeat-submit and delayed dashboard checks remain. |
-| Search query cost | Draft PR #42, corrected projection verified | Benchmark grouped term aggregation and compare complete results, including empty tags, exact title, archive, filter and pagination. |
+| Search query cost | Merged in PR #42; live smoke pending | Benchmark grouped term aggregation and compare complete results, including empty tags, exact title, archive, filter and pagination. |
 | Malformed PDF reference | Edit preservation merged in PR #41; document comparison open | Compare both official URLs in isolation; never drop a distinct amendment. |
 | Search suggestions | Merged in PR #40; live smoke verified | Label example scope all categories and states; native URLs clear incompatible filters; ordinary search preserves current explicit filters. Busy indicator keeps mobile icon intact. |
 | Cloudflare proxy | Verified, DNS-only intentionally | Active Free zone, 21 records; both apex A and www DNS-only, matching Vercel guidance to avoid double CDN and WAF interference. No DNS changes. |
 | Offline cache | Merged in PR #43 and verified live | Preserve dated warning and withdrawal protections; cache async; test expiry and normal 503. Coordinate with brand-theme PR's service-worker changes. |
-| Analytics | Open | Label source and reporting day; no silent enablement or collection of raw search text. |
+| Analytics | Report source and collection state implemented; testing | Label source and reporting day; no silent enablement or collection of raw search text. |
 | Vercel Node configuration | Verified complete | Updated only the project nodeVersion to 22.x and read it back. Existing package engine and CI already use Node 22. |
 | Live monitoring | Merged in PR #40; live smoke verified | Trigger live SEO evidence for affected portal components, CSS, mobile scripts, build paths and service worker. Verify deployed revision and extend mobile smoke test separately. |
 
@@ -49,3 +49,9 @@ Baseline: `main` at `0a35899f2befae4362e5dbc8cf5f3ac3a093b642`, Vercel productio
 - PR #44 combined CI 52479151307 and Vercel preview succeeded; merged ef68712. Live check pending.
 - PR #42 corrected term-ID aggregation: all 299 preview projection rows match legacy names and subjects; hosted isolated EXPLAIN current 19.14→1.85 ms, archived 26.78→2.27 ms, nonempty filtered 3.47→0.55 ms. Synthetic medians improved, archive p95 variable. Exact-head CI pending.
 - Read-only official-source review for all five eligibility notices due 29 Dec completed and worksheet delivered privately. 27 due tomorrow remain in editorial queue; no eligibility flags or production records modified.
+
+- PR #42 corrected head 456e931 passed all standard CI jobs (52479872360) and Vercel preview; merged 8b7a25b. Live check pending.
+- PR #44 production READY at ef68712. Ranking coverage dashboard and manifest assembler available; daily freshness check scheduled, actual unattended preview indexing still separate.
+- Verified encrypted recovery ZIP SHA-256 matches prior 28 Dec report and ZIP integrity test succeeded. Full decrypted PostgreSQL replay and historical media availability still require the existing separately held key.
+- Preview/public production ID+revision+PDF source-reference digests match for all 299. Preview 276 ready/23 partial, 161 with PDF passages. Live raw source hashes confirmed for two sampled official PDFs; a third returned 403 on cloud fetch and was not forced. No passage publication or production data modification.
+- Monitoring release marker, bounded scheduled SEO/mobile probes, analytics source/UTC labels implemented. Six targeted public-theme tests and build passed; direct expanded mobile probe returned HTTP 200 for all six checks via proxy; CI pending.

@@ -59,10 +59,13 @@ export function management({guard,status,button,download,enter}){
  $('design-import').onchange=guard(async e=>{const data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data.sections)||!/^#[\da-f]{6}$/i.test(data.accent))throw Error('Invalid design file');fill(data);status('Review imported settings before saving')});
  const today=new Date();$('report-end').value=today.toISOString().slice(0,10);$('report-start').value=new Date(+today-29*86400000).toISOString().slice(0,10);
  $('report-load').onclick=guard(async()=>{
-  report=await call('report',{start:$('report-start').value,end:$('report-end').value});
+  const [rows,appearance]=await Promise.all([call('report',{start:$('report-start').value,end:$('report-end').value}),call('design')]);
+  report=rows;
   const table=$('report-rows');table.replaceChildren();
   for(const item of report){const tr=document.createElement('tr');for(const key of ['day','kind','target','count']){const td=document.createElement('td');td.textContent=item[key];tr.append(td)}table.append(tr)}
-  $('report-summary').textContent=report.length?report.reduce((s,r)=>s+(['view','notification'].includes(r.kind)?r.count:0),0)+' article and notification views in this period.':'No recorded activity for this period.';
+  const count=report.reduce((s,r)=>s+(['view','notification'].includes(r.kind)?Number(r.count):0),0);
+  const tracking=appearance.live.analytics?'currently enabled':'currently disabled';
+  $('report-summary').textContent='Studio first-party counts (UTC dates); collection is '+tracking+'. '+(report.length?count+' recorded article and notification views.':'No Studio activity recorded in this period. This does not establish zero visitors.')+' Vercel Web Analytics is a separate source.';
  });
  $('report-export').onclick=()=>download('kynetra-activity.csv',['UTC date,Event,Record,Count',...report.map(r=>[r.day,r.kind,r.target,r.count].map(v=>'"'+String(v).replaceAll('"','""')+'"').join(','))].join('\n'),'text/csv');
  function showUsers(list){
