@@ -18,8 +18,15 @@ const click=sel=>studio.locator(sel).click();
 const until=text=>studio.waitForFunction(t=>document.getElementById('status').textContent.includes(t),text);
 const go=path=>reader.goto(server.url+path);
 try{
- await studio.goto(server.url+'/studio');await fill('#token',server.secret);await click('#connect');
- await studio.locator('#metrics strong').first().waitFor();
+ await studio.goto(server.url+'/studio');await fill('#token',server.secret);
+ let tokenRequests=0;
+ await studio.route('**/api/content',async route=>{if(route.request().postDataJSON()?.action==='login'){tokenRequests++;await new Promise(r=>setTimeout(r,1500))}await route.continue()});
+ await studio.locator('#sign-in').evaluate(form=>{for(let i=0;i<10;i++)form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))});
+ assert.equal(await studio.locator('#connect').getAttribute('disabled'),'');assert.match(await studio.locator('#auth-message').textContent(),/Signing in/);
+ assert.equal(await studio.locator('#password-login button').evaluate(b=>b.disabled),true);
+ await studio.locator('#metrics strong').first().waitFor();assert.equal(tokenRequests,1);
+ await studio.unroute('**/api/content');
+
  // An authenticated reload must reuse the first successful session summary.
  let restoredSummaries=0;
  const countSummary=req=>{if(req.url().endsWith('/api/content')&&req.method()==='POST'&&req.postDataJSON()?.action==='list'&&req.postDataJSON()?.summaries===true)restoredSummaries++};
@@ -27,6 +34,21 @@ try{
  await studio.reload();await studio.locator('#metrics strong').first().waitFor();
  assert.equal(restoredSummaries,1,'Exactly one session summary on restoration');
  studio.off('request',countSummary);
+
+ // Exercise the shared lock and dashboard retry through a real named-account login.
+ const pass='local only integration password';
+ const created=await studio.request.post(server.url+'/api/accounts',{headers:{Origin:server.url},data:{action:'create',username:'loginfixture',role:'editor',password:pass}});assert.equal(created.status(),200);
+ const named=await browser.newPage();named.setDefaultTimeout(12000);named.on('pageerror',e=>errors.push(e.message));
+ try{
+  let namedRequests=0,summaryAttempts=0,authenticated=false;
+  await named.route('**/api/accounts',async route=>{if(route.request().postDataJSON()?.action==='login'){namedRequests++;authenticated=true;await new Promise(r=>setTimeout(r,300))}await route.continue()});
+  await named.route('**/api/content',async route=>{if(authenticated&&route.request().postDataJSON()?.action==='list'&&++summaryAttempts===1){await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Simulated temporary unavailability'})});return}await route.continue()});
+  await Promise.all([named.waitForResponse(r=>r.url().endsWith('/api/content')&&r.request().postDataJSON()?.action==='list'),named.goto(server.url+'/studio')]);
+  await named.locator('#login details summary').click();await named.locator('#username').fill('loginfixture');await named.locator('#password').fill(pass);
+  await named.locator('#password-login').evaluate(form=>{for(let i=0;i<10;i++)form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))});
+  await named.locator('#retry-dashboard').waitFor({state:'visible'});assert.equal(namedRequests,1);assert.equal(summaryAttempts,1);
+  await named.locator('#retry-dashboard').click();await named.locator('#metrics strong').first().waitFor();assert.equal(summaryAttempts,2);assert.equal(namedRequests,1);
+ }finally{await named.close()}
 
  assert.equal(await studio.getByRole('button',{name:/article/i}).count(),0);
  await click('#new');await fill('#notice-form [name=title]','Research position in ecology');
