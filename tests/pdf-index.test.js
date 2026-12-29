@@ -16,7 +16,7 @@ test('source/revision-bound index lookup of actual verified Kalyani PDF',()=>{
  assert.equal(indexedPageEvidence({...row,revision:2},p,c),null);
  assert.equal(indexedPageEvidence({...row,source_url:'https://example.edu/other.pdf'},p,c),null);
  assert.equal(indexedPageEvidence(row,parseIntent('computer science without JRF')),null);
- assert.deepEqual(indexCoverage(),{documents:13,pages:75,keys:29927});
+ assert.deepEqual(indexCoverage(),{documents:26,pages:215,keys:60352});
 });
 test('unknown single words and eligibility queries cannot open PDF candidate path',()=>{
  for(const q of ['notaword','computer science without GATE','computer science MSc 60%','computer science salary above 10000'])assert.equal(queryKey(parseIntent(q)),null);
