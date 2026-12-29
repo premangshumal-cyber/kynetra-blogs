@@ -39,6 +39,8 @@ test('public NET page does not need a live database',async()=>{
   assert.ok(rows.some(r=>r.exam==='CSIR NET'&&r.url));assert.ok(rows.some(r=>r.exam==='UGC NET'&&r.url));
   const latest=rows.filter(r=>r.exam==='UGC NET'&&r.session==='December 2026');assert.equal(new Set(latest.map(r=>r.code)).size,87);assert.equal(latest.filter(r=>r.code==='43').length,2);
   assert.equal(rows.filter(r=>r.exam==='UGC NET'&&r.code==='41'&&r.session==='June 2009'&&!r.url).length,2);
+  const environment=rows.find(r=>r.url.endsWith('paper_73110292022.pdf'));assert.equal(environment.date,'2022-09-30');assert.equal(environment.shift,'1');
+  const geography=rows.find(r=>r.exam==='UGC NET'&&r.code==='80'&&r.session==='December 2021 & June 2022 (merged)');assert.equal(geography.date,'2022-10-12');assert.equal(geography.shift,'2');assert.equal(geography.url,'');
   assert.ok(rows.every(r=>!r.url||safePaperURL(r.url)));
   assert.ok(rows.filter(r=>r.url).length>3400);
  });
