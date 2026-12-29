@@ -84,6 +84,16 @@ try{
  assert.equal(resultTitles[0],'Climate Science example fellowship');assert.ok(resultTitles.includes('Atmospheric Science example project'));
  assert.ok(await searchReader.getByText('Related subject match',{exact:true}).first().isVisible());
  assert.ok(!(resultTitles.includes('Unrelated law example')));
+ // The examples explicitly start a new category/state search; current form filters cannot silently constrain them.
+ for(const width of [390,1280]){
+  await searchReader.setViewportSize({width,height:900});
+  await searchReader.goto(server.url+'/phd-admissions/');
+  await searchReader.locator('form.search input[name=q]').click();
+  const example=searchReader.getByRole('link',{name:'Government jobs for MSc graduates',exact:true});
+  await example.waitFor();
+  await Promise.all([searchReader.waitForURL(u=>u.pathname==='/search'&&u.searchParams.get('q')==='Government jobs for MSc graduates'),example.click()]);
+  assert.equal(new URL(searchReader.url()).searchParams.has('kind'),false);
+ }
  await searchReader.close();assert.deepEqual(searchErrors,[]);
  console.log('Smart search browser checks passed: subject aliases, related subjects, exact-first ranking, global acronym search and irrelevant result exclusion.');
 
