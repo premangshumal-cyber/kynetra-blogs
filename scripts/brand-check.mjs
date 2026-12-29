@@ -37,7 +37,7 @@ async function compare(page,width,shot){
    if(!delta)continue;
    const x=i/4%innerWidth,y=Math.floor(i/4/innerWidth);
    if(!rect||delta>1||x<rect.left-1||x>rect.left+5||y<rect.top||y>rect.bottom||
-      Math.min(y-rect.top,rect.bottom-y)>10)return {ok:false,x,y,delta};
+      Math.min(y-Math.round(rect.top),Math.round(rect.bottom)-y)>10)return {ok:false,x,y,delta};
    changes++;
   }
   return {ok:a.length===b.length&&changes<=8,changes};
