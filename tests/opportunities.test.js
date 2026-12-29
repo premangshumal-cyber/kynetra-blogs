@@ -61,3 +61,36 @@ test('public portal, notification lifecycle, roles, atomic bulk operations and d
   const stats=await post({action:'monitor'});assert.equal(Number((await stats.json()).scheduled),1);
  }finally{await server.close()}
 });
+
+
+test('unchanged legacy external PDF reference survives an ordinary edit without becoming a verified object',async()=>{
+ const {db,close}=await testServer();
+ try{
+  const original=await db.transaction(q=>saveNotice(q,{...base,source_url:'https://example.edu/official-other.pdf',state:'published'},admin));
+  const legacy='https://example.edu/merit-list/'+('x'.repeat(90))+'.pdf';
+  await db.query('UPDATE opportunities SET pdf=$1 WHERE id=$2',[legacy,original.id]);
+  const edit={...base,id:original.id,revision:original.revision,source_url:'https://example.edu/official-other.pdf',pdf:legacy,title:'Revised title only',state:'published'};
+  await db.transaction(q=>saveNotice(q,edit,admin));
+  const saved=await getNotice(db.query,original.id,admin);
+  assert.equal(saved.pdf,legacy);assert.equal(saved.source_url,edit.source_url);assert.equal(saved.title,edit.title);
+  assert.equal((await db.query('SELECT id FROM verified_documents WHERE id=$1',[legacy])).rows.length,0);
+  await assert.rejects(db.transaction(q=>saveNotice(q,{...edit,revision:saved.revision,source_url:''},admin)),{httpStatus:400});
+  await assert.rejects(db.transaction(q=>saveNotice(q,{...edit,revision:saved.revision,pdf:legacy+'?changed=1'},admin)),{httpStatus:400});
+  await assert.rejects(db.transaction(q=>saveNotice(q,{...base,pdf:legacy},admin)),{httpStatus:400});
+ }finally{await close()}
+});
+
+
+test('Studio overview separates expired eligibility from current work and scheduled publication',async()=>{
+ const {db,close,secret,url}=await testServer();
+ try{
+  const save=n=>db.transaction(q=>saveNotice(q,{...base,...n},admin));
+  const current=await save({title:'Current review',closes:'2098-12-31'});
+  const exp=await save({title:'Expired review',closes:'2000-01-01'});
+  const scheduled=await save({title:'Scheduled review',publish_at:'2099-01-01T00:00:00Z'});
+  const response=await fetch(url+'/api/opportunities',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+secret},body:JSON.stringify({action:'overview'})});
+  assert.equal(response.status,200);const result=await response.json();
+  assert.equal(result.counts.eligibility_pending,1);assert.equal(result.counts.eligibility_historical,1);assert.equal(result.counts.scheduled,1);
+  assert.ok(result.attention.some(x=>x.id===current.id));assert.ok(!result.attention.some(x=>x.id===exp.id||x.id===scheduled.id));
+ }finally{await close()}
+});
