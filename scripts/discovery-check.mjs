@@ -42,6 +42,13 @@ try{
   assert.deepEqual(await p.locator('a[data-example]').allTextContents(),expected);
   assert.deepEqual(await p.locator('.list [data-notice-card]').evaluateAll(rows=>rows.map(r=>r.dataset.kind)),['phd']);
   const choice=p.locator('a[data-example]').nth(step++%5),query=await choice.textContent();
+  const field=p.locator('form.search [name=q]');
+  assert.equal(await choice.isVisible(),false);
+  await field.focus();
+  assert.ok(await choice.isVisible());
+  await field.press('Escape');
+  assert.equal(await choice.isVisible(),false);
+  await field.click();
   await choice.click();await p.waitForFunction(q=>new URLSearchParams(location.search).get('q')===q,query);
   await p.locator('.list .notice-entry').first().waitFor({timeout:5000});
   if(width<768)await p.locator('.mp-filter').waitFor();
@@ -66,6 +73,7 @@ try{
   if(javaScriptEnabled)await fallback.route('**/mobile-portal.js',route=>route.abort());
   await fallback.goto(url);
   await fallback.locator('form.search select[name=kind]').waitFor({state:'visible',timeout:5000});
+  await fallback.locator('form.search [name=q]').click();
   await fallback.locator('a[data-example]').first().click();
   await fallback.waitForURL(/q=/);
   assert.equal(await fallback.locator('.list a.t').count(),1);
@@ -83,6 +91,7 @@ try{
  await p.route('**/notifications?*',async route=>{started();await lock;await route.continue()});
  await p.goto(url);
  await p.locator('.mp-filter').waitFor();
+ await p.locator('form.search [name=q]').click();
  await p.locator('[data-example]').first().click();await seen;
  await p.locator('.mp-filter').click();await p.locator('dialog[open]').waitFor();
  await p.setViewportSize({width:980,height:820});await p.locator('.mp-nav').waitFor({state:'detached'});

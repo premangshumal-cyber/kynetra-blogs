@@ -66,7 +66,16 @@ try{
  assert.equal(await mainSearch.locator('.ai-search svg[aria-hidden=true]').count(),1);
  assert.equal(await searchReader.locator('.discovery-links [data-example]').count(),5);
  assert.equal(await mainSearch.locator('[name=kind]').inputValue(),'');
+ const samples=searchReader.locator('.discovery-examples');
+ assert.equal(await samples.isVisible(),false);
+ await mainSearch.locator('[name=q]').click();
+ assert.ok(await samples.isVisible());
+ await mainSearch.locator('[name=q]').press('Escape');
+ assert.equal(await samples.isVisible(),false);
+ await mainSearch.locator('[name=q]').click();
+ assert.ok(await samples.isVisible());
  await mainSearch.locator('[name=q]').fill('NTA');
+ assert.equal(await samples.isVisible(),false);
  await mainSearch.getByRole('button',{name:'AI Search',exact:true}).click();
  await searchReader.getByRole('link',{name:/National Testing Agency example examination/}).waitFor();
  await searchReader.goto(server.url+'/research-projects/?q=climate%20science');

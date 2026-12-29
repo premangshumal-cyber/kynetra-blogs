@@ -95,6 +95,40 @@ document.addEventListener('click',event=>{
 // Progressive SSR search: replace complete listing content when no new module
 // or advertisement observer is required. Complex destinations retain ordinary GET.
 const listRoute=path=>path.replace(/\/$/,'');
+// Delegate because enhanced navigation replaces the search form.
+document.documentElement.classList.add('example-controls');
+const queryField='form.search input[name=q]';
+function closeExamples(){
+ document.querySelectorAll('.discovery-examples[data-open]').forEach(panel=>panel.removeAttribute('data-open'));
+}
+function openExamples(input){
+ const panel=input.closest('.searchbar')?.nextElementSibling;
+ if(!panel?.matches('.discovery-examples'))return;
+ closeExamples();
+ panel.setAttribute('data-open','');
+}
+document.addEventListener('focusin',({target})=>{
+ if(target.matches(queryField))openExamples(target);
+ else if(!target.closest('.searchbar,.discovery-examples'))closeExamples();
+});
+document.addEventListener('click',({target})=>{
+ if(target.matches(queryField))openExamples(target);
+ else if(!target.closest('.discovery-examples'))closeExamples();
+});
+document.addEventListener('input',({target})=>{
+ if(target.matches(queryField))closeExamples();
+});
+document.addEventListener('keydown',event=>{
+ if(event.key!=='Escape')return;
+ const panel=document.querySelector('.discovery-examples[data-open]');
+ if(!panel)return;
+ event.preventDefault();
+ if(panel.contains(event.target))panel.previousElementSibling.querySelector(queryField)?.focus();
+ closeExamples();
+});
+document.addEventListener('submit',event=>{
+ if(event.target.matches('form.search'))closeExamples();
+},true);
 // Links still work without JS. Use the live controls if a visitor changed filters.
 document.addEventListener('click',event=>{
  const link=event.target.closest?.('a[data-example]');

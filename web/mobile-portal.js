@@ -269,7 +269,7 @@ export function mount() {
     filter.setAttribute('aria-label','Filter notices');
     filter.onclick = open;
     const input = search.elements.q;
-    change(input,'placeholder','Search topics, jobs, PhDs');
+    change(input,'placeholder','AI Search');
     change(input,'enterkeyhint','search');
 
     // Leave the GET form and its existing progressive search intact.
