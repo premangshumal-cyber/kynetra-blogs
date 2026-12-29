@@ -43,7 +43,13 @@ try{
  await reader.locator('#theme').click();assert.equal(await reader.evaluate(()=>document.documentElement.dataset.theme),'dark');
  for(const [k,v] of Object.entries({name:'Test',email:'local@example.org',subject:'New deadline',message:'Please check the closing date.'}))await reader.locator('[name='+k+']').fill(v);
  await reader.locator('[name=consent]').check();await reader.locator('#enquiry button').click();await reader.getByText(/in the Kynetra inbox/).waitFor();
- await enter('inbox');await click('#messages summary');await studio.getByText('Please check the closing date.').waitFor();const preparedReply=new URL(await studio.getByRole('link',{name:'Reply by email',exact:true}).getAttribute('href'));
+ await enter('inbox');await click('#messages > details > summary');await studio.getByText('Please check the closing date.').waitFor();
+ const branded=studio.getByRole('button',{name:'Branded reply in Zoho',exact:true});
+ await branded.waitFor();
+ const fallback=studio.getByRole('link',{name:'Desktop reply (plain text only)',exact:true});
+ assert.equal(await fallback.isVisible(),false);
+ await studio.getByText('Other reply options',{exact:true}).click();
+ const preparedReply=new URL(await fallback.getAttribute('href'));
  assert.equal(preparedReply.pathname,'local@example.org');
  assert.match(preparedReply.searchParams.get('subject'),/^Re: New deadline/);
  const replyBody=preparedReply.searchParams.get('body');

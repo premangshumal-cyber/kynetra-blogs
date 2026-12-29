@@ -41,7 +41,7 @@ export function desk({guard,status,button,call}){
  });
  async function queue(action='inbox',extra={}){
   const folder=$('folder').value;
-  const [rows,draftEnabled]=await Promise.all([call(action,{folder,offset,...extra}),call('zohoDraftStatus').then(r=>r.enabled===true,()=>false)]);
+  const rows=await call(action,{folder,offset,...extra});
   if(folder!==$('folder').value)return;
   const box=$('messages');box.replaceChildren();
   if(!rows.length)box.append(el('p','No messages in this view.'));
@@ -53,26 +53,39 @@ export function desk({guard,status,button,call}){
    const actions=el('div','');actions.className='controls';
    try{
     const prepared=enquiryReply(id,d);
-    const plain=link('Reply by email',prepared.mailto);
-    actions.append(plain);
-    if(draftEnabled){
-     plain.textContent='Desktop text reply';
-     const rich=button('Reply by email',async()=>{
-      if(rich.disabled)return;
-      rich.disabled=true;
-      const tab=window.open('about:blank','_blank');
-      if(tab)tab.opener=null;
-      try{
-       const result=await call('createZohoDraft',{id});
-       if(!result.created||result.url!==zohoDrafts)throw Error('Zoho could not confirm the draft. Check Drafts before trying again.');
-       if(tab)tab.location.replace(result.url);
-       else actions.append(link('Open Zoho Drafts',result.url));
-       rich.textContent='Branded draft saved';
-       status('Branded unsent draft created. Open the newest matching subject in Zoho Drafts and replace the response marker.');
-      }catch(e){if(tab)tab.close();rich.disabled=false;throw e}
-     });
-     actions.prepend(rich);
-    }
+    // Never relabel a mailto link as the branded reply when Zoho is unavailable.
+    const hint=el('p','Zoho saves the Kynetra design in Drafts. Open the matching subject and replace [Write your response here].');
+    hint.role='status';
+    const rich=button('Branded reply in Zoho',async()=>{
+     if(rich.disabled)return;
+     rich.disabled=true;
+     rich.textContent='Creating draft…';
+     hint.textContent='Saving your unsent HTML reply in Zoho…';
+     let tab;
+     try{tab=window.open('about:blank','_blank');if(tab)tab.opener=null}catch{tab=null}
+     try{
+      const result=await call('createZohoDraft',{id});
+      if(!result.created||result.url!==zohoDrafts)throw Error('Zoho did not confirm the draft.');
+     }catch(e){
+      try{tab?.close()}catch{}
+      rich.disabled=false;
+      rich.textContent='Branded reply in Zoho';
+      hint.textContent=(e.message||'Zoho did not confirm the draft.')+' Check Zoho Drafts before retrying.';
+      hint.append(' ',link('Open Zoho Drafts',zohoDrafts));
+      status(hint.textContent);
+      return;
+     }
+     rich.textContent='Branded draft saved';
+     hint.textContent='Open the newest matching subject in Zoho Drafts and replace [Write your response here].';
+     hint.append(' ',link('Open Zoho Drafts',zohoDrafts));
+     status('Branded unsent draft saved in Zoho. Nothing has been sent.');
+     try{tab?.location.replace(zohoDrafts)}catch{} // The link remains available if the popup was blocked or closed.
+    });
+    rich.className='primary';
+    const other=el('details','');
+    other.append(el('summary','Other reply options'),link('Desktop reply (plain text only)',prepared.mailto));
+    actions.append(rich,other);
+    card.append(hint);
    }catch{actions.append(el('span','Invalid original recipient; reply unavailable.'));}
    actions.append(button(resolved?'Reopen':'Resolve',()=>queue('resolve',{id,resolved:!resolved})),button('Delete',()=>{if(confirm('Delete this enquiry permanently?'))return queue('removeEnquiry',{id})}));
    card.append(actions);box.append(card);
