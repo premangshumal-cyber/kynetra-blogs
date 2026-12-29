@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['lib/seo.js','lib/portal.js','lib/reader.js','api/reader.js','scripts/brand-assets.mjs','vercel.json','.github/workflows/live-seo.yml']
+    paths: ['lib/**','api/reader.js','site.js','assets/**','web/mobile-portal.js','studio-sw.js','scripts/brand-assets.mjs','scripts/build.mjs','scripts/experience-css.mjs','scripts/live-seo-audit.mjs','vercel.json','.github/workflows/live-seo.yml']
 permissions:
   contents: read
 jobs:

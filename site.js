@@ -129,17 +129,8 @@ document.addEventListener('keydown',event=>{
 document.addEventListener('submit',event=>{
  if(event.target.matches('form.search'))closeExamples();
 },true);
-// Links still work without JS. Use the live controls if a visitor changed filters.
-document.addEventListener('click',event=>{
- const link=event.target.closest?.('a[data-example]');
- if(!link||event.defaultPrevented||event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
- const form=link.closest('.discovery-examples')?.previousElementSibling?.querySelector('form.search');
- if(!form||!form.requestSubmit)return;
- event.preventDefault();
- if(searchPending||form.hasAttribute('aria-busy'))return;
- form.elements.q.value=link.textContent;
- form.requestSubmit();
-});
+// Example links deliberately search across categories and states. Native links
+// use the same explicit scope with keyboard, touch and JavaScript disabled.
 let searchPending=false,enhancedNavigation=false;
 document.addEventListener('submit',async event=>{
  const form=event.target;
@@ -151,8 +142,8 @@ document.addEventListener('submit',async event=>{
  if(['phd','project'].includes(target.searchParams.get('kind')))return;
  if(searchPending){event.preventDefault();return}
  event.preventDefault();searchPending=true;
- const button=form.querySelector('button[type="submit"],button:not([type])'),oldLabel=button?.textContent;
- if(button){button.textContent='Searching…';button.disabled=true}
+ const button=form.querySelector('button[type="submit"],button:not([type])'),oldLabel=button?.getAttribute('aria-label'),oldDisabled=button?.disabled;
+ if(button){button.setAttribute('aria-label','Searching…');button.disabled=true}
  form.setAttribute('aria-busy','true');
  const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),10000);
  try{
@@ -170,7 +161,7 @@ document.addEventListener('submit',async event=>{
   document.dispatchEvent(new Event('kynetra:listing'));
   const heading=main.querySelector('.sechead h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start',behavior:reduceMotion()?'instant':'smooth'})}
  }catch{location.assign(target.href)}
- finally{clearTimeout(timeout);searchPending=false;form.removeAttribute('aria-busy');if(button){button.textContent=oldLabel;button.disabled=false}}
+ finally{clearTimeout(timeout);searchPending=false;form.removeAttribute('aria-busy');if(button){if(oldLabel===null)button.removeAttribute('aria-label');else button.setAttribute('aria-label',oldLabel);button.disabled=oldDisabled}}
 });
 addEventListener('popstate',()=>{if(enhancedNavigation)location.reload()});
 

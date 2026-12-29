@@ -67,3 +67,12 @@ test('archive search and category selection retain the filter context',()=>{
  for(const name of ['kind','q','region'])assert.ok(form.includes('name="'+name+'"'));
  assert.ok(form.includes('value="climate"'));
 });
+
+test('suggested searches explicitly reset incompatible category and subject filters',()=>{
+ for(const archive of [false,true])for(const kind of ['','phd','project','central','state','exam','admit','merit']){
+  const html=searchForm({kind,region:'Delhi',subject_name:'Law',institution:'31',exam_group:'other',recruitment_group:'other',page:3,archive:archive?'1':''},archive);
+  assert.match(html,/All categories &amp; states/);
+  const links=[...html.matchAll(/data-example href="([^"]+)"/g)];assert.equal(links.length,5);
+  for(const link of links){const url=new URL(link[1].replaceAll('&amp;','&'),'https://kynetra.in');assert.equal(url.pathname,archive?'/archive/':'/search');assert.deepEqual([...url.searchParams.keys()],['q']);assert.ok(url.searchParams.get('q'));}
+ }
+});
