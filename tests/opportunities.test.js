@@ -90,7 +90,7 @@ test('Studio overview separates expired eligibility from current work and schedu
   const scheduled=await save({title:'Scheduled review',publish_at:'2099-01-01T00:00:00Z'});
   const response=await fetch(url+'/api/opportunities',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+secret},body:JSON.stringify({action:'overview'})});
   assert.equal(response.status,200);const result=await response.json();
-  assert.equal(result.counts.eligibility_pending,1);assert.equal(result.counts.eligibility_historical,1);assert.equal(result.counts.scheduled,1);
+  assert.equal(result.counts.eligibility_pending,1);assert.equal(result.counts.eligibility_historical,1);assert.equal(result.counts.scheduled,1);assert.equal(result.counts.ranking_pending,2);
   assert.ok(result.attention.some(x=>x.id===current.id));assert.ok(!result.attention.some(x=>x.id===exp.id||x.id===scheduled.id));
  }finally{await close()}
 });
