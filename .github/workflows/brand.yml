@@ -36,5 +36,5 @@ jobs:
         if: always()
         with:
           name: brand-comparison
-          path: brand-shots/
+          path: brand-shots/*.png
           retention-days: 14

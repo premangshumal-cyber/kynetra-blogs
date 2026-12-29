@@ -1,11 +1,50 @@
 import assert from 'node:assert/strict';
-import {mkdir,readFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright-core';
 import {testServer} from './test-server.mjs';
 const baseline=process.argv.includes('--baseline');
 const root=process.env.BRAND_SHOTS||'brand-shots';
 await mkdir(root,{recursive:true});
 const app=await testServer(),browser=await chromium.launch({args:['--disable-gpu','--disable-skia-runtime-opts','--force-color-profile=srgb']});
+// Verify the actual layout and paint values exactly. Skia can round individual
+// coverage samples differently on the subject input's curved left border.
+const signature=()=>Array.from(document.querySelectorAll('body *'),node=>{
+ const s=getComputedStyle(node),r=node.getBoundingClientRect();
+ return [node.localName,r.x,r.y,r.width,r.height,s.color,s.backgroundColor,
+  s.backgroundImage.startsWith('url(')?'image':s.backgroundImage,s.borderColor,
+  s.borderRadius,s.fontSize,s.fontFamily,s.fontWeight,s.boxShadow,s.filter];
+});
+async function compare(width,shot){
+ const key=root+'/styles-'+width+'.json';
+ const actual=JSON.stringify(await page.evaluate(signature));
+ if(baseline)return writeFile(key,actual);
+ if(actual!==await readFile(key,'utf8'))throw Error('Computed style or geometry change at '+width);
+ const expected=await readFile(root+'/base-'+width+'.png');
+ if(shot.equals(expected))return true;
+ const result=await page.evaluate(async images=>{
+  const pixels=await Promise.all(images.map(async src=>{
+   const img=new Image();img.src='data:image/png;base64,'+src;await img.decode();
+   const canvas=document.createElement('canvas');
+   canvas.width=img.width;canvas.height=img.height;
+   const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
+   return ctx.getImageData(0,0,img.width,img.height).data;
+  }));
+  const rect=document.querySelector('#subject-filter')?.getBoundingClientRect();
+  const [a,b]=pixels;
+  let changes=0;
+  for(let i=0;i<a.length;i+=4){
+   const delta=Math.max(...a.subarray(i,i+4).map((_,j)=>Math.abs(a[i+j]-b[i+j])));
+   if(!delta)continue;
+   const x=i/4%innerWidth,y=Math.floor(i/4/innerWidth);
+   if(!rect||delta>1||x<rect.left-1||x>rect.left+5||y<rect.top||y>rect.bottom||
+      Math.min(y-rect.top,rect.bottom-y)>10)return {ok:false,x,y,delta};
+   changes++;
+  }
+  return {ok:a.length===b.length&&changes<=8,changes};
+ },[expected.toString('base64'),shot.toString('base64')]);
+ console.log('Blue pixel comparison',width,result);
+ return result.ok;
+}
 try{
  const id='ff10f63f-69a4-4e64-b31c-4382c81555bb';
  await app.db.query("INSERT INTO opportunities(id,title,kind,description,state,publish_at,source_url) VALUES($1,'Ecology fellowship','phd','Isolated test notice','published',now()-interval '1 day','https://example.org/apply')",[id]);
@@ -34,7 +73,8 @@ try{
  for(const width of sizes){
   await inspect(page,'/',width);
   const shot=await snap(baseline?'base':'blue',width);
-  if(!baseline&&!shot.equals(await readFile(root+'/base-'+width+'.png')))differences.push(width);
+  const equal=await compare(width,shot);
+  if(!baseline&&!equal)differences.push(width);
  }
  if(!baseline){
   const studio=await browser.newPage();
