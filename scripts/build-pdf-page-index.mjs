@@ -39,9 +39,9 @@ for(const prefix of '0123456789abcdef'){
 }
 const encodedBytes=shards.reduce((n,s)=>n+s.length,0);
 if(encodedBytes>4000000)throw Error('Bundle budget exceeded');
-const folder=dirname(output),stem=basename(output,'.js'),one=stem+'-a.js',two=stem+'-b.js';
-if([output,join(folder,one),join(folder,two)].some(existsSync))throw Error('Candidate outputs must be new files');
-writeFileSync(join(folder,one),'// Generated hash shards only.\nexport const shards='+JSON.stringify(shards.slice(0,8))+';\n',{flag:'wx'});
-writeFileSync(join(folder,two),'// Generated hash shards only.\nexport const shards='+JSON.stringify(shards.slice(8))+';\n',{flag:'wx'});
-writeFileSync(output,'// Generated from verified public PDF pages; no raw text.\nimport {shards as a} from '+JSON.stringify('./'+one)+';\nimport {shards as b} from '+JSON.stringify('./'+two)+';\nexport const metadata='+JSON.stringify(meta)+';\nexport const phraseCount='+lookup.size+';\nexport const shards=[...a,...b];\n',{flag:'wx'});
+const folder=dirname(output),stem=basename(output,'.js'),names=['a','b','c','d'].map(s=>stem+'-'+s+'.js');
+if([output,...names.map(n=>join(folder,n))].some(existsSync))throw Error('Candidate outputs must be new files');
+for(let i=0;i<names.length;i++)writeFileSync(join(folder,names[i]),'// Generated hash shards only.\nexport const shards='+JSON.stringify(shards.slice(i*4,i*4+4))+';\n',{flag:'wx'});
+const imports=names.map((n,i)=>'import {shards as s'+i+'} from '+JSON.stringify('./'+n)+';').join('\n');
+writeFileSync(output,'// Generated from verified public PDF pages; no raw text.\n'+imports+'\nexport const metadata='+JSON.stringify(meta)+';\nexport const phraseCount='+lookup.size+';\nexport const shards=[...s0,...s1,...s2,...s3];\n',{flag:'wx'});
 console.log(JSON.stringify({documents:meta.length,pages:meta.reduce((n,m)=>n+m[4],0),phraseKeys:lookup.size,encodedBytes,skipped:manifest.length-meta.length}));
