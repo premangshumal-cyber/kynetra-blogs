@@ -48,6 +48,22 @@ export async function packageWorker(){
   execFileSync('npm',['ci','--ignore-scripts','--no-audit','--no-fund','--prefix','scripts/discovery'],
    {env:{PATH:process.env.PATH,HOME:process.env.HOME},timeout:120000,stdio:'ignore'});
   await pack(dir);
+  // Temporary bounded preview rehearsal, remove after collecting results.
+  const env=process.env, plan=target(env);
+  if(env.VERCEL_ENV==='preview'&&env.VERCEL_GIT_REPO_OWNER==='premangshumal-cyber'&&
+    env.VERCEL_GIT_REPO_SLUG==='kynetra-blogs'&&plan?.name==='kynetra_search'&&
+    env.VERCEL_GIT_COMMIT_REF==='feature/hybrid-ai-search'&&Date.now()<Date.parse('2026-12-30T00:00:00Z')){
+   const stop=Date.now()+120000;
+   for(const id of ["ab552234-2d0e-4e87-b370-27ea79fadf16","168c4b7c-1cf9-407f-a7a3-eda96b43b6df","1dc2bc03-67ee-4bc0-9d24-b6cf179dfc46","4aa4e359-2f59-49e6-98cc-527040ad6363","0d020d83-47e0-4903-9510-1d723e95d5d1"]){
+    if(Date.now()>stop-20000)break;
+    try{
+     execFileSync(process.execPath,['scripts/discovery/run.mjs','1'],{
+      timeout:Math.min(50000,stop-Date.now()),killSignal:'SIGKILL',stdio:'ignore',
+      env:{PATH:env.PATH,DISCOVERY_MODEL_DIR:join(dir,'model'),DISCOVERY_DATABASE_NAME:plan.name,
+       DISCOVERY_DATABASE_URL:plan.url,DISCOVERY_NOTICE_ID:id}});
+    }catch{console.warn('Targeted preview indexing incomplete')}
+   }
+  }
   if(process.env.VERCEL_ENV==='preview'&&process.env.KYNETRA_SEAL_ONCE){
    const {capture}=await import('./seal.mjs');
    await capture(process.env);
