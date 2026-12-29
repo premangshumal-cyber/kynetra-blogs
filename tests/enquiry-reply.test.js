@@ -42,7 +42,7 @@ test('server resolves original recipient, rejects unavailable/missing enquiries,
  await assert.rejects(makeEnquiryDraft({id},async()=>({rows:[]}),draftConfig(env),delivery),/not found/);
  await assert.rejects(makeEnquiryDraft({id},async(sql)=>({rows:sql.startsWith('SELECT')?[{document:doc}]:[{count:21}]}),draftConfig(env),delivery),/limit reached/);
 });
-test('Contact Inbox renders prefilled Desktop link and optional draft button; source data is not changed',async()=>{
+test('Zoho is always primary, even after an error. Plain text is an explicit alternative',async()=>{
  const {desk}=await import('../web/desk.js');
  class El {
   constructor(tag){this.tag=tag;this.children=[];this.textContent='';this.value='new'}
@@ -55,18 +55,28 @@ test('Contact Inbox renders prefilled Desktop link and optional draft button; so
  globalThis.document={createElement:tag=>new El(tag),getElementById:id=>{if(!nodes.has(id))nodes.set(id,new El('div'));return nodes.get(id)}};
  globalThis.window={open:()=>({opener:{},location:{replace:url=>opened.push(url)},close(){}})};
  try{
-  let enabled=false;const original={id,document:{...doc,topic:'General enquiry'},created_at:'2026-12-15T00:00:00Z',resolved:false};
-  const ui=desk({guard:fn=>fn,status:text=>status.push(text),button:(label,fn)=>Object.assign(new El('button'),{textContent:label,onclick:fn}),call:async(action,args)=>{requests.push([action,args]);if(action==='zohoDraftStatus')return {enabled};if(action==='createZohoDraft')return {created:true,url:'https://mail.zoho.in/zm/#mail/folder/drafts'};return [original]}});
+  let fail=true;const original={id,document:{...doc,topic:'General enquiry'},created_at:'2026-12-15T00:00:00Z',resolved:false};
+  const ui=desk({guard:fn=>fn,status:text=>status.push(text),button:(label,fn)=>Object.assign(new El('button'),{textContent:label,onclick:fn}),call:async(action,args)=>{requests.push([action,args]);if(action==='createZohoDraft'&&fail)throw Error('Draft unavailable.');if(action==='createZohoDraft')return {created:true,url:'https://mail.zoho.in/zm/#mail/folder/drafts'};return [original]}});
   await ui.inbox();
   const getActions=()=>nodes.get('messages').children[0].children.at(-1);
-  const plain=getActions().children[0];assert.equal(plain.textContent,'Reply by email');
+  const [rich,other]=getActions().children;
+  assert.equal(rich.tag,'button');assert.equal(rich.textContent,'Branded reply in Zoho');
+  assert.equal(rich.className,'primary');assert.equal(other.tag,'details');
+  const plain=other.children[1];assert.equal(plain.textContent,'Desktop reply (plain text only)');
   assert.equal(new URL(plain.href).searchParams.get('body'),enquiryReply(id,doc).text.replace(/\n/g,'\r\n'));
-  enabled=true;await ui.inbox();
-  const [rich,fallback]=getActions().children;assert.equal(rich.textContent,'Reply by email');assert.equal(fallback.textContent,'Desktop text reply');
-  assert.equal(requests.filter(([a])=>a==='createZohoDraft').length,0);
-  await rich.onclick();assert.deepEqual(opened,['https://mail.zoho.in/zm/#mail/folder/drafts']);
+  assert.deepEqual(requests.map(([a])=>a),['inbox']);
+  await rich.onclick();
+  assert.equal(rich.disabled,false);assert.deepEqual(opened,[]);
+  assert.match(status.at(-1),/Draft unavailable/);assert.equal(rich.textContent,'Branded reply in Zoho');
+  fail=false;
+  await Promise.all([rich.onclick(),rich.onclick()]);
+  assert.deepEqual(opened,['https://mail.zoho.in/zm/#mail/folder/drafts']);
   assert.equal(rich.disabled,true);assert.equal(rich.textContent,'Branded draft saved');assert.match(status.at(-1),/unsent draft/);
-  assert.deepEqual(requests.find(([a])=>a==='createZohoDraft')[1],{id});
+  assert.deepEqual(requests.slice(1),[['createZohoDraft',{id}],['createZohoDraft',{id}]]);
+  globalThis.window.open=()=>null;await ui.inbox();
+  await getActions().children[0].onclick();
+  const hint=nodes.get('messages').children[0].children.at(-2);
+  assert.equal(hint.children.at(-1).href,'https://mail.zoho.in/zm/#mail/folder/drafts');
   assert.equal(original.document.email,doc.email);
  }finally{globalThis.document=beforeDoc;globalThis.window=beforeWindow}
 });
