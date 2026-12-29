@@ -1,7 +1,7 @@
 // Offline operator-only tool: input is a manifest of exact public revisions
 // whose official bytes were individually SHA-256 matched to trusted inventory.
 import {readFileSync,writeFileSync,existsSync} from 'node:fs';
-import {join} from 'node:path';
+import {join,dirname,basename} from 'node:path';
 import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import {pageKeys} from '../lib/discovery/pdf-terms.js';
@@ -39,5 +39,9 @@ for(const prefix of '0123456789abcdef'){
 }
 const encodedBytes=shards.reduce((n,s)=>n+s.length,0);
 if(encodedBytes>4000000)throw Error('Bundle budget exceeded');
-writeFileSync(output,'// Generated from verified public PDF pages; no raw text.\nexport const metadata='+JSON.stringify(meta)+';\nexport const phraseCount='+lookup.size+';\nexport const shards='+JSON.stringify(shards)+';\n',{flag:'wx'});
+const folder=dirname(output),stem=basename(output,'.js'),one=stem+'-a.js',two=stem+'-b.js';
+if([output,join(folder,one),join(folder,two)].some(existsSync))throw Error('Candidate outputs must be new files');
+writeFileSync(join(folder,one),'// Generated hash shards only.\nexport const shards='+JSON.stringify(shards.slice(0,8))+';\n',{flag:'wx'});
+writeFileSync(join(folder,two),'// Generated hash shards only.\nexport const shards='+JSON.stringify(shards.slice(8))+';\n',{flag:'wx'});
+writeFileSync(output,'// Generated from verified public PDF pages; no raw text.\nimport {shards as a} from '+JSON.stringify('./'+one)+';\nimport {shards as b} from '+JSON.stringify('./'+two)+';\nexport const metadata='+JSON.stringify(meta)+';\nexport const phraseCount='+lookup.size+';\nexport const shards=[...a,...b];\n',{flag:'wx'});
 console.log(JSON.stringify({documents:meta.length,pages:meta.reduce((n,m)=>n+m[4],0),phraseKeys:lookup.size,encodedBytes,skipped:manifest.length-meta.length}));
