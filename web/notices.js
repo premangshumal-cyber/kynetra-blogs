@@ -32,7 +32,7 @@ export function notices({guard,status,role,navigate}){
   field('research_specialisations').value=Array.isArray(n.metadata?.research_specialisations)?n.metadata.research_specialisations.join('\n'):'';
   field('kind').value=n.kind||'phd';field('exam_group').value=n.metadata?.exam_group||'';field('exam_name').value=n.metadata?.exam_name||'';field('exam_stage').value=n.metadata?.exam_stage||'application';eligibility.load(n.metadata?.eligibility);field('state').value=n.state||'draft';field('publish_at').value=time(n.publish_at);
   const selected=new Set((n.terms||[]).map(t=>typeof t==='object'?t.id:t));for(const o of field('terms').options)o.selected=selected.has(Number(o.value));
-  $('notice-pdf-name').textContent=n.pdf?'Official PDF attached':'';
+  $('notice-pdf-name').textContent=n.pdf?(/^[a-f0-9]{64}\.pdf$/.test(n.pdf)?'Official PDF attached':'Legacy PDF link preserved; upload a verified file to replace it.'):'';
   $('notice-delete').hidden=!n.id||role()!=='administrator';
   field('state').disabled=role()==='author';$('notice-publish').hidden=role()==='author';$('notice-save-state').hidden=role()==='author';$('notice-duplicate').hidden=!n.id;$('notice-heading').textContent=n.id?'Edit notification':'New notification';$('notice-verified').checked=false;$('notice-list-pane').hidden=true;form.hidden=false;drawPicks();preview();
  }
@@ -150,7 +150,7 @@ export function notices({guard,status,role,navigate}){
  }
  async function subjects(){terms=await request('terms');$('taxonomy-tools').hidden=role()==='author';termOptions()}
  async function overview(){
-  const result=await request('overview'),values=[['Notifications','total'],['Published','published'],['Drafts','drafts'],['Scheduled','scheduled'],['Closing within 7 days','closing'],['Eligibility review needed','eligibility_pending']];
+  const result=await request('overview'),values=[['Notifications','total'],['Published','published'],['Drafts','drafts'],['Scheduled','scheduled'],['Closing within 7 days','closing'],['Current eligibility review needed','eligibility_pending'],['Past eligibility review needed','eligibility_historical']];
   $('metrics').replaceChildren(...values.map(([label,k])=>{const d=document.createElement('div'),b=document.createElement('strong');d.className='metric';b.textContent=result.counts[k]??0;d.append(b,label);return d}));
   const rows=(id,items,label)=>{const el=$(id);el.replaceChildren(...items.map(n=>{const b=document.createElement('button'),small=document.createElement('small');b.type='button';b.className='record';b.textContent=n.title;small.textContent=n.reason||n.status||'';b.append(small);b.onclick=()=>navigate('notifications',{id:n.id});return b}));if(!items.length){const p=document.createElement('p');p.className='empty';p.textContent=label;el.append(p)}};
   rows('recent',result.recent,'No notifications yet.');rows('notice-attention',result.attention,'Nothing to fix.');

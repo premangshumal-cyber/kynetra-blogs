@@ -22,8 +22,8 @@ try{
   const where=grouped.slice(start+('FROM opportunities o WHERE ').length,end);
   const exact=grouped.match(/SELECT o.id,o.title,(.*?) AS exact_title/)[1];
   const baseline=`SELECT o.id,o.title,${exact} AS exact_title,o.revision,o.kind,o.region,o.closes::text,
- ARRAY(SELECT lower(t.name) FROM opportunity_terms t JOIN opportunity_links l ON t.id=l.term_id WHERE t.kind='subject' AND l.notice_id=o.id ORDER BY t.kind,t.name,t.id) AS subjects,
- concat_ws(' ',o.title,(SELECT string_agg(t.name,' ' ORDER BY t.kind,t.name,t.id) FROM opportunity_terms t JOIN opportunity_links l ON t.id=l.term_id WHERE l.notice_id=o.id),o.metadata->>'research_specialisations',o.metadata->>'exam_name',o.metadata->>'reference') AS core,
+ ARRAY(SELECT lower(t.name) FROM opportunity_terms t JOIN opportunity_links l ON t.id=l.term_id WHERE t.kind='subject' AND l.notice_id=o.id ORDER BY t.id) AS subjects,
+ concat_ws(' ',o.title,(SELECT string_agg(t.name,' ' ORDER BY t.id) FROM opportunity_terms t JOIN opportunity_links l ON t.id=l.term_id WHERE l.notice_id=o.id),o.metadata->>'research_specialisations',o.metadata->>'exam_name',o.metadata->>'reference') AS core,
  concat_ws(E'\\n',o.description,left(o.extracted_text,4000),o.metadata->'eligibility'->>'summary') AS context,NULL AS eligibility FROM opportunities o WHERE ${where} ORDER BY o.id`;
   const a=(await pg.query(baseline,params)).rows,b=(await pg.query(grouped,params)).rows;assert.deepEqual(a,b);
   const times={baseline:[],grouped:[]};

@@ -58,7 +58,7 @@ test('grouped discovery projection preserves candidate visibility, empty terms a
    assert.deepEqual(observed.map(r=>r.id),expected.map(known),f.q);
    const baseline=(await db.query(`SELECT o.id,o.title,lower(o.title)=lower($1::text) AS exact_title,o.revision,o.kind,o.region,o.closes::text,
     ARRAY(SELECT lower(t.name) FROM opportunity_terms t JOIN opportunity_links l ON t.id=l.term_id WHERE t.kind='subject' AND l.notice_id=o.id) AS subjects,
-    concat_ws(' ',o.title,(SELECT string_agg(t.name,' ' ORDER BY t.kind,t.name,t.id) FROM opportunity_terms t JOIN opportunity_links l ON t.id=l.term_id WHERE l.notice_id=o.id),o.metadata->>'research_specialisations',o.metadata->>'exam_name',o.metadata->>'reference') AS core,
+    concat_ws(' ',o.title,(SELECT string_agg(t.name,' ' ORDER BY t.id) FROM opportunity_terms t JOIN opportunity_links l ON t.id=l.term_id WHERE l.notice_id=o.id),o.metadata->>'research_specialisations',o.metadata->>'exam_name',o.metadata->>'reference') AS core,
     concat_ws(E'\\n',o.description,left(o.extracted_text,4000),o.metadata->'eligibility'->>'summary') AS context,
     ${intent.profile?"o.metadata->'eligibility'":"NULL"} AS eligibility FROM opportunities o WHERE o.id=ANY($2::uuid[]) ORDER BY o.id`,[f.q,expected.map(known)])).rows;
    for(const row of baseline)row.similarity=similarity(row.id,row.revision,intent.mapped);
