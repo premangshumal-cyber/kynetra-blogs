@@ -4,7 +4,7 @@ Baseline: `main` at `0a35899f2befae4362e5dbc8cf5f3ac3a093b642`, Vercel productio
 
 | Audit item | Status | Evidence / next action |
 |---|---|---|
-| AI ranking refresh | Open | Preserve revision-bound scores; design a deterministic offline update and publication gate; do not make up eligibility. |
+| AI ranking refresh | Coverage/assembly implemented in PR #44; unattended worker open | Preserve revision-bound scores; design a deterministic offline update and publication gate; do not make up eligibility. |
 | PDF search | Open | Reuse the verified preview passage inventory only after matching current source digests/revisions (PR #30, recovery report), not the entire fixture database. |
 | Eligibility coverage | Dashboard fix merged in PR #41; editorial review open | Review official sources, highest priority deadlines first; unknown remains unknown. Do not silently approve missing rules. |
 | Recovery / score invalidation | Open | Verify isolated PostgreSQL and media restore; preserve revisions, revoke sessions, regenerate score bindings without weakening stale-write protection. |
@@ -13,7 +13,7 @@ Baseline: `main` at `0a35899f2befae4362e5dbc8cf5f3ac3a093b642`, Vercel productio
 | Malformed PDF reference | Edit preservation merged in PR #41; document comparison open | Compare both official URLs in isolation; never drop a distinct amendment. |
 | Search suggestions | Merged in PR #40; live smoke verified | Label example scope all categories and states; native URLs clear incompatible filters; ordinary search preserves current explicit filters. Busy indicator keeps mobile icon intact. |
 | Cloudflare proxy | Verified, DNS-only intentionally | Active Free zone, 21 records; both apex A and www DNS-only, matching Vercel guidance to avoid double CDN and WAF interference. No DNS changes. |
-| Offline cache | Implemented; isolated tests passed | Preserve dated warning and withdrawal protections; cache async; test expiry and normal 503. Coordinate with brand-theme PR's service-worker changes. |
+| Offline cache | Merged in PR #43; live check pending | Preserve dated warning and withdrawal protections; cache async; test expiry and normal 503. Coordinate with brand-theme PR's service-worker changes. |
 | Analytics | Open | Label source and reporting day; no silent enablement or collection of raw search text. |
 | Vercel Node configuration | Verified complete | Updated only the project nodeVersion to 22.x and read it back. Existing package engine and CI already use Node 22. |
 | Live monitoring | Merged in PR #40; live smoke verified | Trigger live SEO evidence for affected portal components, CSS, mobile scripts, build paths and service worker. Verify deployed revision and extend mobile smoke test separately. |
@@ -40,3 +40,7 @@ Baseline: `main` at `0a35899f2befae4362e5dbc8cf5f3ac3a093b642`, Vercel productio
 - PR #41 production READY at 8821737. Live Studio bundle contains the new labels; archived Delhi merit notice and archive return 200. Official legacy URL and source URL differ only by `#page=1`; the shared network resource returned HTTP 200 PDF. Original DB row preserved.
 - Current production published IDs/revisions exactly match all 299 score rows; 123 current and 176 expired; counts unchanged. Read-only geography score comparison with isolated preview matched all 299 integer scores. Recovery ZIP exists in private Library; separate key resides on owner Windows computer, currently unavailable. Full PostgreSQL replay and media verification remain gated on authorized key access.
 - Cloudflare DNS-only is intentional: https://vercel.com/docs/security/reverse-proxy and https://vercel.com/kb/guide/vercel-waf-vs-cloudflare-waf. No proxy or mail changes are justified.
+
+- PR #43 brand screenshot regression and all standard browser jobs passed (52478521405 and 52478521325); Vercel preview passed; merged 7ed6563. Live check pending.
+- PR #44 initial CI passed (52478594249); integrate latest main and recheck before release.
+- Query PR #42 initial real-preview ranking comparison found six ordering/coverage changes out of 918 query/archive combinations due solely to a changed term aggregation order. A follow-up read-only check on all 299 production and preview IDs showed existing aggregation matches term ID ordering exactly; correct the projection and retest before release.
