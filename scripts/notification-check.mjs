@@ -215,6 +215,7 @@ try{
   await page.waitForFunction(()=>scrollY===0);
   await page.locator('#sticky-deadline').waitFor({state:'hidden'});
   await page.reload();
+  await page.waitForFunction(async()=>!!await caches.match(location.href));
   await context.setOffline(true);
   await page.reload();
   await page.getByText(/Offline saved copy/).waitFor();

@@ -104,6 +104,7 @@ try{
   await cached.goto(app.url+'/');
   await cached.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
   await cached.reload({waitUntil:'networkidle'});
+  await cached.waitForFunction(async()=>!!await caches.match(location.href));
   await cached.context().setOffline(true);
   await cached.reload();
   assert.match(await cached.locator('body').innerText(),/Offline saved copy/);
