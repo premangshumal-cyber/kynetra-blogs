@@ -63,3 +63,6 @@ Baseline: `main` at `0a35899f2befae4362e5dbc8cf5f3ac3a093b642`, Vercel productio
 - PR #46 exact head CI run 52481406971 passed all three jobs, including rapid token/named login and retry after synthetic 503; merged 3e71cdd. Live verification pending.
 - Verified C-DAC admission booklet wrapper is an official PDF despite ASPX query URL; narrowly handled known route for web/mobile PDF links. Local build and three targeted tests passed. Existing worker ingestion deliberately remains separately gated.
 - Local CPU worker proof: downloaded existing pinned E5 model and tokenizer, matched all four SHA-256 digests; original encoder produced finite 384-dimensional query/passage vectors, geography topic reproduced existing isolated preview vector exactly. No paid inference, credential use, or production writes.
+
+## Explore More (feature/explore-more-utilities)
+Isolated feature branch. No production writes. Shared navigation, local tools and opt-in paper catalogue. See docs/explore.md for test boundaries and release gates.

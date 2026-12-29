@@ -86,7 +86,7 @@ export function mount() {
   }
   refreshTheme();
   listen(theme,'click',refreshTheme);
-  const menu = sheet('Menu',`<nav class="mp-links">
+  const menu = sheet('Menu',`<nav class="mp-links"><a href="/explore/">Explore More</a>
     <a href="/">Home</a><a href="${latest}">All notifications</a>
     <a href="/admit-cards/">Admit cards</a><a href="/merit-lists/">Merit lists &amp; results</a>
     <a href="/archive/">Archive</a><a href="/about">About Kynetra</a>
