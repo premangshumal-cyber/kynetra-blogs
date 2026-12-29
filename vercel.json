@@ -3,7 +3,10 @@
   "buildCommand": "npm run build",
   "outputDirectory": "public",
   "rewrites": [
-    {"source":"/explore/:tool*","destination":"/api/reader?route=explore/:tool*"},
+    {"source":"/explore/","destination":"/api/reader?route=explore"},
+    {"source":"/explore","destination":"/api/reader?route=explore"},
+    {"source":"/explore/:tool/","destination":"/api/reader?route=explore/:tool"},
+    {"source":"/explore/:tool","destination":"/api/reader?route=explore/:tool"},
     {"source":"/brand-palette","destination":"/api/reader?route=brand-palette"},
     {
       "source": "/notice/:slug/",

@@ -59,3 +59,13 @@ test('isolated papers: off by default, revision checks, publication and archivin
     await pg.close();
   }
 });
+
+test('Vercel routes handle the catalogue and its canonical trailing slashes', async () => {
+  const { rewrites } = JSON.parse(await readFile('vercel.json', 'utf8'));
+  for (const end of ['', '/']) {
+    for (const tool of ['', '/:tool']) {
+      assert.ok(rewrites.some(r => r.source === '/explore' + tool + end &&
+        r.destination === '/api/reader?route=explore' + tool));
+    }
+  }
+});
